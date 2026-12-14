@@ -146,6 +146,8 @@ function newBook() {
     author: "",
     color: COVER_COLORS[0],
     sticker: COVER_STICKERS[0],
+    coverImg: null,      // custom cover picture (data URL) or null
+    coverFit: "frame",   // "frame" = picture in a frame, "full" = fills the whole cover
     pages: [{ img: null, text: "" }, { img: null, text: "" }],
     updated: Date.now(),
   };
@@ -216,11 +218,69 @@ function renderBookEditor() {
   selectPage(current);
 }
 
+/* --- cover picture helpers (used by editor, preview, shelf and print) --- */
+function coverHasBg(b) { return !!b.coverImg && b.coverFit === "full"; }
+
+/** Inside of a cover. prefix "cover" for screen, "pc" for print. */
+function coverContent(b, prefix) {
+  const bg = coverHasBg(b) ? `<img class="cover-bg-img" src="${b.coverImg}" alt="">` : "";
+  const art = b.coverImg ? (coverHasBg(b) ? "" : `<img class="cover-photo" src="${b.coverImg}" alt="">`) : b.sticker;
+  return `${bg}<div class="${prefix}-sticker">${art}</div>
+    <div class="${prefix}-title">${escapeHtml(b.title || "My Book")}</div>
+    <div class="${prefix}-author">by ${escapeHtml(b.author || "Me")}</div>`;
+}
+
+/** Small cover art for thumbnails and the shelf. */
+function coverThumb(b) {
+  return b.coverImg ? `<img src="${b.coverImg}" alt="">` : b.sticker;
+}
+
+/** Read an image file and shrink it to a JPEG data URL (keeps storage small). */
+function imageFileToDataURL(file, maxSide = 900) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * s);
+      c.height = Math.round(img.naturalHeight * s);
+      const cx = c.getContext("2d");
+      cx.fillStyle = "#fff";
+      cx.fillRect(0, 0, c.width, c.height);
+      cx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+function renderCoverPicControls() {
+  $("#cover-pic-controls").classList.toggle("hidden", !book.coverImg);
+  $$("#cover-pic-controls .chip").forEach((c) => c.classList.toggle("active", c.dataset.fit === book.coverFit));
+  // the kid's own drawings can be used as the cover too
+  const box = $("#cover-pic-pages");
+  box.innerHTML = "";
+  book.pages.forEach((p, i) => {
+    if (!p.img) return;
+    const b = document.createElement("button");
+    b.className = "cover-page-pick";
+    b.title = `Use page ${i + 1}`;
+    b.innerHTML = `<img src="${p.img}" alt="Page ${i + 1}">`;
+    b.onclick = () => { book.coverImg = p.img; markDirty(); updateCover(); toast("🖼️ Cover picture set!"); };
+    box.appendChild(b);
+  });
+  $("#cover-pic-pages-wrap").classList.toggle("hidden", !box.children.length);
+}
+
 function updateCover() {
-  $("#cover-preview").style.background = book.color;
-  $("#cover-title-show").textContent = book.title || "My Book";
-  $("#cover-author-show").textContent = "by " + (book.author || "Me");
-  $("#cover-sticker-show").textContent = book.sticker;
+  const cp = $("#cover-preview");
+  cp.style.background = book.color;
+  cp.classList.toggle("has-bg", coverHasBg(book));
+  cp.innerHTML = coverContent(book, "cover");
+  renderCoverPicControls();
 }
 
 function renderThumbs() {
@@ -228,7 +288,7 @@ function renderThumbs() {
   box.innerHTML = "";
   const cov = document.createElement("div");
   cov.className = "thumb cover-thumb" + (current === -1 ? " active" : "");
-  cov.innerHTML = `<div class="thumb-cover" style="background:${book.color}">${book.sticker}</div>Cover`;
+  cov.innerHTML = `<div class="thumb-cover" style="background:${book.color}">${coverThumb(book)}</div>Cover`;
   cov.onclick = () => selectPage(-1);
   box.appendChild(cov);
   book.pages.forEach((p, i) => {
@@ -440,6 +500,28 @@ function setupBookButtons() {
     toast("✨ Fresh new book!");
   };
   $("#book-save").onclick = saveCurrentBook;
+
+  // custom cover picture
+  const picInput = $("#cover-pic-file");
+  $("#cover-pic-add").onclick = () => picInput.click();
+  picInput.onchange = async () => {
+    const f = picInput.files[0];
+    picInput.value = "";
+    if (!f) return;
+    try {
+      book.coverImg = await imageFileToDataURL(f);
+      markDirty();
+      updateCover();
+      renderThumbs();
+      toast("🖼️ Cover picture added!");
+    } catch {
+      toast("😮 Could not open that picture (try JPG or PNG)");
+    }
+  };
+  $$("#cover-pic-controls .chip").forEach((c) => {
+    c.onclick = () => { book.coverFit = c.dataset.fit; markDirty(); updateCover(); };
+  });
+  $("#cover-pic-remove").onclick = () => { book.coverImg = null; markDirty(); updateCover(); renderThumbs(); };
   $("#book-preview").onclick = openPreview;
   $("#book-print").onclick = () => printBook(book);
 }
@@ -466,10 +548,8 @@ function saveCurrentBook() {
 /* --- preview --- */
 let previewIndex = 0;
 function previewSlides() {
-  const slides = [`<div class="cover-preview" style="background:${book.color};margin:0 auto">
-      <div class="cover-sticker">${book.sticker}</div>
-      <div class="cover-title">${escapeHtml(book.title || "My Book")}</div>
-      <div class="cover-author">by ${escapeHtml(book.author || "Me")}</div></div>`];
+  const slides = [`<div class="cover-preview${coverHasBg(book) ? " has-bg" : ""}" style="background:${book.color};margin:0 auto">
+      ${coverContent(book, "cover")}</div>`];
   book.pages.forEach((p, i) => {
     slides.push(`<div class="preview-page">${p.img ? `<img src="${p.img}" alt="Page ${i + 1}">` : `<div style="aspect-ratio:10/7;background:#fafafa;border-radius:6px"></div>`}
       <p>${escapeHtml(p.text)}</p></div>`);
@@ -500,10 +580,8 @@ document.addEventListener("keydown", (e) => {
 
 /* --- print book --- */
 function printBook(b) {
-  let html = `<section class="print-page print-cover" style="background:${b.color}">
-      <div class="pc-sticker">${b.sticker}</div>
-      <div class="pc-title">${escapeHtml(b.title || "My Book")}</div>
-      <div class="pc-author">by ${escapeHtml(b.author || "Me")}</div></section>`;
+  let html = `<section class="print-page print-cover${coverHasBg(b) ? " has-bg" : ""}" style="background:${b.color}">
+      ${coverContent(b, "pc")}</section>`;
   b.pages.forEach((p, i) => {
     html += `<section class="print-page print-story">
       ${p.img ? `<img src="${p.img}" alt="">` : ""}
@@ -528,7 +606,7 @@ function renderShelf() {
   list.forEach((b) => {
     const el = document.createElement("div");
     el.className = "shelf-book";
-    el.innerHTML = `<div class="shelf-cover" style="background:${b.color}"><div class="e">${b.sticker}</div><div class="t">${escapeHtml(b.title || "My Book")}</div></div>
+    el.innerHTML = `<div class="shelf-cover" style="background:${b.color}"><div class="e">${coverThumb(b)}</div><div class="t">${escapeHtml(b.title || "My Book")}</div></div>
       <div class="shelf-actions">
         <button class="btn btn-blue btn-small" data-a="open">✏️ Edit</button>
         <button class="btn btn-pink btn-small" data-a="print">🖨️</button>
@@ -556,7 +634,7 @@ function renderShelf() {
 /* =========================================================
    NOTEBOOK MAKER  (pages drawn as SVG so lines print crisply)
    ========================================================= */
-const nb = { name: "", subject: "", color: COVER_COLORS[1], pattern: "dots", sticker: "🚀", style: "lined", pages: 10, size: "A4" };
+const nb = { name: "", subject: "", color: COVER_COLORS[1], pattern: "dots", sticker: "🚀", style: "lined", pages: 10, size: "A4", coverImg: null, coverFit: "frame" };
 
 const NB_PATTERNS = [["none", "Plain"], ["dots", "Polka dots"], ["stripes", "Stripes"], ["stars", "Stars"], ["hearts", "Hearts"], ["grid", "Checks"]];
 const NB_STYLES = [["lined", "📝 Lined"], ["wide", "📏 Wide lined"], ["handwriting", "✍️ Handwriting"], ["grid", "🔢 Math grid"], ["dotted", "⚪ Dotted"], ["story", "🖼️ Draw + write"], ["blank", "🎨 Blank"]];
@@ -576,18 +654,33 @@ function coverSVG() {
   if (nb.pattern === "hearts") pattern = `<pattern id="${pid}" width="26" height="26" patternUnits="userSpaceOnUse"><text x="3" y="11" font-size="9" fill="${fg}">♥</text><text x="16" y="24" font-size="7" fill="${fg}">♥</text></pattern>`;
   if (nb.pattern === "grid") pattern = `<pattern id="${pid}" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${fg}"/><rect x="12" y="12" width="12" height="12" fill="${fg}"/></pattern>`;
 
-  const lx = 30, ly = h * 0.55, lw = w - 60, lh = 62;
+  const fullPic = nb.coverImg && nb.coverFit === "full";
+  const lx = 30, ly = h * (fullPic ? 0.74 : 0.55), lw = w - 60, lh = 62;
   return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
     <defs>${pattern}</defs>
     <rect width="${w}" height="${h}" fill="${nb.color}"/>
     ${pattern ? `<rect width="${w}" height="${h}" fill="url(#${pid})"/>` : ""}
+    ${coverPicSVG(w, h, pid)}
     <rect x="0" y="0" width="14" height="${h}" fill="rgba(0,0,0,0.18)"/>
-    <text x="${w / 2}" y="${h * 0.38}" font-size="70" text-anchor="middle" dominant-baseline="middle">${nb.sticker}</text>
     <rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="12" fill="#fff" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
     <text x="${w / 2}" y="${ly + 26}" font-size="15" font-family="Fredoka, sans-serif" font-weight="700" text-anchor="middle" fill="#2d2a4a">${escapeHtml(nb.name || "My Notebook")}</text>
     <line x1="${lx + 20}" y1="${ly + 36}" x2="${lx + lw - 20}" y2="${ly + 36}" stroke="#ddd" stroke-width="0.8"/>
     <text x="${w / 2}" y="${ly + 50}" font-size="10" font-family="Fredoka, sans-serif" text-anchor="middle" fill="#7a769c">${escapeHtml(nb.subject || "Subject")}</text>
   </svg>`;
+}
+
+/** Notebook cover art: the sticker, or the custom picture (framed or full cover). */
+function coverPicSVG(w, h, pid) {
+  if (!nb.coverImg) {
+    return `<text x="${w / 2}" y="${h * 0.38}" font-size="70" text-anchor="middle" dominant-baseline="middle">${nb.sticker}</text>`;
+  }
+  if (nb.coverFit === "full") {
+    return `<image href="${nb.coverImg}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  }
+  const s = 96, x = (w - s) / 2, y = h * 0.38 - s / 2;
+  return `<clipPath id="${pid}c"><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="12"/></clipPath>
+    <rect x="${x - 4}" y="${y - 4}" width="${s + 8}" height="${s + 8}" rx="15" fill="#fff"/>
+    <image href="${nb.coverImg}" x="${x}" y="${y}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${pid}c)"/>`;
 }
 
 function insideSVG(pageNum) {
@@ -664,11 +757,36 @@ function renderNotebook() {
   updateNbPreview();
 }
 
+function renderNbPicControls() {
+  $("#nb-pic-controls").classList.toggle("hidden", !nb.coverImg);
+  $$("#nb-pic-controls .chip").forEach((c) => c.classList.toggle("active", c.dataset.fit === nb.coverFit));
+}
+
 function setupNotebook() {
   $("#nb-name").oninput = (e) => { nb.name = e.target.value; updateNbPreview(); };
   $("#nb-subject").oninput = (e) => { nb.subject = e.target.value; updateNbPreview(); };
   $("#nb-pages").onchange = (e) => { nb.pages = +e.target.value; };
   $("#nb-size").onchange = (e) => { nb.size = e.target.value; updateNbPreview(); };
+
+  // custom cover picture
+  const picInput = $("#nb-pic-file");
+  $("#nb-pic-add").onclick = () => picInput.click();
+  picInput.onchange = async () => {
+    const f = picInput.files[0];
+    picInput.value = "";
+    if (!f) return;
+    try {
+      nb.coverImg = await imageFileToDataURL(f, 1200);
+      renderNbPicControls();
+      updateNbPreview();
+    } catch {
+      toast("😮 Could not open that picture (try JPG or PNG)");
+    }
+  };
+  $$("#nb-pic-controls .chip").forEach((c) => {
+    c.onclick = () => { nb.coverFit = c.dataset.fit; renderNbPicControls(); updateNbPreview(); };
+  });
+  $("#nb-pic-remove").onclick = () => { nb.coverImg = null; renderNbPicControls(); updateNbPreview(); };
   $("#nb-print").onclick = () => {
     let html = `<section class="print-page">${coverSVG()}</section>`;
     for (let i = 1; i <= nb.pages; i++) html += `<section class="print-page">${insideSVG(i)}</section>`;

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=202612141149" />
   <style id="page-size-style">@page { size: A4; margin: 0; }</style>
 </head>
 <body>
@@ -95,11 +95,7 @@
         <div class="panel editor-panel">
           <!-- cover editor -->
           <div id="cover-editor">
-            <div class="cover-preview" id="cover-preview">
-              <div class="cover-sticker" id="cover-sticker-show">🦄</div>
-              <div class="cover-title" id="cover-title-show">My Book</div>
-              <div class="cover-author" id="cover-author-show">by Me</div>
-            </div>
+            <div class="cover-preview" id="cover-preview"></div>
             <div class="form-grid">
               <label>Book title<input type="text" id="book-title" maxlength="40" placeholder="The Brave Little Dragon" /></label>
               <label>Your name<input type="text" id="book-author" maxlength="30" placeholder="Your name" /></label>
@@ -108,6 +104,20 @@
             <div class="swatches" id="cover-colors"></div>
             <div class="field-label">Cover sticker</div>
             <div class="sticker-row" id="cover-stickers"></div>
+            <div class="field-label">Cover picture</div>
+            <div class="cover-pic-row">
+              <button class="btn btn-blue btn-small" id="cover-pic-add">📷 Add a picture</button>
+              <input type="file" id="cover-pic-file" accept="image/*" hidden />
+              <div id="cover-pic-controls" class="chip-row hidden">
+                <button class="chip" data-fit="frame">🖼️ In a frame</button>
+                <button class="chip" data-fit="full">🌄 Whole cover</button>
+                <button class="btn btn-red btn-small" id="cover-pic-remove">🗑️ Remove picture</button>
+              </div>
+            </div>
+            <div id="cover-pic-pages-wrap" class="hidden">
+              <p class="muted small">…or use one of your drawings:</p>
+              <div id="cover-pic-pages" class="cover-pic-pages"></div>
+            </div>
           </div>
 
           <!-- page editor -->
@@ -171,6 +181,17 @@
 
           <div class="field-label">Cover sticker</div>
           <div class="sticker-row" id="nb-stickers"></div>
+
+          <div class="field-label">Cover picture</div>
+          <div class="cover-pic-row">
+            <button class="btn btn-blue btn-small" id="nb-pic-add">📷 Add a picture</button>
+            <input type="file" id="nb-pic-file" accept="image/*" hidden />
+            <div id="nb-pic-controls" class="chip-row hidden">
+              <button class="chip" data-fit="frame">🖼️ In a frame</button>
+              <button class="chip" data-fit="full">🌄 Whole cover</button>
+              <button class="btn btn-red btn-small" id="nb-pic-remove">🗑️ Remove</button>
+            </div>
+          </div>
 
           <div class="field-label">Page style</div>
           <div class="chip-row" id="nb-styles"></div>
@@ -318,8 +339,9 @@
 
   <footer class="footer no-print">Made with 💖 for little authors · Toonari</footer>
 
-  <script src="app.js"></script>
-  <script src="coloring.js"></script>
-  <script src="photo-coloring.js"></script>
+  <script src="app.js?v=202612141149"></script>
+  <script src="letter-icons.js?v=202612141149"></script>
+  <script src="coloring.js?v=202612141149"></script>
+  <script src="photo-coloring.js?v=202612141149"></script>
 </body>
 </html>

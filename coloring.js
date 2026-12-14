@@ -275,8 +275,13 @@ COLORING_PAGES.forEach((p) => { p.cat = "pictures"; });
 const FONT_EN = "Fredoka, 'Baloo Bhaijaan 2', 'Segoe UI', sans-serif";
 const FONT_AR = "'Baloo Bhaijaan 2', 'Segoe UI', Tahoma, sans-serif";
 
-const EN_WORDS = ["Apple", "Ball", "Cat", "Dog", "Egg", "Fish", "Goat", "Hat", "Ice", "Juice", "Kite", "Lion", "Moon",
-  "Nest", "Owl", "Pig", "Queen", "Rain", "Sun", "Tree", "Umbrella", "Van", "Whale", "X-ray", "Yo-yo", "Zebra"];
+const EN_WORDS = ["Apple", "Ball", "Cat", "Dog", "Egg", "Fish", "Grapes", "Hat", "Igloo", "Juice", "Kite", "Lion", "Moon",
+  "Nest", "Owl", "Pig", "Queen", "Rain", "Sun", "Tree", "Umbrella", "Van", "Whale", "Xylophone", "Yo-yo", "Zebra"];
+const EN_ICONS = ["apple", "ball", "cat", "dog", "egg", "fish", "grapes", "hat", "igloo", "juice", "kite", "lion", "moon",
+  "nest", "owl", "pig", "crown", "rain", "sun", "tree", "umbrella", "van", "whale", "xylophone", "yoyo", "zebra"];
+const AR_ICONS = ["rabbit", "duck", "apple", "fox", "camel", "horse", "sheep", "bear", "corn", "pomegranate", "giraffe",
+  "fish", "sun", "falcon", "frog", "airplane", "envelope", "grapes", "gazelle", "elephant", "moon", "book", "lemon",
+  "banana", "bee", "gift", "rose", "hand"];
 const AR_LETTERS = [
   ["أ", "أرنب"], ["ب", "بطة"], ["ت", "تفاحة"], ["ث", "ثعلب"], ["ج", "جمل"], ["ح", "حصان"], ["خ", "خروف"],
   ["د", "دب"], ["ذ", "ذرة"], ["ر", "رمان"], ["ز", "زرافة"], ["س", "سمكة"], ["ش", "شمس"], ["ص", "صقر"],
@@ -295,18 +300,17 @@ function traceText(x, y, size, txt, font) {
   return `<text class="ln trace" x="${x}" y="${y}" font-size="${size}" font-family="${font}" font-weight="600" text-anchor="middle" stroke="#a9a4c8" stroke-width="1.6" stroke-dasharray="3 3">${escapeHtml(txt)}</text>`;
 }
 
-function letterArt(letter, word, rtl) {
+function letterArt(letter, word, rtl, icon) {
   const font = rtl ? FONT_AR : FONT_EN;
   const bigX = rtl ? 292 : 108, side = rtl ? 105 : 295;
-  const wordSize = Math.min(42, Math.floor(300 / Math.max(3, word.length + 1)));
+  const wordSize = Math.min(40, Math.floor(300 / Math.max(3, word.length + 1)));
   let art = `<rect class="bg" width="400" height="280"/>`;
-  art += `<line class="ln" x1="${side - 95}" y1="118" x2="${side + 95}" y2="118" stroke="#e0dcf0" stroke-width="1.5"/>`;
   art += outlinedText(bigX, rtl ? 200 : 205, rtl ? 190 : 200, letter, font);
-  art += outlinedText(side, 88, wordSize, word, font, 1.6);
-  for (const [dx, y] of [[-62, 178], [0, 178], [62, 178], [-62, 250], [0, 250], [62, 250]]) {
-    art += traceText(side + dx, y, 58, letter, font);
-  }
-  art += starPts(rtl ? 380 : 20, 24, 12) + heart(rtl ? 22 : 378, 26, 10);
+  art += outlinedText(side, 46, wordSize, word, font, 1.6);
+  art += placeIcon(icon, side, 122, 108);
+  art += `<line class="ln" x1="${side - 95}" y1="258" x2="${side + 95}" y2="258" stroke="#e0dcf0" stroke-width="1.5"/>`;
+  for (const dx of [-62, 0, 62]) art += traceText(side + dx, 252, 56, letter, font);
+  art += starPts(bigX - 78, 258, 12) + heart(bigX + 78, 258, 10);
   return art;
 }
 
@@ -333,14 +337,14 @@ function numberArt(n, rtl) {
 }
 
 "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((L, i) => {
-  COLORING_PAGES.push({ id: "up-" + L, cat: "ABC", emoji: "", name: `${L} is for ${EN_WORDS[i]}`, art: letterArt(L, EN_WORDS[i], false) });
+  COLORING_PAGES.push({ id: "up-" + L, cat: "ABC", emoji: "", name: `${L} is for ${EN_WORDS[i]}`, art: letterArt(L, EN_WORDS[i], false, EN_ICONS[i]) });
 });
 "abcdefghijklmnopqrstuvwxyz".split("").forEach((l, i) => {
   const w = EN_WORDS[i].toLowerCase();
-  COLORING_PAGES.push({ id: "lo-" + l, cat: "abc", emoji: "", name: `${l} is for ${w}`, art: letterArt(l, w, false) });
+  COLORING_PAGES.push({ id: "lo-" + l, cat: "abc", emoji: "", name: `${l} is for ${w}`, art: letterArt(l, w, false, EN_ICONS[i]) });
 });
 AR_LETTERS.forEach(([l, w], i) => {
-  COLORING_PAGES.push({ id: "ar-" + i, cat: "ar", emoji: "", name: `${l} ${w}`, art: letterArt(l, w, true), rtl: true });
+  COLORING_PAGES.push({ id: "ar-" + i, cat: "ar", emoji: "", name: `${l} ${w}`, art: letterArt(l, w, true, AR_ICONS[i]), rtl: true });
 });
 for (let n = 0; n <= 10; n++) {
   COLORING_PAGES.push({ id: "n-" + n, cat: "123", emoji: "", name: `${n} ${EN_NUMS[n]}`, art: numberArt(n, false) });
@@ -371,6 +375,7 @@ function buildColoringSVG(page, colors = {}) {
   const svg = wrap.firstElementChild;
   let i = 0;
   svg.querySelectorAll("g > *").forEach((el) => {
+    if (el.tagName.toLowerCase() === "g") return; // picture groups: their shapes are handled one by one
     if (el.classList.contains("ln")) { el.setAttribute("fill", "none"); return; }
     if (el.classList.contains("dk")) { el.setAttribute("fill", "#2d2a4a"); return; }
     if (el.classList.contains("bg")) el.setAttribute("stroke", "none");
