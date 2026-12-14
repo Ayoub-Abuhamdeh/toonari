@@ -8,7 +8,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
-  <link rel="stylesheet" href="styles.css?v=20261214115841" />
+  <link rel="stylesheet" href="styles.css?v=20261214120445" />
+  <script>
+    // set theme + language before the page paints (no flash)
+    (function () {
+      var th = localStorage.getItem("toonari-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      var lang = localStorage.getItem("toonari-lang") || "en";
+      document.documentElement.setAttribute("data-theme", th);
+      document.documentElement.setAttribute("lang", lang);
+      document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    })();
+  </script>
   <style id="page-size-style">@page { size: A4; margin: 0; }</style>
 </head>
 <body>
@@ -24,7 +34,12 @@
       <a href="#notebook" data-nav="notebook">Notebook Maker</a>
       <a href="#coloring" data-nav="coloring">Coloring</a>
       <a href="#mybooks" data-nav="mybooks">My Shelf</a>
+      <a href="#order" data-nav="order">🛒 Order</a>
     </nav>
+    <div class="header-tools">
+      <button class="icon-btn" id="lang-toggle" title="Language" data-no-i18n>عربي</button>
+      <button class="icon-btn" id="theme-toggle" title="Dark / light">🌙</button>
+    </div>
   </header>
 
   <main class="no-print">
@@ -80,6 +95,7 @@
           <button class="btn btn-green" id="book-save">💾 Save</button>
           <button class="btn btn-purple" id="book-preview">👀 Preview</button>
           <button class="btn btn-pink" id="book-print">🖨️ Print</button>
+          <button class="btn btn-blue" id="book-order">🛒 Order printed</button>
         </div>
       </div>
 
@@ -166,6 +182,7 @@
         <h1>📓 Notebook Maker</h1>
         <div class="maker-actions">
           <button class="btn btn-pink" id="nb-print">🖨️ Print Notebook</button>
+          <button class="btn btn-blue" id="nb-order">🛒 Order printed</button>
         </div>
       </div>
 
@@ -232,6 +249,7 @@
           <h1>🖍️ Coloring Pages</h1>
           <div class="maker-actions">
             <button class="btn btn-pink" id="color-print-all">🖨️ Print this set</button>
+            <button class="btn btn-blue" id="color-order">🛒 Order this set</button>
           </div>
         </div>
         <div class="photo-banner">
@@ -312,6 +330,54 @@
       </div>
     </section>
 
+    <!-- ========== ORDER ========== -->
+    <section id="view-order" class="view hidden">
+      <div class="maker-head"><h1>🛒 Order a printed copy</h1></div>
+      <p class="muted">We print it, bind it, and bring it to your door. No payment online: we confirm everything with you by message.</p>
+
+      <div class="order-grid">
+        <div class="panel order-step">
+          <h3><span class="step-dot">1</span> What should we print?</h3>
+          <div id="order-items" class="order-items"></div>
+        </div>
+
+        <div class="order-col">
+          <div class="panel order-step">
+            <h3><span class="step-dot">2</span> Options</h3>
+            <div class="field-label">Size</div>
+            <div class="chip-row" id="order-size"></div>
+            <div class="field-label">Cover</div>
+            <div class="chip-row" id="order-cover"></div>
+            <label class="order-copies">Copies<input type="number" id="order-copies" min="1" max="50" value="1" /></label>
+            <div id="order-price" class="order-price"></div>
+          </div>
+
+          <div class="panel order-step">
+            <h3><span class="step-dot">3</span> Delivery</h3>
+            <div class="form-grid">
+              <label>Your name *<input type="text" id="order-name" maxlength="40" autocomplete="name" /></label>
+              <label>Phone *<input type="tel" id="order-phone" maxlength="20" autocomplete="tel" /></label>
+              <label>City<input type="text" id="order-city" maxlength="40" /></label>
+              <label>Address<input type="text" id="order-address" maxlength="120" autocomplete="street-address" /></label>
+            </div>
+            <label class="order-notes">Notes<textarea id="order-notes" maxlength="300" placeholder="Anything we should know?"></textarea></label>
+          </div>
+
+          <div class="panel order-step">
+            <h3><span class="step-dot">4</span> Send your order</h3>
+            <button class="btn btn-purple btn-full" id="order-pdf">📄 Save the print file (PDF)</button>
+            <p class="muted small">In the print window choose “Save as PDF”, then attach that file to your message.</p>
+            <div class="order-send">
+              <button class="btn btn-green" id="order-wa">💬 Send on WhatsApp</button>
+              <button class="btn btn-blue" id="order-mail">✉️ Send by email</button>
+              <button class="btn btn-ghost" id="order-copy">📋 Copy order text</button>
+            </div>
+            <p id="order-not-ready" class="order-warn hidden">The shop has not added its WhatsApp or email yet. You can copy the order text for now.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ========== MY SHELF ========== -->
     <section id="view-mybooks" class="view hidden">
       <div class="maker-head"><h1>📚 My Shelf</h1></div>
@@ -357,10 +423,12 @@
 
   <footer class="footer no-print">Made with 💖 for little authors · Toonari</footer>
 
-  <script src="app.js?v=20261214115841"></script>
-  <script src="letter-icons.js?v=20261214115841"></script>
-  <script src="coloring.js?v=20261214115841"></script>
-  <script src="photo-coloring.js?v=20261214115841"></script>
-  <script src="book-library.js?v=20261214115841"></script>
+  <script src="i18n.js?v=20261214120445"></script>
+  <script src="app.js?v=20261214120445"></script>
+  <script src="letter-icons.js?v=20261214120445"></script>
+  <script src="coloring.js?v=20261214120445"></script>
+  <script src="photo-coloring.js?v=20261214120445"></script>
+  <script src="order.js?v=20261214120445"></script>
+  <script src="book-library.js?v=20261214120445"></script>
 </body>
 </html>

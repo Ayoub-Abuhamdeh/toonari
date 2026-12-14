@@ -9,6 +9,9 @@ A website where kids create their own custom story books and notebooks — then 
 - **Coloring Pages** – 9 original pictures (kitty, sea, house, rocket, butterfly, car, snowman, castle, ice cream). Tap shapes to color on screen, print blank or colored, or add the colored picture as a page in your book.
 - **Alphabet & number pages** – capital letters A–Z, small letters a–z, Arabic letters أ–ي, numbers 0–10 and Arabic numbers ٠–١٠. Big outlined letter/number to color, a word with a matching picture to color, dashed letters to trace, and things to count.
 - **Photo Coloring Book** – upload one or many photos; they are turned into cartoon-style coloring pages (flattened into simple shapes with bold outlines; a Sketch style is also available) right in the browser (nothing is uploaded). Adjust lines per photo, print a coloring book with the kid's name on a colorable cover, or save pages to "My Pictures" (IndexedDB) to color on screen.
+- **🛒 Order printed copies** – pick a book, notebook or coloring set, choose size/cover/copies, add delivery details, save the PDF and send the order on WhatsApp or email (no online payment). Shop owner: fill in `ORDER_CONFIG` at the top of `order.js` (WhatsApp number, email, optional prices).
+- **English / العربية** – language button in the header; Arabic switches the whole site to right-to-left.
+- **Dark / light theme** – follows the device, and remembers the choice.
 - **My Shelf** – saved books (stored in the browser's localStorage).
 
 ## Run locally
@@ -31,6 +34,8 @@ Then open http://localhost:5173.
 - `coloring.js` – coloring page art (SVG) + tap-to-fill, print, add-to-book
 - `photo-coloring.js` – photo → line art, coloring book maker, on-screen fill for photo pages
 - `book-library.js` – "Add from library" picker in the book maker
+- `order.js` – order page (**set `ORDER_CONFIG` here**)
+- `i18n.js` – English/Arabic texts and the theme/language buttons
 - `app.js` – app logic (routing, drawing canvas, notebook SVG pages, printing, storage)
 
 > When you change a CSS/JS file, bump the `?v=` number on all links in `index.html` so browsers load the new file.

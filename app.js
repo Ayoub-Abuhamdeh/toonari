@@ -107,7 +107,7 @@ async function printPages(html, size = "A4") {
 /* ---------------- routing ---------------- */
 function route() {
   const name = (location.hash || "#home").slice(1);
-  const views = ["home", "book", "notebook", "coloring", "mybooks"];
+  const views = ["home", "book", "notebook", "coloring", "mybooks", "order"];
   const view = views.includes(name) ? name : "home";
   views.forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== view));
   $$("nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
@@ -115,6 +115,7 @@ function route() {
   if (view === "book") renderBookEditor();
   if (view === "notebook") renderNotebook();
   if (view === "coloring" && typeof renderColoring === "function") renderColoring();
+  if (view === "order" && typeof renderOrderPage === "function") renderOrderPage();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -787,11 +788,13 @@ function setupNotebook() {
     c.onclick = () => { nb.coverFit = c.dataset.fit; renderNbPicControls(); updateNbPreview(); };
   });
   $("#nb-pic-remove").onclick = () => { nb.coverImg = null; renderNbPicControls(); updateNbPreview(); };
-  $("#nb-print").onclick = () => {
-    let html = `<section class="print-page">${coverSVG()}</section>`;
-    for (let i = 1; i <= nb.pages; i++) html += `<section class="print-page">${insideSVG(i)}</section>`;
-    printPages(html, nb.size);
-  };
+  $("#nb-print").onclick = printNotebook;
+}
+
+function printNotebook() {
+  let html = `<section class="print-page">${coverSVG()}</section>`;
+  for (let i = 1; i <= nb.pages; i++) html += `<section class="print-page">${insideSVG(i)}</section>`;
+  printPages(html, nb.size);
 }
 
 /* =========================================================

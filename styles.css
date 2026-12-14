@@ -413,3 +413,138 @@ input[type="range"] { width: 100%; accent-color: var(--pink); }
 .lib-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 12px; border-top: 3px dashed #ece6ff; }
 .lib-footer .cm-count { margin-right: auto; font-size: 18px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* =========================================================
+   DARK THEME  (html[data-theme="dark"])
+   Paper, pages, canvases and coloring stay white like real paper.
+   ========================================================= */
+html[data-theme="dark"] {
+  --ink: #f1eeff;
+  --muted: #b2aed6;
+  --bg: #17152b;
+  --panel: #24213f;
+  --surface2: #2e2a50;
+  --line: #3d3866;
+  --shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 10% 20%, #2a1f3d 0 120px, transparent 121px),
+    radial-gradient(circle at 90% 10%, #1c2a44 0 160px, transparent 161px),
+    radial-gradient(circle at 85% 85%, #1d3328 0 140px, transparent 141px),
+    var(--bg);
+  background-attachment: fixed;
+}
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .step,
+html[data-theme="dark"] .parents-note,
+html[data-theme="dark"] .cm-item,
+html[data-theme="dark"] .empty-shelf,
+html[data-theme="dark"] .color-card,
+html[data-theme="dark"] .order-box { background: var(--panel); }
+html[data-theme="dark"] .hero { border-color: #4a4120; }
+html[data-theme="dark"] nav a:hover { background: var(--surface2); }
+html[data-theme="dark"] nav a.active { color: #2d2a4a; }
+html[data-theme="dark"] .btn-ghost,
+html[data-theme="dark"] .thumb,
+html[data-theme="dark"] .cover-page-pick,
+html[data-theme="dark"] input[type="text"],
+html[data-theme="dark"] input[type="tel"],
+html[data-theme="dark"] input[type="number"],
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] .sticker-btn,
+html[data-theme="dark"] .tool,
+html[data-theme="dark"] .chip,
+html[data-theme="dark"] .icon-btn {
+  background: var(--surface2); border-color: var(--line); color: var(--ink);
+}
+html[data-theme="dark"] .color-card { border-color: var(--line); }
+html[data-theme="dark"] .card-yellow { background: #3a3420; }
+html[data-theme="dark"] .card-green { background: #1f3a2c; }
+html[data-theme="dark"] .card-purple { background: #2f2550; }
+html[data-theme="dark"] .card-blue { background: #1d3348; }
+html[data-theme="dark"] .photo-banner { background: linear-gradient(120deg, #2f2550, #43223a); }
+html[data-theme="dark"] .cm-drop { background: #2a2650; border-color: #5b4a99; }
+html[data-theme="dark"] .thumb-blank { background: var(--surface2); }
+html[data-theme="dark"] .sticker-btn.active,
+html[data-theme="dark"] .lib-card.picked { background: #4a2a40; }
+html[data-theme="dark"] .tool.active { background: #1f3a55; }
+html[data-theme="dark"] .chip.active { background: #3a2f66; }
+html[data-theme="dark"] .modal-box { background: #1d1b36; }
+html[data-theme="dark"] .modal-close { background: var(--surface2); color: var(--ink); }
+html[data-theme="dark"] .toast { background: #f1eeff; color: #17152b; }
+html[data-theme="dark"] .preview-page { color: #2d2a4a; }
+html[data-theme="dark"] .swatch { border-color: var(--panel); box-shadow: 0 0 0 2px var(--line); }
+html[data-theme="dark"] .swatch.active { box-shadow: 0 0 0 3px #fff; }
+html[data-theme="dark"] .lib-footer { border-color: var(--line); }
+
+/* printing is always on white paper with dark ink */
+@media print {
+  html[data-theme="dark"] { --ink: #2d2a4a; --muted: #7a769c; }
+  body { color: #2d2a4a; }
+}
+
+/* ---------- header tools (theme + language) ---------- */
+.header-tools { display: flex; gap: 8px; align-items: center; }
+.icon-btn {
+  border: 3px solid #ece6ff; background: #fff; color: var(--ink); border-radius: 999px;
+  height: 42px; min-width: 42px; padding: 0 12px; cursor: pointer; font-family: "Fredoka", "Baloo Bhaijaan 2", sans-serif;
+  font-size: 17px; font-weight: 600;
+}
+.icon-btn:hover { border-color: var(--purple); }
+
+/* ---------- Arabic / right-to-left ---------- */
+html[lang="ar"] body,
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3,
+html[lang="ar"] .btn, html[lang="ar"] .logo, html[lang="ar"] nav a,
+html[lang="ar"] .field-label, html[lang="ar"] .tool, html[lang="ar"] .chip,
+html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea,
+html[lang="ar"] .color-card-name, html[lang="ar"] .page-label, html[lang="ar"] .mini-label,
+html[lang="ar"] .toast, html[lang="ar"] .footer, html[lang="ar"] .cm-count {
+  font-family: "Baloo Bhaijaan 2", "Fredoka", "Segoe UI", Tahoma, sans-serif;
+}
+html[dir="rtl"] .step-num { left: auto; right: -10px; }
+html[dir="rtl"] .modal-close { right: auto; left: 14px; }
+html[dir="rtl"] .cc-del { right: auto; left: 6px; }
+html[dir="rtl"] .lib-badge { left: auto; right: 6px; }
+html[dir="rtl"] .cm-arrow { transform: scaleX(-1); }
+html[dir="rtl"] .lib-footer .cm-count, html[dir="rtl"] .cm-count { margin-right: 0; margin-left: auto; }
+.logo-text { direction: ltr; }
+
+/* ---------- Order page ---------- */
+.order-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px; align-items: start; margin-top: 14px; }
+.order-col { display: flex; flex-direction: column; gap: 18px; }
+.order-step h3 { display: flex; align-items: center; gap: 10px; }
+.step-dot {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--purple); color: #fff;
+  display: inline-grid; place-items: center; font-size: 18px; flex: none;
+}
+.order-items { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; padding: 2px; }
+.order-item {
+  display: flex; align-items: center; gap: 12px; flex-direction: row; font-weight: 400;
+  border: 3px solid #ece6ff; border-radius: 16px; padding: 10px 14px; cursor: pointer; transition: border-color .15s;
+}
+.order-item.active { border-color: var(--pink); background: #fff0f6; }
+.order-item input { width: 20px; height: 20px; accent-color: var(--pink); flex: none; }
+.oi-emoji { font-size: 30px; }
+.oi-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.oi-name { font-family: "Fredoka", "Baloo Bhaijaan 2", sans-serif; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oi-pages { font-family: "Fredoka", "Baloo Bhaijaan 2", sans-serif; color: var(--muted); white-space: nowrap; }
+.order-copies { margin-top: 14px; max-width: 160px; }
+.order-copies input { font: inherit; font-size: 17px; padding: 8px 12px; border: 3px solid #ece6ff; border-radius: 14px; }
+.order-price { margin-top: 14px; font-family: "Fredoka", "Baloo Bhaijaan 2", sans-serif; font-size: 18px; font-weight: 600; color: var(--purple); }
+.order-notes { margin-top: 10px; }
+.order-notes textarea { min-height: 70px; }
+input[type="tel"] { font: inherit; font-weight: 400; font-size: 17px; padding: 10px 14px; border: 3px solid #ece6ff; border-radius: 14px; outline: none; background: #fff; color: var(--ink); }
+input[type="tel"]:focus, .order-copies input:focus { border-color: var(--purple); outline: none; }
+.order-send { display: flex; gap: 10px; flex-wrap: wrap; }
+.order-warn { background: #fff6d0; color: #6b5300; border-radius: 14px; padding: 10px 14px; font-size: 15px; }
+html[data-theme="dark"] .order-item { border-color: var(--line); }
+html[data-theme="dark"] .order-item.active { background: #4a2a40; }
+html[data-theme="dark"] .order-copies input { background: var(--surface2); border-color: var(--line); color: var(--ink); }
+html[data-theme="dark"] .order-warn { background: #3a3420; color: #ffe08a; }
+@media (max-width: 1050px) { .order-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .topbar { justify-content: center; } }
