@@ -1,0 +1,634 @@
+/* =========================================================
+   Toonari – kids book & notebook maker
+   Plain JS, no build step. Data saved in localStorage.
+   ========================================================= */
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+const COVER_COLORS = ["#ff5fa2", "#3fa9ff", "#3ddc84", "#9b6bff", "#ff9f43", "#ff5a5a", "#ffc312", "#1abc9c", "#2d2a4a", "#a0522d"];
+const BRUSH_COLORS = ["#2d2a4a", "#ffffff", "#ff5a5a", "#ff9f43", "#ffd23f", "#3ddc84", "#1abc9c", "#3fa9ff", "#9b6bff", "#ff5fa2", "#a0522d", "#8e8e8e"];
+const STICKERS = ["🦄", "🐉", "🚀", "🐱", "🐶", "🦁", "🐸", "🦋", "🌈", "⭐", "🌸", "🌳", "🏰", "👑", "⚽", "🍦", "🎈", "❤️", "☀️", "🌙", "🐠", "🦖", "🚗", "🎨"];
+const COVER_STICKERS = ["🦄", "🐉", "🚀", "🐱", "🦁", "🦖", "🌈", "🏰", "👑", "🌸", "⚽", "🧚", "🐼", "🦊"];
+
+const STORAGE_KEY = "toonari-books";
+
+/* ---------------- helpers ---------------- */
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function makeSwatches(container, colors, current, onPick) {
+  container.innerHTML = "";
+  colors.forEach((c) => {
+    const b = document.createElement("button");
+    b.className = "swatch" + (c === current ? " active" : "");
+    b.style.background = c;
+    b.title = c;
+    b.onclick = () => {
+      container.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+      b.classList.add("active");
+      onPick(c);
+    };
+    container.appendChild(b);
+  });
+}
+
+function makeStickerButtons(container, list, current, onPick) {
+  container.innerHTML = "";
+  list.forEach((s) => {
+    const b = document.createElement("button");
+    b.className = "sticker-btn" + (s === current ? " active" : "");
+    b.textContent = s;
+    b.onclick = () => {
+      container.querySelectorAll(".sticker-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      onPick(s);
+    };
+    container.appendChild(b);
+  });
+}
+
+function makeChips(container, options, current, onPick) {
+  container.innerHTML = "";
+  options.forEach(([value, label]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (value === current ? " active" : "");
+    b.textContent = label;
+    b.onclick = () => {
+      container.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      onPick(value);
+    };
+    container.appendChild(b);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function setPageSize(size) {
+  $("#page-size-style").textContent = `@page { size: ${size === "letter" ? "letter" : "A4"} portrait; margin: 0; }`;
+}
+
+async function printPages(html, size = "A4") {
+  setPageSize(size);
+  const area = $("#print-area");
+  area.innerHTML = html;
+  const imgs = [...area.querySelectorAll("img")];
+  await Promise.all(imgs.map((i) => (i.complete ? Promise.resolve() : i.decode().catch(() => {}))));
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  window.print();
+}
+
+/* ---------------- routing ---------------- */
+function route() {
+  const name = (location.hash || "#home").slice(1);
+  const views = ["home", "book", "notebook", "mybooks"];
+  const view = views.includes(name) ? name : "home";
+  views.forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== view));
+  $$("nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
+  if (view === "mybooks") renderShelf();
+  if (view === "book") renderBookEditor();
+  if (view === "notebook") renderNotebook();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+/* =========================================================
+   STORAGE
+   ========================================================= */
+function loadBooks() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveBooks(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    toast("😮 Shelf is full! Delete an old book first.");
+    return false;
+  }
+}
+
+/* =========================================================
+   BOOK MAKER
+   ========================================================= */
+function newBook() {
+  return {
+    id: "b" + Date.now(),
+    title: "",
+    author: "",
+    color: COVER_COLORS[0],
+    sticker: COVER_STICKERS[0],
+    pages: [{ img: null, text: "" }, { img: null, text: "" }],
+    updated: Date.now(),
+  };
+}
+
+let book = newBook();
+let current = -1; // -1 = cover, else page index
+let dirty = false;
+
+const canvas = $("#draw-canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+const drawState = { tool: "brush", color: BRUSH_COLORS[0], size: 8, sticker: STICKERS[0], drawing: false, last: null };
+let undoStack = [];
+
+function blankCanvas() {
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function loadPageToCanvas(page) {
+  blankCanvas();
+  undoStack = [];
+  if (page.img) {
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.src = page.img;
+  }
+}
+
+function storeCanvas() {
+  if (current < 0) return;
+  book.pages[current].img = canvas.toDataURL("image/jpeg", 0.85);
+  dirty = true;
+  renderThumbs();
+}
+
+function pushUndo() {
+  undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  if (undoStack.length > 25) undoStack.shift();
+}
+
+function renderBookEditor() {
+  $("#book-title").value = book.title;
+  $("#book-author").value = book.author;
+  makeSwatches($("#cover-colors"), COVER_COLORS, book.color, (c) => { book.color = c; dirty = true; updateCover(); renderThumbs(); });
+  makeStickerButtons($("#cover-stickers"), COVER_STICKERS, book.sticker, (s) => { book.sticker = s; dirty = true; updateCover(); renderThumbs(); });
+  updateCover();
+  selectPage(current);
+}
+
+function updateCover() {
+  $("#cover-preview").style.background = book.color;
+  $("#cover-title-show").textContent = book.title || "My Book";
+  $("#cover-author-show").textContent = "by " + (book.author || "Me");
+  $("#cover-sticker-show").textContent = book.sticker;
+}
+
+function renderThumbs() {
+  const box = $("#page-thumbs");
+  box.innerHTML = "";
+  const cov = document.createElement("div");
+  cov.className = "thumb cover-thumb" + (current === -1 ? " active" : "");
+  cov.innerHTML = `<div class="thumb-cover" style="background:${book.color}">${book.sticker}</div>Cover`;
+  cov.onclick = () => selectPage(-1);
+  box.appendChild(cov);
+  book.pages.forEach((p, i) => {
+    const t = document.createElement("div");
+    t.className = "thumb" + (current === i ? " active" : "");
+    t.innerHTML = (p.img ? `<img src="${p.img}" alt="">` : `<div class="thumb-blank"></div>`) + `Page ${i + 1}`;
+    t.onclick = () => selectPage(i);
+    box.appendChild(t);
+  });
+}
+
+function selectPage(i) {
+  current = Math.max(-1, Math.min(i, book.pages.length - 1));
+  const onCover = current === -1;
+  $("#cover-editor").classList.toggle("hidden", !onCover);
+  $("#page-editor").classList.toggle("hidden", onCover);
+  $("#tools-panel").classList.toggle("disabled", onCover);
+  if (!onCover) {
+    $("#page-label").textContent = `Page ${current + 1} of ${book.pages.length}`;
+    $("#page-text").value = book.pages[current].text;
+    loadPageToCanvas(book.pages[current]);
+  }
+  renderThumbs();
+}
+
+/* --- drawing --- */
+function canvasPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (current < 0) return;
+  const p = canvasPoint(e);
+  pushUndo();
+  if (drawState.tool === "sticker") {
+    const size = 30 + drawState.size * 4;
+    ctx.font = `${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(drawState.sticker, p.x, p.y);
+    storeCanvas();
+    return;
+  }
+  if (drawState.tool === "fill") {
+    floodFill(Math.floor(p.x), Math.floor(p.y), drawState.color);
+    storeCanvas();
+    return;
+  }
+  drawState.drawing = true;
+  drawState.last = p;
+  canvas.setPointerCapture(e.pointerId);
+  drawDot(p);
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!drawState.drawing) return;
+  const p = canvasPoint(e);
+  ctx.strokeStyle = drawState.tool === "eraser" ? "#fff" : drawState.color;
+  ctx.lineWidth = drawState.tool === "eraser" ? drawState.size * 2.5 : drawState.size;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(drawState.last.x, drawState.last.y);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  drawState.last = p;
+});
+
+function endStroke() {
+  if (!drawState.drawing) return;
+  drawState.drawing = false;
+  storeCanvas();
+}
+canvas.addEventListener("pointerup", endStroke);
+canvas.addEventListener("pointercancel", endStroke);
+
+function drawDot(p) {
+  const w = drawState.tool === "eraser" ? drawState.size * 2.5 : drawState.size;
+  ctx.fillStyle = drawState.tool === "eraser" ? "#fff" : drawState.color;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, w / 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function floodFill(x, y, hex) {
+  const { width: w, height: h } = canvas;
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const [r, g, b] = hexToRgb(hex);
+  const i0 = (y * w + x) * 4;
+  const tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2];
+  if (Math.abs(tr - r) < 8 && Math.abs(tg - g) < 8 && Math.abs(tb - b) < 8) return;
+  const tol = 60;
+  const match = (i) => Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb) <= tol;
+  const seen = new Uint8Array(w * h);
+  const stack = [[x, y]];
+  while (stack.length) {
+    let [cx, cy] = stack.pop();
+    while (cy >= 0 && !seen[cy * w + cx] && match((cy * w + cx) * 4)) cy--;
+    cy++;
+    let left = false, right = false;
+    while (cy < h && !seen[cy * w + cx] && match((cy * w + cx) * 4)) {
+      const idx = cy * w + cx, i = idx * 4;
+      seen[idx] = 1;
+      d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      if (cx > 0) {
+        const ok = !seen[idx - 1] && match(i - 4);
+        if (ok && !left) { stack.push([cx - 1, cy]); left = true; } else if (!ok) left = false;
+      }
+      if (cx < w - 1) {
+        const ok = !seen[idx + 1] && match(i + 4);
+        if (ok && !right) { stack.push([cx + 1, cy]); right = true; } else if (!ok) right = false;
+      }
+      cy++;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* --- tool panel --- */
+function setupTools() {
+  $$(".tool").forEach((btn) => {
+    btn.onclick = () => {
+      $$(".tool").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      drawState.tool = btn.dataset.tool;
+    };
+  });
+  makeSwatches($("#brush-colors"), BRUSH_COLORS, drawState.color, (c) => {
+    drawState.color = c;
+    if (drawState.tool === "eraser" || drawState.tool === "sticker") selectTool("brush");
+  });
+  makeStickerButtons($("#draw-stickers"), STICKERS, drawState.sticker, (s) => {
+    drawState.sticker = s;
+    selectTool("sticker");
+  });
+  $("#brush-size").oninput = (e) => {
+    drawState.size = +e.target.value;
+    $("#size-show").textContent = e.target.value;
+  };
+  $("#undo").onclick = () => {
+    const last = undoStack.pop();
+    if (!last) return toast("Nothing to undo");
+    ctx.putImageData(last, 0, 0);
+    storeCanvas();
+  };
+  $("#clear-canvas").onclick = () => {
+    if (!confirm("Clear this whole drawing?")) return;
+    pushUndo();
+    blankCanvas();
+    storeCanvas();
+  };
+}
+function selectTool(name) {
+  drawState.tool = name;
+  $$(".tool").forEach((b) => b.classList.toggle("active", b.dataset.tool === name));
+}
+
+/* --- book buttons --- */
+function setupBookButtons() {
+  $("#book-title").oninput = (e) => { book.title = e.target.value; dirty = true; updateCover(); };
+  $("#book-author").oninput = (e) => { book.author = e.target.value; dirty = true; updateCover(); };
+  $("#page-text").oninput = (e) => { if (current >= 0) { book.pages[current].text = e.target.value; dirty = true; } };
+
+  $("#add-page").onclick = () => {
+    if (book.pages.length >= 40) return toast("Wow! 40 pages is the max.");
+    book.pages.splice(current + 1, 0, { img: null, text: "" });
+    dirty = true;
+    selectPage(current + 1);
+  };
+  $("#page-delete").onclick = () => {
+    if (book.pages.length <= 1) return toast("A book needs at least one page!");
+    if (!confirm(`Delete page ${current + 1}?`)) return;
+    book.pages.splice(current, 1);
+    dirty = true;
+    selectPage(Math.min(current, book.pages.length - 1));
+  };
+  $("#page-up").onclick = () => movePage(-1);
+  $("#page-down").onclick = () => movePage(1);
+
+  $("#book-new").onclick = () => {
+    if (dirty && !confirm("Start a new book? Unsaved changes will be lost.")) return;
+    book = newBook();
+    current = -1;
+    dirty = false;
+    renderBookEditor();
+    toast("✨ Fresh new book!");
+  };
+  $("#book-save").onclick = saveCurrentBook;
+  $("#book-preview").onclick = openPreview;
+  $("#book-print").onclick = () => printBook(book);
+}
+
+function movePage(dir) {
+  const j = current + dir;
+  if (current < 0 || j < 0 || j >= book.pages.length) return;
+  [book.pages[current], book.pages[j]] = [book.pages[j], book.pages[current]];
+  dirty = true;
+  selectPage(j);
+}
+
+function saveCurrentBook() {
+  book.updated = Date.now();
+  const list = loadBooks();
+  const i = list.findIndex((b) => b.id === book.id);
+  if (i >= 0) list[i] = book; else list.unshift(book);
+  if (saveBooks(list)) {
+    dirty = false;
+    toast("💾 Saved to your shelf!");
+  }
+}
+
+/* --- preview --- */
+let previewIndex = 0;
+function previewSlides() {
+  const slides = [`<div class="cover-preview" style="background:${book.color};margin:0 auto">
+      <div class="cover-sticker">${book.sticker}</div>
+      <div class="cover-title">${escapeHtml(book.title || "My Book")}</div>
+      <div class="cover-author">by ${escapeHtml(book.author || "Me")}</div></div>`];
+  book.pages.forEach((p, i) => {
+    slides.push(`<div class="preview-page">${p.img ? `<img src="${p.img}" alt="Page ${i + 1}">` : `<div style="aspect-ratio:10/7;background:#fafafa;border-radius:6px"></div>`}
+      <p>${escapeHtml(p.text)}</p></div>`);
+  });
+  slides.push(`<div class="preview-page" style="text-align:center;padding:80px 20px"><div style="font-size:80px">🎉</div><p style="font-size:48px">The End</p></div>`);
+  return slides;
+}
+function openPreview() {
+  previewIndex = 0;
+  $("#preview-modal").classList.remove("hidden");
+  showSlide();
+}
+function showSlide() {
+  const slides = previewSlides();
+  previewIndex = Math.max(0, Math.min(previewIndex, slides.length - 1));
+  $("#preview-stage").innerHTML = slides[previewIndex];
+  $("#preview-count").textContent = `${previewIndex + 1} / ${slides.length}`;
+}
+$("#prev-page").onclick = () => { previewIndex--; showSlide(); };
+$("#next-page").onclick = () => { previewIndex++; showSlide(); };
+$("#preview-close").onclick = () => $("#preview-modal").classList.add("hidden");
+document.addEventListener("keydown", (e) => {
+  if ($("#preview-modal").classList.contains("hidden")) return;
+  if (e.key === "ArrowLeft") { previewIndex--; showSlide(); }
+  if (e.key === "ArrowRight") { previewIndex++; showSlide(); }
+  if (e.key === "Escape") $("#preview-modal").classList.add("hidden");
+});
+
+/* --- print book --- */
+function printBook(b) {
+  let html = `<section class="print-page print-cover" style="background:${b.color}">
+      <div class="pc-sticker">${b.sticker}</div>
+      <div class="pc-title">${escapeHtml(b.title || "My Book")}</div>
+      <div class="pc-author">by ${escapeHtml(b.author || "Me")}</div></section>`;
+  b.pages.forEach((p, i) => {
+    html += `<section class="print-page print-story">
+      ${p.img ? `<img src="${p.img}" alt="">` : ""}
+      <p>${escapeHtml(p.text)}</p>
+      <div class="pnum">${i + 1}</div></section>`;
+  });
+  html += `<section class="print-page"><div style="font-size:120px">🎉</div><div class="print-end">The End</div></section>`;
+  printPages(html, "A4");
+}
+
+/* =========================================================
+   SHELF
+   ========================================================= */
+function renderShelf() {
+  const shelf = $("#shelf");
+  const list = loadBooks();
+  if (!list.length) {
+    shelf.innerHTML = `<div class="empty-shelf">📭 No books yet!<br><br><a href="#book" class="btn btn-pink">Make your first book</a></div>`;
+    return;
+  }
+  shelf.innerHTML = "";
+  list.forEach((b) => {
+    const el = document.createElement("div");
+    el.className = "shelf-book";
+    el.innerHTML = `<div class="shelf-cover" style="background:${b.color}"><div class="e">${b.sticker}</div><div class="t">${escapeHtml(b.title || "My Book")}</div></div>
+      <div class="shelf-actions">
+        <button class="btn btn-blue btn-small" data-a="open">✏️ Edit</button>
+        <button class="btn btn-pink btn-small" data-a="print">🖨️</button>
+        <button class="btn btn-red btn-small" data-a="del">🗑️</button>
+      </div>`;
+    const open = () => {
+      book = JSON.parse(JSON.stringify(b));
+      current = -1;
+      dirty = false;
+      location.hash = "#book";
+    };
+    el.querySelector(".shelf-cover").onclick = open;
+    el.querySelector('[data-a="open"]').onclick = open;
+    el.querySelector('[data-a="print"]').onclick = () => printBook(b);
+    el.querySelector('[data-a="del"]').onclick = () => {
+      if (!confirm(`Delete "${b.title || "My Book"}" forever?`)) return;
+      saveBooks(loadBooks().filter((x) => x.id !== b.id));
+      renderShelf();
+    };
+    shelf.appendChild(el);
+  });
+}
+
+/* =========================================================
+   NOTEBOOK MAKER  (pages drawn as SVG so lines print crisply)
+   ========================================================= */
+const nb = { name: "", subject: "", color: COVER_COLORS[1], pattern: "dots", sticker: "🚀", style: "lined", pages: 10, size: "A4" };
+
+const NB_PATTERNS = [["none", "Plain"], ["dots", "Polka dots"], ["stripes", "Stripes"], ["stars", "Stars"], ["hearts", "Hearts"], ["grid", "Checks"]];
+const NB_STYLES = [["lined", "📝 Lined"], ["wide", "📏 Wide lined"], ["handwriting", "✍️ Handwriting"], ["grid", "🔢 Math grid"], ["dotted", "⚪ Dotted"], ["story", "🖼️ Draw + write"], ["blank", "🎨 Blank"]];
+
+function paperDims() {
+  return nb.size === "letter" ? { w: 216, h: 279 } : { w: 210, h: 297 };
+}
+
+function coverSVG() {
+  const { w, h } = paperDims();
+  let pattern = "";
+  const pid = "pat" + (++coverSVG.n || (coverSVG.n = 1));
+  const fg = "rgba(255,255,255,0.28)";
+  if (nb.pattern === "dots") pattern = `<pattern id="${pid}" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="${fg}"/><circle cx="15" cy="15" r="3" fill="${fg}"/></pattern>`;
+  if (nb.pattern === "stripes") pattern = `<pattern id="${pid}" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="8" height="16" fill="${fg}"/></pattern>`;
+  if (nb.pattern === "stars") pattern = `<pattern id="${pid}" width="30" height="30" patternUnits="userSpaceOnUse"><text x="4" y="12" font-size="10" fill="${fg}">★</text><text x="19" y="27" font-size="7" fill="${fg}">★</text></pattern>`;
+  if (nb.pattern === "hearts") pattern = `<pattern id="${pid}" width="26" height="26" patternUnits="userSpaceOnUse"><text x="3" y="11" font-size="9" fill="${fg}">♥</text><text x="16" y="24" font-size="7" fill="${fg}">♥</text></pattern>`;
+  if (nb.pattern === "grid") pattern = `<pattern id="${pid}" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${fg}"/><rect x="12" y="12" width="12" height="12" fill="${fg}"/></pattern>`;
+
+  const lx = 30, ly = h * 0.55, lw = w - 60, lh = 62;
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+    <defs>${pattern}</defs>
+    <rect width="${w}" height="${h}" fill="${nb.color}"/>
+    ${pattern ? `<rect width="${w}" height="${h}" fill="url(#${pid})"/>` : ""}
+    <rect x="0" y="0" width="14" height="${h}" fill="rgba(0,0,0,0.18)"/>
+    <text x="${w / 2}" y="${h * 0.38}" font-size="70" text-anchor="middle" dominant-baseline="middle">${nb.sticker}</text>
+    <rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="12" fill="#fff" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+    <text x="${w / 2}" y="${ly + 26}" font-size="15" font-family="Fredoka, sans-serif" font-weight="700" text-anchor="middle" fill="#2d2a4a">${escapeHtml(nb.name || "My Notebook")}</text>
+    <line x1="${lx + 20}" y1="${ly + 36}" x2="${lx + lw - 20}" y2="${ly + 36}" stroke="#ddd" stroke-width="0.8"/>
+    <text x="${w / 2}" y="${ly + 50}" font-size="10" font-family="Fredoka, sans-serif" text-anchor="middle" fill="#7a769c">${escapeHtml(nb.subject || "Subject")}</text>
+  </svg>`;
+}
+
+function insideSVG(pageNum) {
+  const { w, h } = paperDims();
+  const top = 28, bottom = h - 18, left = 14, right = w - 14;
+  const line = "#b9d4f0", margin = "#ff8fa3";
+  let body = "";
+
+  const header = `<text x="${left}" y="16" font-size="5" font-family="Fredoka, sans-serif" fill="#9a96b8">Name: ____________________</text>
+    <text x="${right}" y="16" font-size="5" font-family="Fredoka, sans-serif" fill="#9a96b8" text-anchor="end">Date: ____________</text>`;
+
+  const ruled = (gap) => {
+    for (let y = top + gap; y <= bottom; y += gap) body += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${line}" stroke-width="0.35"/>`;
+    body += `<line x1="${left + 18}" y1="${top}" x2="${left + 18}" y2="${bottom}" stroke="${margin}" stroke-width="0.5"/>`;
+  };
+
+  switch (nb.style) {
+    case "lined": ruled(8); break;
+    case "wide": ruled(11); break;
+    case "handwriting": {
+      for (let y = top + 6; y + 14 <= bottom; y += 22) {
+        body += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#5b8fd6" stroke-width="0.45"/>`;
+        body += `<line x1="${left}" y1="${y + 7}" x2="${right}" y2="${y + 7}" stroke="#ff8fa3" stroke-width="0.35" stroke-dasharray="2 1.5"/>`;
+        body += `<line x1="${left}" y1="${y + 14}" x2="${right}" y2="${y + 14}" stroke="#5b8fd6" stroke-width="0.45"/>`;
+      }
+      break;
+    }
+    case "grid":
+      for (let x = left; x <= right + 0.01; x += 5) body += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="${line}" stroke-width="0.25"/>`;
+      for (let y = top; y <= bottom + 0.01; y += 5) body += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${line}" stroke-width="0.25"/>`;
+      break;
+    case "dotted":
+      for (let x = left; x <= right; x += 5)
+        for (let y = top; y <= bottom; y += 5) body += `<circle cx="${x}" cy="${y}" r="0.35" fill="#9ab"/>`;
+      break;
+    case "story": {
+      const mid = top + (bottom - top) * 0.52;
+      body += `<rect x="${left}" y="${top}" width="${right - left}" height="${mid - top - 6}" rx="4" fill="none" stroke="${line}" stroke-width="0.6" stroke-dasharray="3 2"/>`;
+      for (let y = mid + 4; y + 12 <= bottom; y += 20) {
+        body += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#5b8fd6" stroke-width="0.4"/>`;
+        body += `<line x1="${left}" y1="${y + 6}" x2="${right}" y2="${y + 6}" stroke="#ff8fa3" stroke-width="0.3" stroke-dasharray="2 1.5"/>`;
+        body += `<line x1="${left}" y1="${y + 12}" x2="${right}" y2="${y + 12}" stroke="#5b8fd6" stroke-width="0.4"/>`;
+      }
+      break;
+    }
+    case "blank":
+      body += `<rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="none" stroke="#e3e0f2" stroke-width="0.5"/>`;
+      break;
+  }
+
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+    <rect width="${w}" height="${h}" fill="#fff"/>
+    ${nb.style === "blank" ? "" : header}
+    ${body}
+    <text x="${w / 2}" y="${h - 7}" font-size="5" font-family="Fredoka, sans-serif" fill="#b0acc8" text-anchor="middle">${pageNum}</text>
+  </svg>`;
+}
+
+function updateNbPreview() {
+  const ratio = nb.size === "letter" ? "216/279" : "210/297";
+  $("#nb-cover-preview").style.aspectRatio = ratio;
+  $("#nb-page-preview").style.aspectRatio = ratio;
+  $("#nb-cover-preview").innerHTML = coverSVG();
+  $("#nb-page-preview").innerHTML = insideSVG(1);
+}
+
+function renderNotebook() {
+  $("#nb-name").value = nb.name;
+  $("#nb-subject").value = nb.subject;
+  makeSwatches($("#nb-colors"), COVER_COLORS, nb.color, (c) => { nb.color = c; updateNbPreview(); });
+  makeChips($("#nb-patterns"), NB_PATTERNS, nb.pattern, (v) => { nb.pattern = v; updateNbPreview(); });
+  makeStickerButtons($("#nb-stickers"), COVER_STICKERS, nb.sticker, (s) => { nb.sticker = s; updateNbPreview(); });
+  makeChips($("#nb-styles"), NB_STYLES, nb.style, (v) => { nb.style = v; updateNbPreview(); });
+  updateNbPreview();
+}
+
+function setupNotebook() {
+  $("#nb-name").oninput = (e) => { nb.name = e.target.value; updateNbPreview(); };
+  $("#nb-subject").oninput = (e) => { nb.subject = e.target.value; updateNbPreview(); };
+  $("#nb-pages").onchange = (e) => { nb.pages = +e.target.value; };
+  $("#nb-size").onchange = (e) => { nb.size = e.target.value; updateNbPreview(); };
+  $("#nb-print").onclick = () => {
+    let html = `<section class="print-page">${coverSVG()}</section>`;
+    for (let i = 1; i <= nb.pages; i++) html += `<section class="print-page">${insideSVG(i)}</section>`;
+    printPages(html, nb.size);
+  };
+}
+
+/* =========================================================
+   START
+   ========================================================= */
+window.addEventListener("beforeunload", (e) => {
+  if (dirty) { e.preventDefault(); e.returnValue = ""; }
+});
+
+blankCanvas();
+setupTools();
+setupBookButtons();
+setupNotebook();
+route();

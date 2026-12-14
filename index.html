@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toonari – Make Your Own Books & Notebooks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style id="page-size-style">@page { size: A4; margin: 0; }</style>
+</head>
+<body>
+  <!-- ========== HEADER ========== -->
+  <header class="topbar no-print">
+    <a href="#home" class="logo">
+      <span class="logo-icon">📚</span>
+      <span class="logo-text">Toon<span>ari</span></span>
+    </a>
+    <nav>
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#book" data-nav="book">Book Maker</a>
+      <a href="#notebook" data-nav="notebook">Notebook Maker</a>
+      <a href="#mybooks" data-nav="mybooks">My Shelf</a>
+    </nav>
+  </header>
+
+  <main class="no-print">
+    <!-- ========== HOME ========== -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <div class="hero-text">
+          <h1>Make your <span class="wiggle">very own</span> book!</h1>
+          <p>Draw pictures, write stories, add stickers, and design your own notebooks. Then print them out and hold them in your hands!</p>
+          <div class="hero-buttons">
+            <a href="#book" class="btn btn-big btn-pink">✏️ Make a Story Book</a>
+            <a href="#notebook" class="btn btn-big btn-blue">📓 Design a Notebook</a>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="floating-book b1">🦄</div>
+          <div class="floating-book b2">🚀</div>
+          <div class="floating-book b3">🐉</div>
+          <div class="star s1">⭐</div>
+          <div class="star s2">✨</div>
+          <div class="star s3">🌈</div>
+        </div>
+      </div>
+
+      <h2 class="section-title">How it works</h2>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-icon">🎨</div><h3>Create</h3><p>Pick a cover color, draw on every page and write your story.</p></div>
+        <div class="step"><div class="step-num">2</div><div class="step-icon">👀</div><h3>Preview</h3><p>Flip through your book to see how it looks.</p></div>
+        <div class="step"><div class="step-num">3</div><div class="step-icon">🖨️</div><h3>Print</h3><p>Print at home and staple or bind it — your own real book!</p></div>
+      </div>
+
+      <h2 class="section-title">What can you make?</h2>
+      <div class="cards">
+        <a href="#book" class="card card-yellow"><div class="card-emoji">📖</div><h3>Story Books</h3><p>Pictures + words on every page. Be the author AND the artist!</p></a>
+        <a href="#notebook" class="card card-green"><div class="card-emoji">📓</div><h3>Notebooks</h3><p>Lined, grid, dotted or handwriting practice — with your name on the cover.</p></a>
+        <a href="#notebook" class="card card-purple"><div class="card-emoji">🎨</div><h3>Sketchbooks</h3><p>Blank pages ready for big drawings and doodles.</p></a>
+      </div>
+
+      <div class="parents-note">
+        <h3>👨‍👩‍👧 For grown-ups</h3>
+        <p>Toonari runs right in your browser. No sign-up, no ads. Books are saved only on this device. Tip: in the print window choose <b>"Background graphics: on"</b> so cover colors print nicely.</p>
+      </div>
+    </section>
+
+    <!-- ========== BOOK MAKER ========== -->
+    <section id="view-book" class="view hidden">
+      <div class="maker-head">
+        <h1>✏️ Story Book Maker</h1>
+        <div class="maker-actions">
+          <button class="btn btn-ghost" id="book-new">🆕 New Book</button>
+          <button class="btn btn-green" id="book-save">💾 Save</button>
+          <button class="btn btn-purple" id="book-preview">👀 Preview</button>
+          <button class="btn btn-pink" id="book-print">🖨️ Print</button>
+        </div>
+      </div>
+
+      <div class="book-layout">
+        <!-- left: pages -->
+        <aside class="panel pages-panel">
+          <h3>Pages</h3>
+          <div id="page-thumbs" class="page-thumbs"></div>
+          <button class="btn btn-blue btn-full" id="add-page">➕ Add Page</button>
+        </aside>
+
+        <!-- center: editor -->
+        <div class="panel editor-panel">
+          <!-- cover editor -->
+          <div id="cover-editor">
+            <div class="cover-preview" id="cover-preview">
+              <div class="cover-sticker" id="cover-sticker-show">🦄</div>
+              <div class="cover-title" id="cover-title-show">My Book</div>
+              <div class="cover-author" id="cover-author-show">by Me</div>
+            </div>
+            <div class="form-grid">
+              <label>Book title<input type="text" id="book-title" maxlength="40" placeholder="The Brave Little Dragon" /></label>
+              <label>Your name<input type="text" id="book-author" maxlength="30" placeholder="Your name" /></label>
+            </div>
+            <div class="field-label">Cover color</div>
+            <div class="swatches" id="cover-colors"></div>
+            <div class="field-label">Cover sticker</div>
+            <div class="sticker-row" id="cover-stickers"></div>
+          </div>
+
+          <!-- page editor -->
+          <div id="page-editor" class="hidden">
+            <div class="page-label" id="page-label">Page 1</div>
+            <div class="canvas-wrap">
+              <canvas id="draw-canvas" width="800" height="560"></canvas>
+            </div>
+            <textarea id="page-text" maxlength="300" placeholder="Write your story for this page…"></textarea>
+            <div class="page-buttons">
+              <button class="btn btn-ghost btn-small" id="page-up">⬆️ Move up</button>
+              <button class="btn btn-ghost btn-small" id="page-down">⬇️ Move down</button>
+              <button class="btn btn-red btn-small" id="page-delete">🗑️ Delete page</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- right: tools -->
+        <aside class="panel tools-panel" id="tools-panel">
+          <h3>Tools</h3>
+          <div class="tool-buttons">
+            <button class="tool active" data-tool="brush" title="Brush">🖌️</button>
+            <button class="tool" data-tool="eraser" title="Eraser">🧽</button>
+            <button class="tool" data-tool="fill" title="Fill background">🪣</button>
+            <button class="tool" data-tool="sticker" title="Stickers">⭐</button>
+          </div>
+          <div class="field-label">Color</div>
+          <div class="swatches small" id="brush-colors"></div>
+          <div class="field-label">Brush size <span id="size-show">8</span></div>
+          <input type="range" id="brush-size" min="2" max="40" value="8" />
+          <div class="field-label">Stickers</div>
+          <div class="sticker-grid" id="draw-stickers"></div>
+          <div class="tool-row">
+            <button class="btn btn-ghost btn-small" id="undo">↩️ Undo</button>
+            <button class="btn btn-red btn-small" id="clear-canvas">🧹 Clear</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========== NOTEBOOK MAKER ========== -->
+    <section id="view-notebook" class="view hidden">
+      <div class="maker-head">
+        <h1>📓 Notebook Maker</h1>
+        <div class="maker-actions">
+          <button class="btn btn-pink" id="nb-print">🖨️ Print Notebook</button>
+        </div>
+      </div>
+
+      <div class="nb-layout">
+        <div class="panel nb-options">
+          <label>Name on cover<input type="text" id="nb-name" maxlength="30" placeholder="Sara's Notebook" /></label>
+          <label>Subject<input type="text" id="nb-subject" maxlength="30" placeholder="Math, Science, Diary…" /></label>
+
+          <div class="field-label">Cover color</div>
+          <div class="swatches" id="nb-colors"></div>
+
+          <div class="field-label">Cover pattern</div>
+          <div class="chip-row" id="nb-patterns"></div>
+
+          <div class="field-label">Cover sticker</div>
+          <div class="sticker-row" id="nb-stickers"></div>
+
+          <div class="field-label">Page style</div>
+          <div class="chip-row" id="nb-styles"></div>
+
+          <div class="form-grid">
+            <label>Number of pages
+              <select id="nb-pages">
+                <option>4</option><option selected>10</option><option>20</option><option>30</option><option>50</option>
+              </select>
+            </label>
+            <label>Paper size
+              <select id="nb-size">
+                <option value="A4">A4</option>
+                <option value="letter">Letter</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="nb-previews">
+          <div class="nb-preview-box">
+            <div class="mini-label">Cover</div>
+            <div id="nb-cover-preview" class="paper"></div>
+          </div>
+          <div class="nb-preview-box">
+            <div class="mini-label">Inside page</div>
+            <div id="nb-page-preview" class="paper"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== MY SHELF ========== -->
+    <section id="view-mybooks" class="view hidden">
+      <div class="maker-head"><h1>📚 My Shelf</h1></div>
+      <p class="muted">Books you saved live here (only on this computer).</p>
+      <div id="shelf" class="shelf"></div>
+    </section>
+  </main>
+
+  <!-- ========== PREVIEW MODAL ========== -->
+  <div id="preview-modal" class="modal hidden no-print">
+    <div class="modal-box">
+      <button class="modal-close" id="preview-close" aria-label="Close">✖</button>
+      <div id="preview-stage" class="preview-stage"></div>
+      <div class="preview-nav">
+        <button class="btn btn-blue" id="prev-page">⬅️</button>
+        <span id="preview-count"></span>
+        <button class="btn btn-blue" id="next-page">➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast no-print"></div>
+
+  <!-- ========== PRINT AREA ========== -->
+  <div id="print-area"></div>
+
+  <footer class="footer no-print">Made with 💖 for little authors · Toonari</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
