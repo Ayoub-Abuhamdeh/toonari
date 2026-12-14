@@ -212,8 +212,58 @@
             <button class="btn btn-pink" id="color-print-all">🖨️ Print all (blank)</button>
           </div>
         </div>
+        <div class="photo-banner">
+          <div class="pb-emoji">📸</div>
+          <div class="pb-text">
+            <h3>Make a coloring book from your photos!</h3>
+            <p>Upload pictures of your kid, family, pets or favorite toys. We turn them into coloring pages with their name on the cover.</p>
+          </div>
+          <button class="btn btn-big btn-purple" id="custom-open">✨ Start</button>
+        </div>
+
+        <div id="custom-gallery-wrap" class="hidden">
+          <h2 class="sub-title">📸 My Pictures</h2>
+          <div id="custom-gallery" class="color-gallery"></div>
+        </div>
+
+        <h2 class="sub-title">🖍️ Ready-made pictures</h2>
         <p class="muted">Pick a picture to color! Tap any shape to fill it.</p>
         <div id="color-gallery" class="color-gallery"></div>
+      </div>
+
+      <!-- photo coloring book maker -->
+      <div id="custom-maker" class="hidden">
+        <div class="maker-head">
+          <h1>📸 Photo Coloring Book</h1>
+          <div class="maker-actions">
+            <button class="btn btn-ghost" id="cm-back">⬅️ Back</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="form-grid cm-form">
+            <label>Kid's name (for the cover)<input type="text" id="cm-kid" maxlength="20" placeholder="Adam" /></label>
+            <label>Made with love by (optional)<input type="text" id="cm-from" maxlength="30" placeholder="Mom &amp; Dad" /></label>
+            <label>Paper size
+              <select id="cm-size"><option value="A4">A4</option><option value="letter">Letter</option></select>
+            </label>
+          </div>
+          <div id="cm-drop" class="cm-drop" role="button" tabindex="0">
+            <div class="cm-drop-emoji">🖼️</div>
+            <b>Tap to choose photos</b> or drag them here
+            <div class="muted small">You can pick many at once (up to 30). Photos stay on this device. Nothing is uploaded to the internet.</div>
+            <input type="file" id="cm-file" accept="image/*" multiple hidden />
+          </div>
+          <div id="cm-busy" class="cm-busy hidden">🪄 Making coloring pages…</div>
+          <p class="muted small" id="cm-empty">Tip: clear photos with one big subject (a face, a pet, a toy) make the best coloring pages. Use the "Lines" slider to get fewer or more lines.</p>
+        </div>
+
+        <div id="cm-list" class="cm-list"></div>
+
+        <div id="cm-actions" class="panel cm-actions hidden">
+          <span id="cm-count" class="cm-count"></span>
+          <button class="btn btn-big btn-pink" id="cm-print">🖨️ Print coloring book</button>
+          <button class="btn btn-big btn-green" id="cm-save">🖍️ Save to color on screen</button>
+        </div>
       </div>
 
       <div id="color-editor" class="hidden">
@@ -269,5 +319,6 @@
 
   <script src="app.js"></script>
   <script src="coloring.js"></script>
+  <script src="photo-coloring.js"></script>
 </body>
 </html>

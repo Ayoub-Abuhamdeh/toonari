@@ -7,6 +7,7 @@ A website where kids create their own custom story books and notebooks — then 
 - **Story Book Maker** – custom cover (color, sticker, title, author), draw on every page with brush, eraser, fill bucket and emoji stickers, write the story text, add/delete/reorder pages, flip-through preview, print. Work autosaves as a draft, a 💡 button gives story ideas, Ctrl+Z undoes drawing.
 - **Notebook Maker** – custom cover (name, subject, color, pattern, sticker) and inside pages: lined, wide lined, handwriting practice, math grid, dotted, draw + write, or blank. 4–50 pages, A4 or Letter.
 - **Coloring Pages** – 9 original pictures (kitty, sea, house, rocket, butterfly, car, snowman, castle, ice cream). Tap shapes to color on screen, print blank or colored, or add the colored picture as a page in your book.
+- **Photo Coloring Book** – upload one or many photos; they are turned into line-art coloring pages right in the browser (nothing is uploaded). Adjust lines per photo, print a coloring book with the kid's name on a colorable cover, or save pages to "My Pictures" (IndexedDB) to color on screen.
 - **My Shelf** – saved books (stored in the browser's localStorage).
 
 ## Run locally
@@ -26,4 +27,5 @@ Then open http://localhost:5173.
 - `index.html` – all views
 - `styles.css` – styles + print layout
 - `coloring.js` – coloring page art (SVG) + tap-to-fill, print, add-to-book
+- `photo-coloring.js` – photo → line art, coloring book maker, on-screen fill for photo pages
 - `app.js` – app logic (routing, drawing canvas, notebook SVG pages, printing, storage)

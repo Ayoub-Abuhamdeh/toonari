@@ -264,6 +264,7 @@ try { coloringSaved = JSON.parse(localStorage.getItem(COLORING_KEY)) || {}; } ca
 const COLORING_PALETTE = ["#ff5a5a", "#ff9f43", "#ffd23f", "#3ddc84", "#1abc9c", "#3fa9ff", "#2f5bd3", "#9b6bff", "#ff5fa2", "#ffc0cb", "#a0522d", "#f5deb3", "#8e8e8e", "#2d2a4a", "#ffffff"];
 let colorPick = COLORING_PALETTE[0];
 let activePage = null;
+let activeCustom = null; // a photo coloring page (see photo-coloring.js)
 
 function saveColoring() {
   try { localStorage.setItem(COLORING_KEY, JSON.stringify(coloringSaved)); } catch { /* ignore */ }
@@ -302,18 +303,22 @@ function renderColoring() {
     card.onclick = () => openColoringPage(p);
     gal.appendChild(card);
   });
+  if (typeof renderCustomGallery === "function") renderCustomGallery();
   closeColoringEditor();
 }
 
 function closeColoringEditor() {
   activePage = null;
+  activeCustom = null;
   $("#color-editor").classList.add("hidden");
+  $("#custom-maker").classList.add("hidden");
   $("#color-gallery-wrap").classList.remove("hidden");
 }
 
 /* ---------------- editor ---------------- */
 function openColoringPage(p) {
   activePage = p;
+  activeCustom = null;
   $("#color-gallery-wrap").classList.add("hidden");
   $("#color-editor").classList.remove("hidden");
   $("#color-page-name").textContent = `${p.emoji} ${p.name}`;
@@ -377,17 +382,22 @@ function setupColoring() {
   $("#color-back").onclick = renderColoring;
   $("#color-reset").onclick = () => {
     if (!confirm("Wash away all the colors on this page?")) return;
+    if (activeCustom) return customReset();
     delete coloringSaved[activePage.id];
     saveColoring();
     drawColoringStage();
   };
-  $("#color-print-blank").onclick = () => printPages(coloringPrintHTML(activePage, {}), "A4");
-  $("#color-print-mine").onclick = () => printPages(coloringPrintHTML(activePage, coloringSaved[activePage.id] || {}), "A4");
+  $("#color-print-blank").onclick = () =>
+    printPages(activeCustom ? customPrintHTML(activeCustom, false) : coloringPrintHTML(activePage, {}), "A4");
+  $("#color-print-mine").onclick = () =>
+    printPages(activeCustom ? customPrintHTML(activeCustom, true) : coloringPrintHTML(activePage, coloringSaved[activePage.id] || {}), "A4");
   $("#color-print-all").onclick = () => printPages(COLORING_PAGES.map((p) => coloringPrintHTML(p, {})).join(""), "A4");
   $("#color-to-book").onclick = async () => {
     if (book.pages.length >= 40) return toast("Your book is full (40 pages)!");
     try {
-      const img = await coloringToImage(activePage, coloringSaved[activePage.id] || {});
+      const img = activeCustom
+        ? await customToBookImage(activeCustom)
+        : await coloringToImage(activePage, coloringSaved[activePage.id] || {});
       book.pages.push({ img, text: "" });
       current = book.pages.length - 1;
       markDirty();
