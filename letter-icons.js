@@ -125,13 +125,14 @@ const LETTER_ICONS = {
     <circle class="dk" cx="37" cy="40" r="5"/><circle class="dk" cx="63" cy="40" r="5"/>
     <polygon points="45,50 55,50 50,60"/>
     <path class="ln" d="M42 66 Q46 70 50 66 Q54 70 58 66 M42 76 Q46 80 50 76 Q54 80 58 76"/>`,
-  pig: `
-    <polygon points="20,34 18,8 42,22"/><polygon points="80,34 82,8 58,22"/>
-    <circle cx="50" cy="54" r="36"/>
-    <ellipse cx="50" cy="64" rx="17" ry="12"/>
-    <ellipse class="dk" cx="44" cy="64" rx="3" ry="4.5"/><ellipse class="dk" cx="56" cy="64" rx="3" ry="4.5"/>
-    <circle class="dk" cx="36" cy="44" r="4"/><circle class="dk" cx="64" cy="44" r="4"/>
-    <circle cx="24" cy="62" r="6"/><circle cx="76" cy="62" r="6"/>`,
+  penguin: `
+    <ellipse cx="50" cy="56" rx="30" ry="38"/>
+    <path d="M22 48 Q8 64 16 82 Q26 70 26 56 Z"/><path d="M78 48 Q92 64 84 82 Q74 70 74 56 Z"/>
+    <ellipse cx="50" cy="64" rx="19" ry="27"/>
+    <path d="M30 34 Q50 20 70 34 Q62 44 50 40 Q38 44 30 34 Z"/>
+    <circle class="dk" cx="41" cy="30" r="3.5"/><circle class="dk" cx="59" cy="30" r="3.5"/>
+    <polygon points="43,38 57,38 50,48"/>
+    <ellipse cx="38" cy="94" rx="10" ry="5"/><ellipse cx="62" cy="94" rx="10" ry="5"/>`,
   crown: `
     <polygon points="10,78 10,30 32,52 50,18 68,52 90,30 90,78"/>
     <rect x="10" y="66" width="80" height="16"/>

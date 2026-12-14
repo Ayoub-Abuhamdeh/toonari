@@ -276,9 +276,9 @@ const FONT_EN = "Fredoka, 'Baloo Bhaijaan 2', 'Segoe UI', sans-serif";
 const FONT_AR = "'Baloo Bhaijaan 2', 'Segoe UI', Tahoma, sans-serif";
 
 const EN_WORDS = ["Apple", "Ball", "Cat", "Dog", "Egg", "Fish", "Grapes", "Hat", "Igloo", "Juice", "Kite", "Lion", "Moon",
-  "Nest", "Owl", "Pig", "Queen", "Rain", "Sun", "Tree", "Umbrella", "Van", "Whale", "Xylophone", "Yo-yo", "Zebra"];
+  "Nest", "Owl", "Penguin", "Queen", "Rain", "Sun", "Tree", "Umbrella", "Van", "Whale", "Xylophone", "Yo-yo", "Zebra"];
 const EN_ICONS = ["apple", "ball", "cat", "dog", "egg", "fish", "grapes", "hat", "igloo", "juice", "kite", "lion", "moon",
-  "nest", "owl", "pig", "crown", "rain", "sun", "tree", "umbrella", "van", "whale", "xylophone", "yoyo", "zebra"];
+  "nest", "owl", "penguin", "crown", "rain", "sun", "tree", "umbrella", "van", "whale", "xylophone", "yoyo", "zebra"];
 const AR_ICONS = ["rabbit", "duck", "apple", "fox", "camel", "horse", "sheep", "bear", "corn", "pomegranate", "giraffe",
   "fish", "sun", "falcon", "frog", "airplane", "envelope", "grapes", "gazelle", "elephant", "moon", "book", "lemon",
   "banana", "bee", "gift", "rose", "hand"];
@@ -357,6 +357,12 @@ for (let n = 0; n <= 10; n++) {
 const COLORING_KEY = "toonari-coloring";
 let coloringSaved = {};
 try { coloringSaved = JSON.parse(localStorage.getItem(COLORING_KEY)) || {}; } catch { coloringSaved = {}; }
+// P pages changed from pig to penguin: old colors no longer fit the shapes
+if (!coloringSaved._penguin) {
+  delete coloringSaved["up-P"]; delete coloringSaved["lo-p"];
+  coloringSaved._penguin = 1;
+  try { localStorage.setItem(COLORING_KEY, JSON.stringify(coloringSaved)); } catch { /* ignore */ }
+}
 
 const COLORING_PALETTE = ["#ff5a5a", "#ff9f43", "#ffd23f", "#3ddc84", "#1abc9c", "#3fa9ff", "#2f5bd3", "#9b6bff", "#ff5fa2", "#ffc0cb", "#a0522d", "#f5deb3", "#8e8e8e", "#2d2a4a", "#ffffff"];
 let colorPick = COLORING_PALETTE[0];
