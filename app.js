@@ -107,13 +107,14 @@ async function printPages(html, size = "A4") {
 /* ---------------- routing ---------------- */
 function route() {
   const name = (location.hash || "#home").slice(1);
-  const views = ["home", "book", "notebook", "mybooks"];
+  const views = ["home", "book", "notebook", "coloring", "mybooks"];
   const view = views.includes(name) ? name : "home";
   views.forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== view));
   $$("nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
   if (view === "mybooks") renderShelf();
   if (view === "book") renderBookEditor();
   if (view === "notebook") renderNotebook();
+  if (view === "coloring" && typeof renderColoring === "function") renderColoring();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

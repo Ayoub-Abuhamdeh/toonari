@@ -22,6 +22,7 @@
       <a href="#home" data-nav="home">Home</a>
       <a href="#book" data-nav="book">Book Maker</a>
       <a href="#notebook" data-nav="notebook">Notebook Maker</a>
+      <a href="#coloring" data-nav="coloring">Coloring</a>
       <a href="#mybooks" data-nav="mybooks">My Shelf</a>
     </nav>
   </header>
@@ -36,6 +37,7 @@
           <div class="hero-buttons">
             <a href="#book" class="btn btn-big btn-pink">✏️ Make a Story Book</a>
             <a href="#notebook" class="btn btn-big btn-blue">📓 Design a Notebook</a>
+            <a href="#coloring" class="btn btn-big btn-green">🖍️ Coloring Pages</a>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -60,6 +62,7 @@
         <a href="#book" class="card card-yellow"><div class="card-emoji">📖</div><h3>Story Books</h3><p>Pictures + words on every page. Be the author AND the artist!</p></a>
         <a href="#notebook" class="card card-green"><div class="card-emoji">📓</div><h3>Notebooks</h3><p>Lined, grid, dotted or handwriting practice — with your name on the cover.</p></a>
         <a href="#notebook" class="card card-purple"><div class="card-emoji">🎨</div><h3>Sketchbooks</h3><p>Blank pages ready for big drawings and doodles.</p></a>
+        <a href="#coloring" class="card card-blue"><div class="card-emoji">🖍️</div><h3>Coloring Pages</h3><p>Tap to color on screen, print them out, or add them to your book.</p></a>
       </div>
 
       <div class="parents-note">
@@ -200,6 +203,42 @@
       </div>
     </section>
 
+    <!-- ========== COLORING ========== -->
+    <section id="view-coloring" class="view hidden">
+      <div id="color-gallery-wrap">
+        <div class="maker-head">
+          <h1>🖍️ Coloring Pages</h1>
+          <div class="maker-actions">
+            <button class="btn btn-pink" id="color-print-all">🖨️ Print all (blank)</button>
+          </div>
+        </div>
+        <p class="muted">Pick a picture to color! Tap any shape to fill it.</p>
+        <div id="color-gallery" class="color-gallery"></div>
+      </div>
+
+      <div id="color-editor" class="hidden">
+        <div class="maker-head">
+          <h1 id="color-page-name">Coloring</h1>
+          <div class="maker-actions">
+            <button class="btn btn-ghost" id="color-back">⬅️ All pictures</button>
+          </div>
+        </div>
+        <div class="color-layout">
+          <div class="panel"><div id="color-stage" class="color-stage"></div></div>
+          <aside class="panel">
+            <h3>Crayons</h3>
+            <div class="swatches" id="color-palette"></div>
+            <div class="color-actions">
+              <button class="btn btn-purple btn-full" id="color-to-book">📖 Add to my book</button>
+              <button class="btn btn-pink btn-full" id="color-print-mine">🖨️ Print my colors</button>
+              <button class="btn btn-blue btn-full" id="color-print-blank">🖨️ Print blank</button>
+              <button class="btn btn-red btn-full" id="color-reset">🧽 Start over</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
     <!-- ========== MY SHELF ========== -->
     <section id="view-mybooks" class="view hidden">
       <div class="maker-head"><h1>📚 My Shelf</h1></div>
@@ -229,5 +268,6 @@
   <footer class="footer no-print">Made with 💖 for little authors · Toonari</footer>
 
   <script src="app.js"></script>
+  <script src="coloring.js"></script>
 </body>
 </html>
