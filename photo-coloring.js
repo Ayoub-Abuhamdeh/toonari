@@ -9,6 +9,7 @@
 
 const MAX_SIDE = 1000;      // working size for line art
 const MAX_PHOTOS = 30;
+const CARTOON_SIDE = 560;  // working size for the cartoon style
 
 /* ---------------- IndexedDB (big images do not fit in localStorage) ---------------- */
 const IDB_NAME = "toonari";
@@ -63,7 +64,8 @@ async function fileToItem(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = await loadImage(url);
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    // small photos are scaled up too, so every page prints sharp with the same line width
+    const scale = Math.min(4, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * scale));
     const h = Math.max(1, Math.round(img.naturalHeight * scale));
     const c = document.createElement("canvas");
@@ -75,12 +77,26 @@ async function fileToItem(file) {
     const d = cx.getImageData(0, 0, w, h).data;
     const gray = new Float32Array(w * h);
     for (let i = 0, p = 0; i < gray.length; i++, p += 4) gray[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+
+    // smaller color copy for the cartoon style (faster, and smooths away tiny texture)
+    const ss = Math.min(1, CARTOON_SIDE / Math.max(w, h));
+    const sw = Math.max(1, Math.round(w * ss)), sh = Math.max(1, Math.round(h * ss));
+    const c2 = document.createElement("canvas");
+    c2.width = sw; c2.height = sh;
+    const cx2 = c2.getContext("2d");
+    cx2.drawImage(c, 0, 0, sw, sh);
+    const d2 = cx2.getImageData(0, 0, sw, sh).data;
+    const rgbS = new Float32Array(sw * sh * 3);
+    for (let i = 0, p = 0; i < sw * sh; i++, p += 4) {
+      rgbS[i * 3] = d2[p]; rgbS[i * 3 + 1] = d2[p + 1]; rgbS[i * 3 + 2] = d2[p + 2];
+    }
     return {
       id: "c" + Date.now() + Math.random().toString(36).slice(2, 7),
       name: file.name.replace(/\.[^.]+$/, "").slice(0, 30),
       thumb: c.toDataURL("image/jpeg", 0.6),
-      gray, w, h,
-      detail: 60,
+      gray, w, h, rgbS, sw, sh,
+      style: "cartoon",
+      detail: 50,
       thick: true,
       lines: null,
     };
@@ -122,6 +138,10 @@ function blur(src, w, h, r) {
  * Returns a PNG data URL of black lines on white.
  */
 function makeLineArt(item) {
+  return item.style === "sketch" ? makeSketchArt(item) : makeCartoonArt(item);
+}
+
+function makeSketchArt(item) {
   const { gray, w, h } = item;
   const n = w * h;
   const R = Math.max(3, Math.round(Math.max(w, h) / 200));
@@ -188,6 +208,254 @@ function makeLineArt(item) {
   return c.toDataURL("image/png");
 }
 
+
+/* =========================================================
+   CARTOON STYLE
+   1. Kuwahara filter (twice): flattens texture, keeps edges → "painted" look
+   2. k-means colors: photo becomes a few flat color areas
+   3. Merge similar neighbours + swallow tiny areas → simple big shapes
+   4. Outline every area, upscale and smooth → bold, round cartoon lines
+   Every area is closed, so tap-to-fill never leaks.
+   ========================================================= */
+function kuwahara(rgb, w, h, r) {
+  const W = w + 1, size = W * (h + 1);
+  const S = [0, 1, 2, 3, 4].map(() => new Float64Array(size));
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const R = rgb[i * 3], G = rgb[i * 3 + 1], B = rgb[i * 3 + 2];
+      const L = 0.299 * R + 0.587 * G + 0.114 * B;
+      const v = [R, G, B, L, L * L];
+      const a = (y + 1) * W + x + 1, up = y * W + x + 1, left = (y + 1) * W + x, ul = y * W + x;
+      for (let k = 0; k < 5; k++) S[k][a] = v[k] + S[k][up] + S[k][left] - S[k][ul];
+    }
+  }
+  const sum = (k, x0, y0, x1, y1) => S[k][(y1 + 1) * W + x1 + 1] - S[k][y0 * W + x1 + 1] - S[k][(y1 + 1) * W + x0] + S[k][y0 * W + x0];
+  const out = new Float32Array(w * h * 3);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const xa = Math.max(0, x - r), xb = Math.min(w - 1, x + r);
+      const ya = Math.max(0, y - r), yb = Math.min(h - 1, y + r);
+      const quads = [[xa, ya, x, y], [x, ya, xb, y], [xa, y, x, yb], [x, y, xb, yb]];
+      let best = Infinity, bq = quads[0], bc = 1;
+      for (const q of quads) {
+        const cnt = (q[2] - q[0] + 1) * (q[3] - q[1] + 1);
+        const m = sum(3, q[0], q[1], q[2], q[3]) / cnt;
+        const v = sum(4, q[0], q[1], q[2], q[3]) / cnt - m * m;
+        if (v < best) { best = v; bq = q; bc = cnt; }
+      }
+      const i = (y * w + x) * 3;
+      out[i] = sum(0, bq[0], bq[1], bq[2], bq[3]) / bc;
+      out[i + 1] = sum(1, bq[0], bq[1], bq[2], bq[3]) / bc;
+      out[i + 2] = sum(2, bq[0], bq[1], bq[2], bq[3]) / bc;
+    }
+  }
+  return out;
+}
+
+function kmeansColors(rgb, n, k) {
+  const step = Math.max(1, Math.floor(n / 20000));
+  const samples = [];
+  for (let i = 0; i < n; i += step) samples.push(i);
+  const lum = (i) => 0.299 * rgb[i * 3] + 0.587 * rgb[i * 3 + 1] + 0.114 * rgb[i * 3 + 2];
+  const sorted = samples.slice().sort((a, b) => lum(a) - lum(b));
+  const C = new Float32Array(k * 3);
+  for (let j = 0; j < k; j++) {
+    const p = sorted[Math.floor(((j + 0.5) / k) * sorted.length)];
+    C[j * 3] = rgb[p * 3]; C[j * 3 + 1] = rgb[p * 3 + 1]; C[j * 3 + 2] = rgb[p * 3 + 2];
+  }
+  for (let it = 0; it < 8; it++) {
+    const acc = new Float64Array(k * 4);
+    for (const p of samples) {
+      const j = nearestColor(C, k, rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]);
+      acc[j * 4] += rgb[p * 3]; acc[j * 4 + 1] += rgb[p * 3 + 1]; acc[j * 4 + 2] += rgb[p * 3 + 2]; acc[j * 4 + 3]++;
+    }
+    for (let j = 0; j < k; j++) if (acc[j * 4 + 3]) {
+      C[j * 3] = acc[j * 4] / acc[j * 4 + 3];
+      C[j * 3 + 1] = acc[j * 4 + 1] / acc[j * 4 + 3];
+      C[j * 3 + 2] = acc[j * 4 + 2] / acc[j * 4 + 3];
+    }
+  }
+  return C;
+}
+function nearestColor(C, k, r, g, b) {
+  let best = 0, bd = Infinity;
+  for (let j = 0; j < k; j++) {
+    const dr = r - C[j * 3], dg = g - C[j * 3 + 1], db = b - C[j * 3 + 2];
+    const d = dr * dr + dg * dg + db * db;
+    if (d < bd) { bd = d; best = j; }
+  }
+  return best;
+}
+
+/** Replace each label with the most common label around it (smooths edges, kills specks). */
+function modeFilter(lab, w, h, r) {
+  const out = new Int32Array(lab.length);
+  const ids = [], cnt = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      ids.length = 0; cnt.length = 0;
+      for (let dy = -r; dy <= r; dy++) {
+        const yy = Math.min(h - 1, Math.max(0, y + dy));
+        for (let dx = -r; dx <= r; dx++) {
+          const xx = Math.min(w - 1, Math.max(0, x + dx));
+          const v = lab[yy * w + xx];
+          const j = ids.indexOf(v);
+          if (j < 0) { ids.push(v); cnt.push(1); } else cnt[j]++;
+        }
+      }
+      let bj = 0;
+      for (let j = 1; j < ids.length; j++) if (cnt[j] > cnt[bj]) bj = j;
+      out[y * w + x] = ids[bj];
+    }
+  }
+  return out;
+}
+
+function makeCartoonArt(item) {
+  const { rgbS, sw: w, sh: h } = item;
+  const n = w * h, det = item.detail;
+
+  // 1. flatten
+  let sm = kuwahara(rgbS, w, h, 4);
+  sm = kuwahara(sm, w, h, 3);
+
+  // 2. few flat colors
+  const k = 4 + Math.round(det / 12);           // 4..12 colors
+  const C = kmeansColors(sm, n, k);
+  let lab = new Int32Array(n);
+  for (let i = 0; i < n; i++) lab[i] = nearestColor(C, k, sm[i * 3], sm[i * 3 + 1], sm[i * 3 + 2]);
+  lab = modeFilter(lab, w, h, 1);
+
+  // 3. connected areas
+  const comp = new Int32Array(n).fill(-1);
+  const size = [], mr = [], mg = [], mb = [];
+  const stack = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (comp[i] >= 0) continue;
+    const id = size.length, L = lab[i];
+    let sp = 0, cnt = 0, sr = 0, sg = 0, sb = 0;
+    stack[sp++] = i; comp[i] = id;
+    while (sp) {
+      const p = stack[--sp];
+      cnt++; sr += sm[p * 3]; sg += sm[p * 3 + 1]; sb += sm[p * 3 + 2];
+      const x = p % w;
+      if (x > 0 && comp[p - 1] < 0 && lab[p - 1] === L) { comp[p - 1] = id; stack[sp++] = p - 1; }
+      if (x < w - 1 && comp[p + 1] < 0 && lab[p + 1] === L) { comp[p + 1] = id; stack[sp++] = p + 1; }
+      if (p >= w && comp[p - w] < 0 && lab[p - w] === L) { comp[p - w] = id; stack[sp++] = p - w; }
+      if (p + w < n && comp[p + w] < 0 && lab[p + w] === L) { comp[p + w] = id; stack[sp++] = p + w; }
+    }
+    size.push(cnt); mr.push(sr / cnt); mg.push(sg / cnt); mb.push(sb / cnt);
+  }
+  const N = size.length;
+  const parent = new Int32Array(N);
+  for (let i = 0; i < N; i++) parent[i] = i;
+  const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  const union = (a, b) => {
+    if (size[a] < size[b]) [a, b] = [b, a];
+    const t = size[a] + size[b];
+    mr[a] = (mr[a] * size[a] + mr[b] * size[b]) / t;
+    mg[a] = (mg[a] * size[a] + mg[b] * size[b]) / t;
+    mb[a] = (mb[a] * size[a] + mb[b] * size[b]) / t;
+    size[a] = t; parent[b] = a;
+  };
+  const dist = (a, b) => Math.hypot(mr[a] - mr[b], mg[a] - mg[b], mb[a] - mb[b]);
+
+  // neighbour pairs
+  const seenPair = new Set(), pairs = [];
+  const addPair = (a, b) => {
+    if (a === b) return;
+    const key = a < b ? a * N + b : b * N + a;
+    if (seenPair.has(key)) return;
+    seenPair.add(key); pairs.push([a, b]);
+  };
+  for (let i = 0; i < n; i++) {
+    if (i % w < w - 1) addPair(comp[i], comp[i + 1]);
+    if (i + w < n) addPair(comp[i], comp[i + w]);
+  }
+  pairs.sort((p, q) => dist(p[0], p[1]) - dist(q[0], q[1]));
+
+  // merge look-alike neighbours
+  const D = 40 - det * 0.25; // 40..15
+  for (const [a, b] of pairs) {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb && dist(ra, rb) < D) union(ra, rb);
+  }
+  // swallow tiny areas into their most similar neighbour
+  const minArea = Math.max(20, Math.round(n * (0.004 - det * 0.000034))); // ~0.4% .. 0.06% of the picture
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (const [a, b] of pairs) {
+      const ra = find(a), rb = find(b);
+      if (ra !== rb && (size[ra] < minArea || size[rb] < minArea)) { union(ra, rb); changed = true; }
+    }
+    if (!changed) break;
+  }
+  // swallow thin slivers (avg. width under ~3px) – they would print as double/thick lines
+  for (let pass = 0; pass < 3; pass++) {
+    const perim = new Float64Array(N);
+    for (let i = 0; i < n; i++) {
+      const r = find(comp[i]), x = i % w;
+      if ((x < w - 1 && find(comp[i + 1]) !== r) || (x > 0 && find(comp[i - 1]) !== r) ||
+          (i + w < n && find(comp[i + w]) !== r) || (i >= w && find(comp[i - w]) !== r)) perim[r]++;
+    }
+    let changed = false;
+    for (const [a, b] of pairs) {
+      const ra = find(a), rb = find(b);
+      if (ra === rb) continue;
+      if (size[ra] < perim[ra] * 3 || size[rb] < perim[rb] * 3) { union(ra, rb); changed = true; }
+    }
+    if (!changed) break;
+  }
+  let reg = new Int32Array(n);
+  for (let i = 0; i < n; i++) reg[i] = find(comp[i]);
+  reg = modeFilter(reg, w, h, 2); // round off jaggy borders
+
+  // 4. outlines at work size (soft), then upscale + smooth to output size
+  const edge = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = i % w;
+    if ((x < w - 1 && reg[i] !== reg[i + 1]) || (i + w < n && reg[i] !== reg[i + w])) edge[i] = 1;
+  }
+  const OW = item.w, OH = item.h, ON = OW * OH;
+  const up = new Float32Array(ON);
+  for (let y = 0; y < OH; y++) {
+    const fy = Math.min(h - 1, ((y + 0.5) * h) / OH - 0.5);
+    const y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(h - 1, y0 + 1), ty = Math.max(0, fy - y0);
+    for (let x = 0; x < OW; x++) {
+      const fx = Math.min(w - 1, ((x + 0.5) * w) / OW - 0.5);
+      const x0 = Math.max(0, Math.floor(fx)), x1 = Math.min(w - 1, x0 + 1), tx = Math.max(0, fx - x0);
+      const a = edge[y0 * w + x0] * (1 - tx) + edge[y0 * w + x1] * tx;
+      const b = edge[y1 * w + x0] * (1 - tx) + edge[y1 * w + x1] * tx;
+      up[y * OW + x] = a * (1 - ty) + b * ty;
+    }
+  }
+  const soft = blur(up, OW, OH, 1);
+  let ink = new Uint8Array(ON);
+  const cut = item.thick ? 0.12 : 0.22;
+  for (let i = 0; i < ON; i++) ink[i] = soft[i] > cut ? 1 : 0;
+  if (item.thick) ink = dilate(ink, OW, OH, 1);
+  return inkToPNG(ink, OW, OH);
+}
+
+/** Black ink mask → PNG (with a frame around the page). */
+function inkToPNG(ink, w, h) {
+  const f = 3;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const cx = c.getContext("2d");
+  const img = cx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, p = i * 4;
+    const v = ink[i] || x < f || y < f || x >= w - f || y >= h - f ? 0 : 255;
+    d[p] = d[p + 1] = d[p + 2] = v;
+    d[p + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0);
+  return c.toDataURL("image/png");
+}
+
 /* =========================================================
    MAKER (upload screen)
    ========================================================= */
@@ -244,6 +512,10 @@ function renderMakerList() {
       </div>
       <div class="cm-controls">
         <label>Page name<input type="text" maxlength="30" class="cm-name" /></label>
+        <div class="chip-row cm-style">
+          <button class="chip" data-style="cartoon">🎨 Cartoon</button>
+          <button class="chip" data-style="sketch">✏️ Sketch</button>
+        </div>
         <label class="cm-slider">Lines: <span class="cm-dv"></span>
           <input type="range" min="0" max="100" class="cm-detail" />
         </label>
@@ -270,6 +542,14 @@ function renderMakerList() {
       clearTimeout(t);
       t = setTimeout(() => { it.lines = makeLineArt(it); linesImg.src = it.lines; }, 120);
     };
+    el.querySelectorAll(".cm-style .chip").forEach((chip) => {
+      chip.classList.toggle("active", chip.dataset.style === it.style);
+      chip.onclick = () => {
+        it.style = chip.dataset.style;
+        el.querySelectorAll(".cm-style .chip").forEach((c) => c.classList.toggle("active", c === chip));
+        redo();
+      };
+    });
     slider.oninput = () => { it.detail = +slider.value; dv.textContent = detailLabel(it.detail); redo(); };
     const thick = el.querySelector(".cm-thick");
     thick.checked = it.thick;
