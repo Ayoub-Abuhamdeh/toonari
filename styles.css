@@ -656,6 +656,107 @@ html[data-intro="1"] body::before { content: ""; position: fixed; inset: 0; z-in
 }
 
 /* =========================================================
+   APP PAGES in the landing-page style
+   ========================================================= */
+.view:not(#view-home) { padding-top: 18px; }
+.maker-head { align-items: flex-end; gap: 18px; margin-bottom: 26px; }
+.pg-head { display: flex; align-items: center; gap: 18px; min-width: 0; flex: 1 1 560px; }
+.pg-mascot { width: 130px; margin: 0 auto 10px; }
+.pg-mascot .kid-svg { animation: kid-float 4s ease-in-out infinite; }
+.pg-icon {
+  display: grid; place-items: center; flex-shrink: 0; width: 72px; height: 72px; border-radius: 22px; font-size: 38px;
+  background: color-mix(in srgb, var(--pg, var(--sky)) 22%, var(--panel)); box-shadow: 0 6px 0 var(--chunk-shadow);
+  rotate: -6deg; transition: rotate .8s var(--ease-expo);
+}
+html[dir="rtl"] .pg-icon { rotate: 6deg; }
+.pg-head:hover .pg-icon { rotate: 0deg; }
+.maker-head h1 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.1; letter-spacing: -0.4px; }
+.pg-lead { margin: 6px 0 0; font-size: 18px; color: color-mix(in srgb, var(--ink) 70%, transparent); max-width: 640px; }
+.maker-actions { gap: 12px; }
+
+/* cards & panels */
+.panel { border-radius: 2rem; padding: 22px; box-shadow: 0 6px 0 var(--chunk-shadow); }
+.panel h3 { font-weight: 800; }
+.color-card, .shelf-book, .cm-item, .order-box, .empty-shelf {
+  border: 0 !important; border-radius: 1.75rem; box-shadow: 0 6px 0 var(--chunk-shadow);
+  transition: transform .8s var(--ease-expo), box-shadow .8s var(--ease-expo);
+}
+.color-card { background: var(--panel); padding: 14px; }
+.color-card:hover, .shelf-book:hover { transform: translateY(-8px); box-shadow: 0 24px 50px -24px rgb(0 0 0 / .4); }
+.color-card svg, .color-card img { background: #fff; }
+.color-card-name { font-weight: 700; }
+
+/* buttons, chips, little tools */
+.btn-ghost { background: var(--panel); color: var(--ink); border: 0; --btn-shade: var(--chunk-shadow); }
+.chip {
+  border: 0; background: var(--panel); color: var(--ink); font-weight: 700; padding: 8px 16px;
+  box-shadow: 0 4px 0 var(--chunk-shadow); transition: transform .5s var(--ease-expo), background .3s;
+}
+.chip:hover { transform: translateY(-2px); }
+.chip.active { background: var(--sky-dark); color: #fff; box-shadow: 0 4px 0 #2a52c4; }
+.color-cats .chip { padding: 10px 20px; }
+.tool, .sticker-btn, .thumb, .cover-page-pick { border: 2px solid var(--sand); border-radius: 14px; background: var(--panel); transition: transform .5s var(--ease-expo), border-color .3s; }
+.tool:hover, .sticker-btn:hover, .thumb:hover { transform: translateY(-2px); }
+.tool.active { border-color: var(--sky-dark); background: color-mix(in srgb, var(--sky) 16%, var(--panel)); }
+.sticker-btn.active, .thumb.active { border-color: var(--berry); background: color-mix(in srgb, var(--berry) 12%, var(--panel)); }
+.thumb.active { box-shadow: 0 4px 0 var(--berry-dark); }
+.swatch.active { box-shadow: 0 0 0 3px var(--sky-dark); }
+input[type="range"] { accent-color: var(--sky-dark); }
+
+/* form fields */
+input[type="text"], input[type="tel"], input[type="number"], input[type="email"], select, textarea {
+  border: 2px solid var(--sand); border-radius: 16px; background: var(--panel); transition: border-color .3s, box-shadow .3s;
+}
+input[type="text"]:focus, input[type="tel"]:focus, input[type="number"]:focus, input[type="email"]:focus, select:focus, textarea:focus {
+  border-color: var(--sky-dark); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sky) 25%, transparent);
+}
+.field-label, label { font-weight: 700; }
+
+/* drawing area & drop zones */
+.canvas-wrap { border: 3px dashed var(--sand); border-radius: 20px; }
+.cm-drop { border: 3px dashed color-mix(in srgb, var(--sky) 60%, transparent); border-radius: 1.75rem; background: color-mix(in srgb, var(--sky) 7%, var(--panel)); transition: background .4s, border-color .4s, transform .6s var(--ease-expo); }
+.cm-drop:hover, .cm-drop.over { background: color-mix(in srgb, var(--sky) 14%, var(--panel)); border-color: var(--sky-dark); transform: translateY(-3px); }
+
+/* coloring: the photo banner becomes a call-to-action band */
+.photo-banner { border: 0; border-radius: 2.25rem; padding: 26px 30px; color: #fff; background: linear-gradient(135deg, var(--sky-dark), var(--grape-dark)); box-shadow: 0 6px 0 var(--chunk-shadow); }
+.photo-banner .pb-text p { color: rgb(255 255 255 / .88); }
+.photo-banner .btn { background: var(--sun); color: var(--night); --btn-shade: var(--sun-dark); }
+.sub-title { font-weight: 800; font-size: 30px; }
+
+/* shelf */
+.shelf { gap: 28px; }
+.shelf-book { background: var(--panel); padding: 14px; border-radius: 1.75rem; }
+.empty-shelf { background: var(--panel); }
+
+/* order */
+.step-dot { background: var(--sky-dark) !important; box-shadow: 0 3px 0 #2a52c4; }
+
+/* modals */
+.modal-box { border-radius: 2rem; box-shadow: 0 30px 80px -30px rgb(0 0 0 / .5); }
+.modal-close { border: 0; box-shadow: 0 4px 0 var(--chunk-shadow); }
+
+/* pages slide in when you open them */
+.view:not(.hidden):not(#view-home) > *,
+#coloring-gallery-wrap > *, #color-gallery-wrap > * { animation: pg-in .9s var(--ease-expo) both; }
+.view:not(#view-home) > *:nth-child(2), #color-gallery-wrap > *:nth-child(2) { animation-delay: .07s; }
+.view:not(#view-home) > *:nth-child(3), #color-gallery-wrap > *:nth-child(3) { animation-delay: .14s; }
+.view:not(#view-home) > *:nth-child(n+4), #color-gallery-wrap > *:nth-child(n+4) { animation-delay: .2s; }
+.color-gallery > *, .shelf > * { animation: pg-in .8s var(--ease-expo) both; }
+.color-gallery > :nth-child(2), .shelf > :nth-child(2) { animation-delay: .04s; }
+.color-gallery > :nth-child(3), .shelf > :nth-child(3) { animation-delay: .08s; }
+.color-gallery > :nth-child(4), .shelf > :nth-child(4) { animation-delay: .12s; }
+.color-gallery > :nth-child(n+5), .shelf > :nth-child(n+5) { animation-delay: .16s; }
+@keyframes pg-in { from { opacity: 0; translate: 0 28px; } }
+.pg-head .pg-icon { animation: pg-pop .9s var(--ease-expo) .1s both; }
+@keyframes pg-pop { from { scale: .4; rotate: -20deg; opacity: 0; } }
+
+@media (max-width: 600px) {
+  .pg-icon { width: 56px; height: 56px; font-size: 30px; border-radius: 18px; }
+  .pg-lead { font-size: 16px; }
+  .maker-actions .btn { font-size: 15px; padding: 9px 14px; }
+}
+
+/* =========================================================
    DARK THEME  (html[data-theme="dark"])
    Paper, pages, canvases and coloring stay white like real paper.
    ========================================================= */
@@ -821,3 +922,14 @@ html[data-theme="dark"] .order-warn { background: #3a3420; color: #ffe08a; }
 
 html[data-theme="dark"] .story-card { border-color: var(--line); }
 html[data-theme="dark"] .ct-compare img { box-shadow: 0 6px 0 rgba(0,0,0,.35); }
+
+/* dark theme: new page styles */
+html[data-theme="dark"] .chip.active { background: var(--sky-dark); color: #fff; }
+html[data-theme="dark"] .tool.active { background: #1f3460; border-color: var(--sky); }
+html[data-theme="dark"] .sticker-btn.active,
+html[data-theme="dark"] .thumb.active { background: #43223a; border-color: var(--berry); }
+html[data-theme="dark"] .btn-ghost { border: 0; }
+html[data-theme="dark"] .photo-banner { background: linear-gradient(135deg, var(--sky-dark), var(--grape-dark)); }
+html[data-theme="dark"] .cm-drop { background: #16223d; border-color: #3a5799; }
+html[data-theme="dark"] .modal-box { background: var(--panel); }
+html[data-theme="dark"] .canvas-wrap { border-color: var(--line); }

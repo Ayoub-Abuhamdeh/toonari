@@ -322,6 +322,17 @@
   lookingEyes();
   magnetic();
   nightSky();
+  // waving kid in empty spots on other pages
+  const mascot = (look) => { const d = document.createElement("div"); d.className = "pg-mascot"; d.appendChild(kidSVG(look)); return d; };
+  const ctEmpty = $("#ct-empty");
+  if (ctEmpty && ctEmpty.firstElementChild) ctEmpty.firstElementChild.replaceWith(mascot("boy"));
+  const shelfKid = () => {
+    const empty = $(".empty-shelf");
+    if (empty && !empty.querySelector(".pg-mascot")) empty.prepend(mascot("girl"));
+  };
+  shelfKid();
+  document.addEventListener("toonari:view", (e) => { if (e.detail === "mybooks") shelfKid(); });
+
   // the "Peek inside" pages show colors done elsewhere: refresh them when coming home
   document.addEventListener("toonari:view", (e) => {
     if (e.detail !== "home") return;

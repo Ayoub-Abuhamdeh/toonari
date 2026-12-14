@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Fredoka:wght@600;700&family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
-  <link rel="stylesheet" href="styles.css?v=20261214153442" />
+  <link rel="stylesheet" href="styles.css?v=20261214154218" />
   <script>
     // set theme + language before the page paints (no flash)
     (function () {
@@ -158,7 +158,7 @@
     <!-- ========== BOOK MAKER ========== -->
     <section id="view-book" class="view hidden">
       <div class="maker-head">
-        <h1>✏️ Story Book Maker</h1>
+        <div class="pg-head"><span class="pg-icon" style="--pg:var(--berry)" aria-hidden="true">✏️</span><div><h1>Story Book Maker</h1><p class="pg-lead">Draw, write and add stickers on every page. Your book saves by itself.</p></div></div>
         <div class="maker-actions">
           <button class="btn btn-ghost" id="book-new">🆕 New Book</button>
           <button class="btn btn-green" id="book-save">💾 Save</button>
@@ -249,7 +249,7 @@
     <!-- ========== NOTEBOOK MAKER ========== -->
     <section id="view-notebook" class="view hidden">
       <div class="maker-head">
-        <h1>📓 Notebook Maker</h1>
+        <div class="pg-head"><span class="pg-icon" style="--pg:var(--leaf)" aria-hidden="true">📓</span><div><h1>Notebook Maker</h1><p class="pg-lead">Pick a cover and a page style, then print your own notebook.</p></div></div>
         <div class="maker-actions">
           <button class="btn btn-pink" id="nb-print">🖨️ Print Notebook</button>
           <button class="btn btn-blue" id="nb-order">🛒 Order printed</button>
@@ -316,7 +316,7 @@
     <section id="view-coloring" class="view hidden">
       <div id="color-gallery-wrap">
         <div class="maker-head">
-          <h1>🖍️ Coloring Pages</h1>
+          <div class="pg-head"><span class="pg-icon" style="--pg:var(--sun)" aria-hidden="true">🖍️</span><div><h1>Coloring Pages</h1><p class="pg-lead">Color on screen, print them out, or add them to your book.</p></div></div>
           <div class="maker-actions">
             <button class="btn btn-pink" id="color-print-all">🖨️ Print this set</button>
             <button class="btn btn-blue" id="color-order">🛒 Order this set</button>
@@ -349,7 +349,7 @@
       <!-- photo coloring book maker -->
       <div id="custom-maker" class="hidden">
         <div class="maker-head">
-          <h1>📸 Photo Coloring Book</h1>
+          <div class="pg-head"><span class="pg-icon" style="--pg:var(--grape)" aria-hidden="true">📸</span><div><h1>Photo Coloring Book</h1><p class="pg-lead">Turn your own photos into pages to color.</p></div></div>
           <div class="maker-actions">
             <button class="btn btn-ghost" id="cm-back">⬅️ Back</button>
           </div>
@@ -406,8 +406,7 @@
 
     <!-- ========== CARTOON ME ========== -->
     <section id="view-cartoon" class="view hidden">
-      <div class="maker-head"><h1>✨ Cartoon Me</h1></div>
-      <p class="muted">Turn a photo into a colorful cartoon picture. Use it on a book cover, as a book page, or make it a coloring page. Photos stay on this device.</p>
+      <div class="maker-head"><div class="pg-head"><span class="pg-icon" style="--pg:var(--grape)" aria-hidden="true">✨</span><div><h1>Cartoon Me</h1><p class="pg-lead">Turn a photo into a colorful cartoon picture. Use it on a book cover, as a book page, or make it a coloring page. Photos stay on this device.</p></div></div></div>
       <div class="cartoon-layout">
         <div class="panel">
           <div id="ct-drop" class="cm-drop" role="button" tabindex="0">
@@ -439,8 +438,7 @@
 
     <!-- ========== ORDER ========== -->
     <section id="view-order" class="view hidden">
-      <div class="maker-head"><h1>🛒 Order a printed copy</h1></div>
-      <p class="muted">We print it, bind it, and bring it to your door. No payment online: we confirm everything with you by message.</p>
+      <div class="maker-head"><div class="pg-head"><span class="pg-icon" style="--pg:var(--sky)" aria-hidden="true">🛒</span><div><h1>Order a printed copy</h1><p class="pg-lead">We print it, bind it, and bring it to your door. No payment online: we confirm everything with you by message.</p></div></div></div>
 
       <div class="order-grid">
         <div class="panel order-step">
@@ -487,8 +485,7 @@
 
     <!-- ========== MY SHELF ========== -->
     <section id="view-mybooks" class="view hidden">
-      <div class="maker-head"><h1>📚 My Shelf</h1></div>
-      <p class="muted">Books you saved live here (only on this computer).</p>
+      <div class="maker-head"><div class="pg-head"><span class="pg-icon" style="--pg:var(--berry)" aria-hidden="true">📚</span><div><h1>My Shelf</h1><p class="pg-lead">Books you saved live here (only on this computer).</p></div></div></div>
       <div id="shelf" class="shelf"></div>
     </section>
   </main>
@@ -564,17 +561,17 @@
   </footer>
   <div class="intro no-print" id="intro" aria-hidden="true"><div class="intro-in"><svg width="96" height="96" viewBox="0 0 40 40"><rect x="5" y="7" width="30" height="27" rx="4" fill="#fff" opacity=".25"/><rect class="intro-l" x="8" y="9" width="12" height="23" rx="2" fill="#fff"/><rect class="intro-r" x="20" y="9" width="12" height="23" rx="2" fill="#FFF8EC"/><circle cx="14" cy="17" r="4" fill="#F2C19B"/><path d="M10 27 Q14 21 18 27 Z" fill="#FF6B8B"/></svg><span class="intro-name"><span>Toonari</span></span></div></div>
 
-  <script src="i18n.js?v=20261214153442"></script>
-  <script src="app.js?v=20261214153442"></script>
-  <script src="letter-icons.js?v=20261214153442"></script>
-  <script src="coloring.js?v=20261214153442"></script>
-  <script src="practice-pages.js?v=20261214153442"></script>
-  <script src="name-pages.js?v=20261214153442"></script>
-  <script src="photo-coloring.js?v=20261214153442"></script>
-  <script src="cartoon-me.js?v=20261214153442"></script>
-  <script src="stories.js?v=20261214153442"></script>
-  <script src="order.js?v=20261214153442"></script>
-  <script src="book-library.js?v=20261214153442"></script>
-  <script src="home.js?v=20261214153442"></script>
+  <script src="i18n.js?v=20261214154218"></script>
+  <script src="app.js?v=20261214154218"></script>
+  <script src="letter-icons.js?v=20261214154218"></script>
+  <script src="coloring.js?v=20261214154218"></script>
+  <script src="practice-pages.js?v=20261214154218"></script>
+  <script src="name-pages.js?v=20261214154218"></script>
+  <script src="photo-coloring.js?v=20261214154218"></script>
+  <script src="cartoon-me.js?v=20261214154218"></script>
+  <script src="stories.js?v=20261214154218"></script>
+  <script src="order.js?v=20261214154218"></script>
+  <script src="book-library.js?v=20261214154218"></script>
+  <script src="home.js?v=20261214154218"></script>
 </body>
 </html>

@@ -181,6 +181,10 @@ Object.assign(AR, {
   "Make a story with my kid": "اصنع قصة بطلها طفلي",
   "Make, color and print books where your kid is the hero": "اصنع ولوّن واطبع كتبًا بطلها طفلك.", "Made with 💖 for little authors": "صُنع بحب 💖 للمؤلفين الصغار.",
   "Questions": "الأسئلة", "Practice": "تدريب",
+  "Draw, write and add stickers on every page. Your book saves by itself": "ارسم واكتب وأضف الملصقات في كل صفحة. يُحفظ كتابك وحده.",
+  "Pick a cover and a page style, then print your own notebook": "اختر غلافًا ونوع الصفحات، ثم اطبع دفترك الخاص.",
+  "Color on screen, print them out, or add them to your book": "لوّن على الشاشة، أو اطبعها، أو أضفها إلى كتابك.",
+  "Turn your own photos into pages to color": "حوّل صورك إلى صفحات للتلوين.",
   "Pictures and words on every page. Be the author AND the artist": "صور وكلمات في كل صفحة. كن المؤلف والرسام معًا!",
 });
 
