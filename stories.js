@@ -1,0 +1,222 @@
+/* =========================================================
+   Toonari – 📚 Story Starters
+   Ready-made 6-page stories where the kid is the hero.
+   Every picture is a coloring picture, so the kid colors it
+   with the Fill tool and can change any words.
+   Text tokens: {n} = hero name, {boy text|girl text}.
+   ========================================================= */
+
+/** A simple kid drawing, feet at (cx, by). */
+function kidFigure(cx, by, s = 1, girl = false) {
+  let a = `<g transform="translate(${cx} ${by}) scale(${s})">`;
+  a += `<rect x="-15" y="-36" width="11" height="34" rx="5"/><rect x="4" y="-36" width="11" height="34" rx="5"/>`;
+  a += `<ellipse cx="-11" cy="-2" rx="11" ry="6"/><ellipse cx="11" cy="-2" rx="11" ry="6"/>`;
+  a += `<path class="ln" d="M-22 -74 L-44 -50" stroke-width="10"/><path class="ln" d="M22 -74 L44 -50" stroke-width="10"/>`;
+  a += `<circle cx="-46" cy="-47" r="7"/><circle cx="46" cy="-47" r="7"/>`;
+  a += girl
+    ? `<path d="M-18 -84 H18 L34 -30 H-34 Z"/>`
+    : `<rect x="-24" y="-84" width="48" height="52" rx="14"/>`;
+  if (girl) a += `<circle cx="-30" cy="-104" r="10"/><circle cx="30" cy="-104" r="10"/>`;
+  a += `<circle cx="0" cy="-108" r="26"/>`;
+  a += `<path d="M-26 -110 Q-25 -138 0 -136 Q25 -138 26 -110 Q14 -124 0 -120 Q-14 -124 -26 -110 Z"/>`;
+  a += `<circle class="dk" cx="-9" cy="-106" r="3.2"/><circle class="dk" cx="9" cy="-106" r="3.2"/>`;
+  a += `<path class="ln" d="M-9 -95 Q0 -87 9 -95"/>`;
+  return a + `</g>`;
+}
+
+/** Story picture: a hill, some icons, maybe the hero. */
+function storyScene({ icons = [], kid = null, stars = [] }, girl) {
+  let art = `<rect class="bg" width="400" height="280"/>`;
+  art += `<path d="M0 238 Q100 218 200 236 T400 230 V280 H0 Z"/>`;
+  for (const [x, y, r] of stars) art += starPts(x, y, r);
+  for (const [name, x, y, size] of icons) art += placeIcon(name, x, y, size);
+  if (kid) art += kidFigure(kid[0], kid[1] || 252, kid[2] || 1, girl);
+  return art;
+}
+
+const STORIES = [
+  {
+    id: "space", emoji: "🚀", color: "#3fa9ff", sticker: "🚀",
+    title: { en: "{n} and the Space Rocket", ar: "{n} وصاروخ الفضاء" },
+    pages: [
+      { scene: { icons: [["moon", 320, 70, 80], ["tree", 75, 150, 130]], kid: [205], stars: [[200, 40, 12], [250, 80, 9]] },
+        en: "One night, {n} looked out of the window at the big, round moon.",
+        ar: "في ليلة جميلة، نظر{|ت} {n} من النافذة إلى القمر الكبير المستدير." },
+      { pic: "rocket",
+        en: "{n} built a shiny rocket out of boxes and tape. 3… 2… 1… blast off!",
+        ar: "صنع{|ت} {n} صاروخًا لامعًا من الصناديق والشريط اللاصق. ٣… ٢… ١… انطلق!" },
+      { scene: { icons: [["moon", 210, 120, 170]], stars: [[55, 55, 16], [345, 45, 14], [70, 190, 11], [340, 180, 12]] },
+        en: "The rocket zoomed up, up, up and flew around the moon. {n} waved hello!",
+        ar: "طار الصاروخ عاليًا عاليًا ودار حول القمر. لوّح{|ت} {n} وقال{|ت}: مرحبًا!" },
+      { scene: { icons: [["frog", 275, 180, 120]], kid: [120], stars: [[200, 50, 12], [350, 60, 10]] },
+        en: "On a tiny green planet, {n} met a frog who loved to sing.",
+        ar: "على كوكب صغير أخضر، التق{ى|ت} {n} بضفدع يحب الغناء." },
+      { scene: { icons: [["gift", 275, 175, 115]], kid: [120], stars: [[275, 60, 18]] },
+        en: "The frog gave {n} a present: a little star to keep forever.",
+        ar: "أعطى الضفدع {n} هدية: نجمة صغيرة {ي|ت}حتفظ بها إلى الأبد." },
+      { pic: "house",
+        en: "Then {n} flew home, just in time for bed. Good night, moon!",
+        ar: "ثم عاد{|ت} {n} إلى البيت في وقت النوم. تصبح على خير يا قمر!" },
+    ],
+  },
+  {
+    id: "sea", emoji: "🐠", color: "#1abc9c", sticker: "🐳",
+    title: { en: "{n} and the Sea Treasure", ar: "{n} وكنز البحر" },
+    pages: [
+      { scene: { icons: [["sun", 330, 65, 85], ["umbrella", 110, 165, 130]], kid: [235] },
+        en: "{n} went to the beach with a bucket and a big smile.",
+        ar: "ذهب{|ت} {n} إلى الشاطئ ومع{ه|ها} دلو وابتسامة كبيرة." },
+      { pic: "fish",
+        en: "Under the water, {n} found fish of every color!",
+        ar: "تحت الماء، وجد{|ت} {n} أسماكًا بكل الألوان!" },
+      { scene: { icons: [["whale", 210, 145, 210]] },
+        en: "A gentle whale smiled and said: Hop on, I will show you my home!",
+        ar: "ابتسم حوت لطيف وقال: اركب{|ي} على ظهري، سأريك بيتي!" },
+      { scene: { icons: [["envelope", 190, 140, 140], ["fish", 335, 190, 75]] },
+        en: "Inside a big shell, {n} found a secret letter.",
+        ar: "داخل صدفة كبيرة، وجد{|ت} {n} رسالة سرية." },
+      { scene: { icons: [["crown", 200, 135, 160]], stars: [[70, 70, 14], [330, 70, 14]] },
+        en: "The letter led to the treasure of the sea king: a golden crown!",
+        ar: "قادت الرسالة إلى كنز ملك البحر: تاج من ذهب!" },
+      { scene: { icons: [["sun", 335, 60, 75], ["fish", 80, 185, 80]], kid: [215] },
+        en: "{n} shared the treasure with all the sea friends. What a happy day!",
+        ar: "شارك{|ت} {n} الكنز مع كل أصدقاء البحر. يا له من يوم سعيد!" },
+    ],
+  },
+  {
+    id: "lion", emoji: "🦁", color: "#ff9f43", sticker: "🦁",
+    title: { en: "{n} and the Little Lion", ar: "{n} والأسد الصغير" },
+    pages: [
+      { scene: { icons: [["lion", 210, 145, 190]] },
+        en: "In the jungle lived a little lion who had lost his roar.",
+        ar: "في الغابة عاش أسد صغير أضاع زئيره." },
+      { scene: { icons: [["tree", 70, 140, 150], ["lion", 305, 175, 115]], kid: [180] },
+        en: "{n} said: Don't worry, I will help you find it!",
+        ar: "قال{|ت} {n}: لا تقلق، سأساعدك في العثور عليه!" },
+      { scene: { icons: [["elephant", 220, 145, 200]] },
+        en: "The elephant said: Take a big, deep breath!",
+        ar: "قال الفيل: خذ نفسًا عميقًا كبيرًا!" },
+      { scene: { icons: [["giraffe", 220, 135, 210]] },
+        en: "The giraffe said: Look up high, maybe your roar is in the trees!",
+        ar: "قالت الزرافة: انظر إلى الأعلى، ربما زئيرك فوق الأشجار!" },
+      { scene: { icons: [["bee", 170, 115, 120], ["rose", 300, 185, 95]] },
+        en: "A tiny bee buzzed: Your roar is in your heart. Be brave!",
+        ar: "طنّت نحلة صغيرة: زئيرك في قلبك. كن شجاعًا!" },
+      { scene: { icons: [["lion", 275, 165, 150]], kid: [105], stars: [[180, 50, 14]] },
+        en: "The lion took a big breath… ROAR! Everyone cheered for {n}, the best friend in the jungle.",
+        ar: "أخذ الأسد نفسًا كبيرًا… زئييير! هتف الجميع لـ{n}، أفضل صديق{|ة} في الغابة." },
+    ],
+  },
+  {
+    id: "castle", emoji: "🏰", color: "#9b6bff", sticker: "👑",
+    title: { en: "{n} in the Magic Castle", ar: "{n} في القلعة السحرية" },
+    pages: [
+      { pic: "castle",
+        en: "{n} found a magic key that opened a castle in the clouds.",
+        ar: "وجد{|ت} {n} مفتاحًا سحريًا فتح قلعة فوق الغيوم." },
+      { scene: { icons: [["crown", 200, 68, 80]], kid: [200, 258, 1.15], stars: [[70, 80, 14], [330, 80, 14]] },
+        en: "The guards bowed: Today you are the {king|queen} of the castle!",
+        ar: "انحنى الحراس وقالوا: اليوم أنت {ملك|ملكة} القلعة!" },
+      { pic: "icecream",
+        en: "In the kitchen there was ice cream as tall as a tower!",
+        ar: "في المطبخ كان هناك آيس كريم طويل كالبرج!" },
+      { pic: "butterfly",
+        en: "Butterflies danced and sang a happy song for {n}.",
+        ar: "رقصت الفراشات وغنّت أغنية سعيدة لـ{n}." },
+      { scene: { icons: [["kite", 280, 85, 120], ["sun", 60, 55, 70]], kid: [150] },
+        en: "{n} flew a kite high over the rainbow.",
+        ar: "طيّر{|ت} {n} طائرة ورقية عالية فوق قوس قزح." },
+      { scene: { icons: [["gift", 200, 150, 150]], stars: [[70, 60, 16], [330, 60, 16], [90, 190, 10], [310, 190, 10]] },
+        en: "Before going home, {n} made a wish: that every kid could have a day like this.",
+        ar: "قبل العودة إلى البيت، تمنّ{ى|ت} {n} أمنية: أن يعيش كل طفل يومًا مثل هذا." },
+    ],
+  },
+];
+
+const st = { story: "space", hero: "boy", lang: LANG, name: "" };
+
+function storyText(txt, name, girl) {
+  return txt.replace(/\{n\}/g, name).replace(/\{([^|{}]*)\|([^{}]*)\}/g, (_, b, g) => (girl ? g : b));
+}
+function storyName() {
+  return st.name.trim() || (st.lang === "ar" ? "آدم" : "Adam");
+}
+
+function renderStoryList() {
+  const list = $("#st-list");
+  list.innerHTML = "";
+  for (const s of STORIES) {
+    const b = document.createElement("button");
+    b.className = "story-card" + (s.id === st.story ? " active" : "");
+    b.style.setProperty("--st-color", s.color);
+    b.dataset.noI18n = "";
+    b.dir = st.lang === "ar" ? "rtl" : "ltr";
+    b.innerHTML = `<span class="story-emoji">${s.emoji}</span><b></b>`;
+    b.querySelector("b").textContent = storyText(s.title[st.lang], storyName(), st.hero === "girl");
+    b.onclick = () => { st.story = s.id; renderStoryList(); };
+    list.appendChild(b);
+  }
+}
+
+function openStories() {
+  $("#st-name").value = st.name;
+  makeChips($("#st-hero"), [["boy", t("👦 Boy")], ["girl", t("👧 Girl")]], st.hero, (v) => { st.hero = v; renderStoryList(); });
+  makeChips($("#st-lang"), [["en", "English"], ["ar", "العربية"]], st.lang, (v) => { st.lang = v; renderStoryList(); });
+  let cartoon = null;
+  try { cartoon = localStorage.getItem(CARTOON_LAST_KEY); } catch { /* ignore */ }
+  $("#st-cartoon-wrap").classList.toggle("hidden", !cartoon);
+  renderStoryList();
+  $("#st-make").disabled = false;
+  $("#st-make").textContent = t("✨ Make my book");
+  $("#story-modal").classList.remove("hidden");
+}
+function closeStories() { $("#story-modal").classList.add("hidden"); }
+
+async function makeStoryBook() {
+  const s = STORIES.find((x) => x.id === st.story);
+  const girl = st.hero === "girl", name = storyName();
+  const hasWork = book.title || book.pages.some((p) => p.img || p.text);
+  if (hasWork && !confirm("Start a new book? Unsaved changes will be lost.")) return;
+  const btn = $("#st-make");
+  btn.disabled = true;
+  btn.textContent = t("🪄 Making your story…");
+
+  const nb2 = newBook();
+  nb2.title = storyText(s.title[st.lang], name, girl);
+  nb2.author = name;
+  nb2.color = s.color;
+  nb2.sticker = s.sticker;
+  const cartoon = !$("#st-cartoon-wrap").classList.contains("hidden") && $("#st-cartoon").checked
+    ? localStorage.getItem(CARTOON_LAST_KEY) : null;
+  if (cartoon) { nb2.coverImg = cartoon; nb2.coverFit = "frame"; }
+  nb2.pages = [];
+  for (let i = 0; i < s.pages.length; i++) {
+    const pg = s.pages[i];
+    const page = pg.pic
+      ? COLORING_PAGES.find((p) => p.id === pg.pic)
+      : { id: `story-${s.id}-${i}`, art: storyScene(pg.scene, girl) };
+    let img = null;
+    try { img = await coloringToImage(page, {}); } catch { /* keep the words even if a picture fails */ }
+    nb2.pages.push({ img, text: storyText(pg[st.lang], name, girl) });
+  }
+  book = nb2;
+  current = -1;
+  dirty = true;
+  saveDraft();
+  closeStories();
+  renderBookEditor();
+  toast(t("📖 Your story is ready! Color the pictures with the Fill tool."));
+}
+
+function setupStories() {
+  $("#st-name").oninput = (e) => { st.name = e.target.value; renderStoryList(); };
+  $("#st-close").onclick = closeStories;
+  $("#st-cancel").onclick = closeStories;
+  $("#st-make").onclick = makeStoryBook;
+  $("#book-stories").onclick = openStories;
+}
+setupStories();
+if (sessionStorage.getItem("toonari-open-stories")) {
+  sessionStorage.removeItem("toonari-open-stories");
+  openStories();
+}

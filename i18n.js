@@ -116,6 +116,25 @@ const AR = {
   "Oops, could not add that page": "عذرًا، تعذّرت إضافة الصفحة.", "Please pick photo files": "من فضلك اختر ملفات صور 📷",
   "Add some photos first": "أضف بعض الصور أولًا 📷", "Could not save. Is storage full": "تعذّر الحفظ. هل الذاكرة ممتلئة؟",
   "Could not save colors": "تعذّر حفظ الألوان", "Language changed": "تم تغيير اللغة",
+  // new features
+  "Cartoon Me": "كرتوني", "Turn a photo of your kid into a colorful cartoon picture": "حوّل صورة طفلك إلى رسمة كرتون ملوّنة.",
+  "Story Starters": "قصص جاهزة", "Ready-made stories where your kid is the hero. Color the pictures": "قصص جاهزة بطلها طفلك. لوّن الصور!",
+  "My Name Pages": "صفحات اسمي", "Color and trace your own name, in English or Arabic": "لوّن اسمك وتتبّعه بالعربية أو الإنجليزية.",
+  "Read to Me": "اقرأ لي", "Press Preview and listen to your book read out loud": "اضغط معاينة واستمع إلى كتابك مقروءًا بصوت عالٍ.",
+  "New": "جديد", "Story starters": "قصص جاهزة", "Read to me": "اقرأ لي", "Stop": "إيقاف",
+  "Turn a photo into a colorful cartoon picture. Use it on a book cover, as a book page, or make it a coloring page. Photos stay on this device":
+    "حوّل صورة إلى رسمة كرتون ملوّنة. استخدمها غلافًا لكتاب أو صفحة فيه أو صفحة تلوين. الصور تبقى على هذا الجهاز.",
+  "Tap to choose a photo": "اضغط لاختيار صورة", "or drag it here": "أو اسحبها إلى هنا",
+  "Best: one face or one pet, close up, in good light": "الأفضل: وجه واحد أو حيوان واحد، عن قرب، وفي إضاءة جيدة.",
+  "Style": "النمط", "Details": "التفاصيل", "Drawing your cartoon": "نرسم الكرتون…", "Your cartoon will appear here": "سيظهر الكرتون هنا",
+  "Before": "قبل", "After": "بعد", "Use as book cover": "اجعلها غلاف الكتاب", "Add as book page": "أضفها صفحة في الكتاب",
+  "Make coloring page": "اصنع صفحة تلوين", "Download": "تنزيل", "Pastel": "باستيل", "Comic": "قصص مصوّرة",
+  "A ready-made story where your kid is the hero. Then color the pictures and change any words":
+    "قصة جاهزة بطلها طفلك. ثم لوّن الصور وغيّر أي كلمة تريدها!",
+  "Hero's name": "اسم البطل", "The hero is a": "البطل", "Boy": "ولد", "Girl": "بنت", "Story language": "لغة القصة",
+  "Put my Cartoon Me picture on the cover": "ضع صورتي الكرتونية على الغلاف", "Make my book": "اصنع كتابي",
+  "Making your story": "نصنع قصتك…", "Your story is ready! Color the pictures with the Fill tool": "قصتك جاهزة! لوّن الصور بأداة التعبئة.",
+  "My Name": "اسمي", "Kid's name": "اسم الطفل", "Type a name: the pages change by magic": "اكتب اسمًا: تتغير الصفحات كالسحر!",
   // story ideas
   "A tiny dragon who is afraid of the dark…": "تنين صغير يخاف من الظلام…", "A tiny dragon who is afraid of the dark": "تنين صغير يخاف من الظلام…",
   "One morning, my cat started to talk": "في صباح ما، بدأت قطتي تتكلم!", "A rocket ship lands in the school playground": "صاروخ يهبط في ساحة المدرسة.",

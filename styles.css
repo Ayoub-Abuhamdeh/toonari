@@ -330,7 +330,7 @@ input[type="range"] { width: 100%; accent-color: var(--pink); }
 .preview-stage { display: grid; place-items: center; min-height: 440px; }
 .preview-page { background: #fff; width: 100%; border-radius: 8px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.12); animation: flip .35s ease; }
 .preview-page img { width: 100%; border-radius: 6px; display: block; }
-.preview-page p { font-family: "Fredoka"; font-size: 22px; text-align: center; margin: 14px 0 0; white-space: pre-wrap; }
+.preview-page p { unicode-bidi: plaintext; font-family: "Fredoka", "Baloo Bhaijaan 2"; font-size: 22px; text-align: center; margin: 14px 0 0; white-space: pre-wrap; }
 .preview-nav { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 18px; font-family: "Fredoka"; font-size: 18px; }
 @keyframes flip { from { opacity: 0; transform: perspective(800px) rotateY(-25deg); } to { opacity: 1; transform: none; } }
 
@@ -365,7 +365,7 @@ input[type="range"] { width: 100%; accent-color: var(--pink); }
   .print-cover.has-bg { justify-content: flex-end; padding-bottom: 12%; }
   .print-story { padding: 8% 8%; justify-content: flex-start; }
   .print-story img { width: 100%; border: 2px solid #eee; border-radius: 10px; }
-  .print-story p { font-family: "Fredoka"; font-size: 26px; line-height: 1.4; margin-top: 28px; text-align: center; white-space: pre-wrap; }
+  .print-story p { unicode-bidi: plaintext; font-family: "Fredoka", "Baloo Bhaijaan 2"; font-size: 26px; line-height: 1.4; margin-top: 28px; text-align: center; white-space: pre-wrap; }
   .print-story .pnum { margin-top: auto; color: #999; font-size: 16px; }
   .print-end { font-family: "Fredoka"; font-size: 60px; }
   .print-coloring { padding: 6% 6%; justify-content: flex-start; }
@@ -548,3 +548,39 @@ html[data-theme="dark"] .order-copies input { background: var(--surface2); borde
 html[data-theme="dark"] .order-warn { background: #3a3420; color: #ffe08a; }
 @media (max-width: 1050px) { .order-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .topbar { justify-content: center; } }
+
+/* ---------- Cartoon Me ---------- */
+.cartoon-layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; margin-top: 14px; }
+.cartoon-layout > * { min-width: 0; }
+.ct-detail { margin-top: 14px; }
+.ct-detail input { width: 100%; accent-color: var(--purple); }
+.ct-empty { text-align: center; padding: 60px 20px; color: var(--muted); font-family: "Fredoka", "Baloo Bhaijaan 2"; font-size: 20px; }
+.ct-compare { display: grid; grid-template-columns: 1fr 1.6fr; gap: 14px; align-items: start; }
+.ct-compare figure { margin: 0; text-align: center; }
+.ct-compare img { width: 100%; border-radius: 16px; box-shadow: var(--shadow); background: #fff; }
+.ct-compare figcaption { font-family: "Fredoka", "Baloo Bhaijaan 2"; color: var(--muted); margin-top: 6px; }
+.ct-actions { margin-top: 16px; flex-wrap: wrap; }
+@media (max-width: 900px) { .cartoon-layout { grid-template-columns: 1fr; } .ct-compare { grid-template-columns: 1fr 2.2fr; } }
+
+/* ---------- Story starters ---------- */
+.story-box { max-width: 720px; }
+.st-name { max-width: 320px; margin-top: 8px; }
+.st-row { display: flex; gap: 30px; flex-wrap: wrap; }
+.story-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+.story-card {
+  display: flex; align-items: center; gap: 12px; text-align: start; cursor: pointer;
+  border: 3px solid #ece6ff; border-radius: 18px; padding: 12px 14px; background: var(--panel); color: var(--ink);
+  font-family: "Fredoka", "Baloo Bhaijaan 2", sans-serif; font-size: 17px;
+}
+.story-card.active { border-color: var(--st-color); box-shadow: 0 0 0 3px var(--st-color) inset; }
+.story-emoji { font-size: 34px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 14px; background: var(--st-color); flex: none; }
+.st-cartoon { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+.st-cartoon input { width: 20px; height: 20px; accent-color: var(--pink); }
+@media (max-width: 600px) { .story-list { grid-template-columns: 1fr; } }
+
+/* ---------- My Name pages ---------- */
+.name-bar { display: flex; align-items: end; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
+.name-bar label { max-width: 280px; }
+
+html[data-theme="dark"] .story-card { border-color: var(--line); }
+html[data-theme="dark"] .ct-compare img { box-shadow: 0 6px 0 rgba(0,0,0,.35); }

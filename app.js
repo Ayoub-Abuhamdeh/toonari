@@ -106,8 +106,20 @@ async function printPages(html, size = "A4") {
 
 /* ---------------- routing ---------------- */
 function route() {
-  const name = (location.hash || "#home").slice(1);
-  const views = ["home", "book", "notebook", "coloring", "mybooks", "order"];
+  let name = (location.hash || "#home").slice(1);
+  // shortcuts from the home page
+  if (name === "stories" || name === "name") {
+    const target = name === "stories" ? "book" : "coloring";
+    sessionStorage.setItem(name === "stories" ? "toonari-open-stories" : "toonari-name-cat", "1");
+    if (name === "name" && typeof colorCat !== "undefined") { colorCat = "name"; sessionStorage.removeItem("toonari-name-cat"); }
+    if (name === "stories" && typeof openStories === "function") {
+      sessionStorage.removeItem("toonari-open-stories");
+      setTimeout(openStories, 0);
+    }
+    history.replaceState(null, "", "#" + target);
+    name = target;
+  }
+  const views = ["home", "book", "notebook", "coloring", "mybooks", "order", "cartoon"];
   const view = views.includes(name) ? name : "home";
   views.forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== view));
   $$("nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
@@ -569,15 +581,62 @@ function showSlide() {
   $("#preview-stage").innerHTML = slides[previewIndex];
   $("#preview-count").textContent = `${previewIndex + 1} / ${slides.length}`;
 }
-$("#prev-page").onclick = () => { previewIndex--; showSlide(); };
-$("#next-page").onclick = () => { previewIndex++; showSlide(); };
-$("#preview-close").onclick = () => $("#preview-modal").classList.add("hidden");
+$("#prev-page").onclick = () => { stopReading(); previewIndex--; showSlide(); };
+$("#next-page").onclick = () => { stopReading(); previewIndex++; showSlide(); };
+$("#preview-close").onclick = () => { stopReading(); $("#preview-modal").classList.add("hidden"); };
 document.addEventListener("keydown", (e) => {
   if ($("#preview-modal").classList.contains("hidden")) return;
-  if (e.key === "ArrowLeft") { previewIndex--; showSlide(); }
-  if (e.key === "ArrowRight") { previewIndex++; showSlide(); }
-  if (e.key === "Escape") $("#preview-modal").classList.add("hidden");
+  if (e.key === "ArrowLeft") { stopReading(); previewIndex--; showSlide(); }
+  if (e.key === "ArrowRight") { stopReading(); previewIndex++; showSlide(); }
+  if (e.key === "Escape") { stopReading(); $("#preview-modal").classList.add("hidden"); }
 });
+
+/* --- 🔊 read to me (the browser's own voice, works offline on most devices) --- */
+let reading = false;
+function slideText(i) {
+  if (i === 0) return [book.title || t("My Book"), book.author ? t("by " + book.author) : ""].filter(Boolean).join(". ");
+  const p = book.pages[i - 1];
+  return p ? p.text || "" : t("The End");
+}
+function speakText(text, done) {
+  const u = new SpeechSynthesisUtterance(text);
+  const ar = /[\u0600-\u06FF]/.test(text);
+  u.lang = ar ? "ar-SA" : "en-US";
+  const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(ar ? "ar" : "en"));
+  if (v) u.voice = v;
+  u.rate = 0.9;
+  u.onend = done;
+  u.onerror = done;
+  speechSynthesis.speak(u);
+}
+function readCurrent() {
+  if (!reading) return;
+  const total = previewSlides().length;
+  const next = () => {
+    if (!reading) return;
+    if (previewIndex >= total - 1) return stopReading();
+    setTimeout(() => { if (!reading) return; previewIndex++; showSlide(); readCurrent(); }, 700);
+  };
+  const txt = slideText(previewIndex).trim();
+  if (txt) speakText(txt, next); else setTimeout(next, 1200);
+}
+function stopReading() {
+  if (!reading) return;
+  reading = false;
+  speechSynthesis.cancel();
+  $("#preview-read").textContent = t("🔊 Read to me");
+}
+if ("speechSynthesis" in window) {
+  $("#preview-read").onclick = () => {
+    if (reading) return stopReading();
+    reading = true;
+    $("#preview-read").textContent = t("⏹ Stop");
+    speechSynthesis.cancel();
+    readCurrent();
+  };
+} else {
+  $("#preview-read").classList.add("hidden");
+}
 
 /* --- print book --- */
 function printBook(b) {

@@ -313,8 +313,21 @@ function modeFilter(lab, w, h, r) {
 }
 
 function makeCartoonArt(item) {
-  const { rgbS, sw: w, sh: h } = item;
-  const n = w * h, det = item.detail;
+  const { sw: w, sh: h } = item;
+  const { reg } = cartoonRegions(item.rgbS, w, h, item.detail);
+  const soft = regionOutlines(reg, w, h, item.w, item.h);
+  const OW = item.w, OH = item.h, ON = OW * OH;
+  let ink = new Uint8Array(ON);
+  const cut = item.thick ? 0.12 : 0.22;
+  for (let i = 0; i < ON; i++) ink[i] = soft[i] > cut ? 1 : 0;
+  if (item.thick) ink = dilate(ink, OW, OH, 1);
+  return inkToPNG(ink, OW, OH);
+}
+
+/** Split a small RGB picture into flat color areas.
+    Returns reg (area id per pixel) and the mean color of each area (mr/mg/mb by id). */
+function cartoonRegions(rgbS, w, h, det) {
+  const n = w * h;
 
   // 1. flatten
   let sm = kuwahara(rgbS, w, h, 4);
@@ -410,14 +423,18 @@ function makeCartoonArt(item) {
   let reg = new Int32Array(n);
   for (let i = 0; i < n; i++) reg[i] = find(comp[i]);
   reg = modeFilter(reg, w, h, 2); // round off jaggy borders
+  return { reg, mr, mg, mb };
+}
 
-  // 4. outlines at work size (soft), then upscale + smooth to output size
+/** Soft outline strength (0..1) between areas, scaled up to OW x OH. */
+function regionOutlines(reg, w, h, OW, OH) {
+  const n = w * h;
   const edge = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const x = i % w;
     if ((x < w - 1 && reg[i] !== reg[i + 1]) || (i + w < n && reg[i] !== reg[i + w])) edge[i] = 1;
   }
-  const OW = item.w, OH = item.h, ON = OW * OH;
+  const ON = OW * OH;
   const up = new Float32Array(ON);
   for (let y = 0; y < OH; y++) {
     const fy = Math.min(h - 1, ((y + 0.5) * h) / OH - 0.5);
@@ -430,12 +447,7 @@ function makeCartoonArt(item) {
       up[y * OW + x] = a * (1 - ty) + b * ty;
     }
   }
-  const soft = blur(up, OW, OH, 1);
-  let ink = new Uint8Array(ON);
-  const cut = item.thick ? 0.12 : 0.22;
-  for (let i = 0; i < ON; i++) ink[i] = soft[i] > cut ? 1 : 0;
-  if (item.thick) ink = dilate(ink, OW, OH, 1);
-  return inkToPNG(ink, OW, OH);
+  return blur(up, OW, OH, 1);
 }
 
 /** Black ink mask → PNG (with a frame around the page). */
