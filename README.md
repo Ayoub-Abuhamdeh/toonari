@@ -4,7 +4,7 @@ A website where kids create their own custom story books and notebooks — then 
 
 ## Features
 
-- **Story Book Maker** – custom cover (color, sticker, title, author), draw on every page with brush, eraser, fill bucket and emoji stickers, write the story text, add/delete/reorder pages, flip-through preview, print.
+- **Story Book Maker** – custom cover (color, sticker, title, author), draw on every page with brush, eraser, fill bucket and emoji stickers, write the story text, add/delete/reorder pages, flip-through preview, print. Work autosaves as a draft, a 💡 button gives story ideas, Ctrl+Z undoes drawing.
 - **Notebook Maker** – custom cover (name, subject, color, pattern, sticker) and inside pages: lined, wide lined, handwriting practice, math grid, dotted, draw + write, or blank. 4–50 pages, A4 or Letter.
 - **My Shelf** – saved books (stored in the browser's localStorage).
 

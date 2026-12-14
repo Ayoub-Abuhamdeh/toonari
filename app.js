@@ -13,6 +13,24 @@ const COVER_STICKERS = ["🦄", "🐉", "🚀", "🐱", "🦁", "🦖", "🌈", 
 
 const STORAGE_KEY = "toonari-books";
 
+const STORY_IDEAS = [
+  "A tiny dragon who is afraid of the dark…",
+  "One morning, my cat started to talk!",
+  "A rocket ship lands in the school playground.",
+  "The ice cream truck that drives to the moon.",
+  "A shy cloud who wants to make a rainbow.",
+  "A treasure map found inside a library book.",
+  "The day all the toys came alive at night.",
+  "A fish who wants to climb a tree.",
+  "A robot who learns how to dance.",
+  "My best friend is a dinosaur!",
+  "A magic pencil that draws real things.",
+  "A castle made of candy and one hungry giant.",
+  "The bravest little ant in the whole garden.",
+  "A snowman who wants to visit the beach.",
+  "What happens next? Draw it and tell us!",
+];
+
 /* ---------------- helpers ---------------- */
 function toast(msg) {
   const t = $("#toast");
@@ -132,7 +150,27 @@ function newBook() {
   };
 }
 
-let book = newBook();
+const DRAFT_KEY = "toonari-draft";
+
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    return d && Array.isArray(d.pages) && d.pages.length ? d : null;
+  } catch { return null; }
+}
+
+let draftTimer = null;
+function saveDraft() {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(book)); }
+  catch { /* storage full – draft skipped, shelf save will warn */ }
+}
+function markDirty() {
+  dirty = true;
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraft, 600);
+}
+
+let book = loadDraft() || newBook();
 let current = -1; // -1 = cover, else page index
 let dirty = false;
 
@@ -159,7 +197,7 @@ function loadPageToCanvas(page) {
 function storeCanvas() {
   if (current < 0) return;
   book.pages[current].img = canvas.toDataURL("image/jpeg", 0.85);
-  dirty = true;
+  markDirty();
   renderThumbs();
 }
 
@@ -171,8 +209,8 @@ function pushUndo() {
 function renderBookEditor() {
   $("#book-title").value = book.title;
   $("#book-author").value = book.author;
-  makeSwatches($("#cover-colors"), COVER_COLORS, book.color, (c) => { book.color = c; dirty = true; updateCover(); renderThumbs(); });
-  makeStickerButtons($("#cover-stickers"), COVER_STICKERS, book.sticker, (s) => { book.sticker = s; dirty = true; updateCover(); renderThumbs(); });
+  makeSwatches($("#cover-colors"), COVER_COLORS, book.color, (c) => { book.color = c; markDirty(); updateCover(); renderThumbs(); });
+  makeStickerButtons($("#cover-stickers"), COVER_STICKERS, book.sticker, (s) => { book.sticker = s; markDirty(); updateCover(); renderThumbs(); });
   updateCover();
   selectPage(current);
 }
@@ -354,24 +392,39 @@ function selectTool(name) {
   $$(".tool").forEach((b) => b.classList.toggle("active", b.dataset.tool === name));
 }
 
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+  if ($("#view-book").classList.contains("hidden") || current < 0) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  e.preventDefault();
+  $("#undo").click();
+});
+
 /* --- book buttons --- */
 function setupBookButtons() {
-  $("#book-title").oninput = (e) => { book.title = e.target.value; dirty = true; updateCover(); };
-  $("#book-author").oninput = (e) => { book.author = e.target.value; dirty = true; updateCover(); };
-  $("#page-text").oninput = (e) => { if (current >= 0) { book.pages[current].text = e.target.value; dirty = true; } };
+  $("#book-title").oninput = (e) => { book.title = e.target.value; markDirty(); updateCover(); };
+  $("#book-author").oninput = (e) => { book.author = e.target.value; markDirty(); updateCover(); };
+  $("#page-text").oninput = (e) => { if (current >= 0) { book.pages[current].text = e.target.value; markDirty(); } };
 
   $("#add-page").onclick = () => {
     if (book.pages.length >= 40) return toast("Wow! 40 pages is the max.");
     book.pages.splice(current + 1, 0, { img: null, text: "" });
-    dirty = true;
+    markDirty();
     selectPage(current + 1);
   };
   $("#page-delete").onclick = () => {
     if (book.pages.length <= 1) return toast("A book needs at least one page!");
     if (!confirm(`Delete page ${current + 1}?`)) return;
     book.pages.splice(current, 1);
-    dirty = true;
+    markDirty();
     selectPage(Math.min(current, book.pages.length - 1));
+  };
+  $("#page-idea").onclick = () => {
+    const idea = STORY_IDEAS[Math.floor(Math.random() * STORY_IDEAS.length)];
+    const ta = $("#page-text");
+    ta.placeholder = "💡 " + idea;
+    ta.focus();
+    toast("💡 " + idea);
   };
   $("#page-up").onclick = () => movePage(-1);
   $("#page-down").onclick = () => movePage(1);
@@ -381,6 +434,7 @@ function setupBookButtons() {
     book = newBook();
     current = -1;
     dirty = false;
+    saveDraft();
     renderBookEditor();
     toast("✨ Fresh new book!");
   };
@@ -393,7 +447,7 @@ function movePage(dir) {
   const j = current + dir;
   if (current < 0 || j < 0 || j >= book.pages.length) return;
   [book.pages[current], book.pages[j]] = [book.pages[j], book.pages[current]];
-  dirty = true;
+  markDirty();
   selectPage(j);
 }
 
@@ -483,6 +537,7 @@ function renderShelf() {
       book = JSON.parse(JSON.stringify(b));
       current = -1;
       dirty = false;
+      saveDraft();
       location.hash = "#book";
     };
     el.querySelector(".shelf-cover").onclick = open;
@@ -623,9 +678,8 @@ function setupNotebook() {
 /* =========================================================
    START
    ========================================================= */
-window.addEventListener("beforeunload", (e) => {
-  if (dirty) { e.preventDefault(); e.returnValue = ""; }
-});
+// Work is autosaved as a draft, so just flush it when leaving.
+window.addEventListener("beforeunload", () => { if (dirty) saveDraft(); });
 
 blankCanvas();
 setupTools();

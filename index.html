@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
   <link rel="stylesheet" href="styles.css" />
   <style id="page-size-style">@page { size: A4; margin: 0; }</style>
 </head>
@@ -114,6 +115,7 @@
             </div>
             <textarea id="page-text" maxlength="300" placeholder="Write your story for this page…"></textarea>
             <div class="page-buttons">
+              <button class="btn btn-purple btn-small" id="page-idea">💡 Give me an idea</button>
               <button class="btn btn-ghost btn-small" id="page-up">⬆️ Move up</button>
               <button class="btn btn-ghost btn-small" id="page-down">⬇️ Move down</button>
               <button class="btn btn-red btn-small" id="page-delete">🗑️ Delete page</button>
@@ -137,7 +139,7 @@
           <div class="field-label">Stickers</div>
           <div class="sticker-grid" id="draw-stickers"></div>
           <div class="tool-row">
-            <button class="btn btn-ghost btn-small" id="undo">↩️ Undo</button>
+            <button class="btn btn-ghost btn-small" id="undo" title="Undo (Ctrl+Z)">↩️ Undo</button>
             <button class="btn btn-red btn-small" id="clear-canvas">🧹 Clear</button>
           </div>
         </aside>
