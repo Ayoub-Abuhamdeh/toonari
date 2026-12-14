@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
-  <link rel="stylesheet" href="styles.css?v=202612141149" />
+  <link rel="stylesheet" href="styles.css?v=20261214115841" />
   <style id="page-size-style">@page { size: A4; margin: 0; }</style>
 </head>
 <body>
@@ -89,6 +89,7 @@
           <h3>Pages</h3>
           <div id="page-thumbs" class="page-thumbs"></div>
           <button class="btn btn-blue btn-full" id="add-page">➕ Add Page</button>
+          <button class="btn btn-purple btn-full lib-open-btn" id="add-from-lib">📚 Add from library</button>
         </aside>
 
         <!-- center: editor -->
@@ -319,6 +320,23 @@
     </section>
   </main>
 
+  <!-- ========== LIBRARY PICKER (book maker) ========== -->
+  <div id="lib-modal" class="modal hidden no-print">
+    <div class="modal-box lib-box">
+      <button class="modal-close" id="lib-close" aria-label="Close">✖</button>
+      <h2 class="lib-title">📚 Pick pages for your book</h2>
+      <p class="muted small">Tap pages in the order you want them. Colors you already added come too!</p>
+      <div class="chip-row color-cats" id="lib-cats"></div>
+      <div id="lib-grid" class="lib-grid"></div>
+      <div class="lib-footer">
+        <span id="lib-count" class="cm-count"></span>
+        <button class="btn btn-ghost" id="lib-all">✅ Pick the whole set</button>
+        <button class="btn btn-ghost" id="lib-cancel">Cancel</button>
+        <button class="btn btn-pink" id="lib-add">📖 Add to my book</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ========== PREVIEW MODAL ========== -->
   <div id="preview-modal" class="modal hidden no-print">
     <div class="modal-box">
@@ -339,9 +357,10 @@
 
   <footer class="footer no-print">Made with 💖 for little authors · Toonari</footer>
 
-  <script src="app.js?v=202612141149"></script>
-  <script src="letter-icons.js?v=202612141149"></script>
-  <script src="coloring.js?v=202612141149"></script>
-  <script src="photo-coloring.js?v=202612141149"></script>
+  <script src="app.js?v=20261214115841"></script>
+  <script src="letter-icons.js?v=20261214115841"></script>
+  <script src="coloring.js?v=20261214115841"></script>
+  <script src="photo-coloring.js?v=20261214115841"></script>
+  <script src="book-library.js?v=20261214115841"></script>
 </body>
 </html>

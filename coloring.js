@@ -454,10 +454,44 @@ function coloringPrintHTML(p, colors) {
     </section>`;
 }
 
+/* An SVG drawn as an <img> cannot use the page's web fonts, so letters would
+   fall back to an odd system font. We fetch the kid fonts once and embed them. */
+let embeddedFontCSS = null;
+function blobToDataURL(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(blob);
+  });
+}
+async function getEmbeddedFontCSS() {
+  if (embeddedFontCSS !== null) return embeddedFontCSS;
+  try {
+    const href = "https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Baloo+Bhaijaan+2:wght@600;700&display=block";
+    let css = await (await fetch(href)).text();
+    const urls = [...new Set((css.match(/url\([^)]+\)/g) || []).map((u) => u.slice(4, -1).replace(/["']/g, "")))];
+    await Promise.all(urls.map(async (u) => {
+      const data = await blobToDataURL(await (await fetch(u)).blob());
+      css = css.split(u).join(data);
+    }));
+    embeddedFontCSS = css;
+  } catch {
+    embeddedFontCSS = ""; // offline: fall back to system fonts
+  }
+  return embeddedFontCSS;
+}
+
 /** Turn the colored SVG into a JPEG the size of a book page. */
-function coloringToImage(p, colors) {
+async function coloringToImage(p, colors) {
+  const fontCSS = await getEmbeddedFontCSS();
   return new Promise((resolve, reject) => {
     const svg = buildColoringSVG(p, colors);
+    if (fontCSS) {
+      const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+      style.textContent = fontCSS;
+      svg.insertBefore(style, svg.firstChild);
+    }
     svg.setAttribute("width", "800");
     svg.setAttribute("height", "560");
     const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
