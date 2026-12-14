@@ -6,9 +6,9 @@
   <title>Toonari – Make Your Own Books & Notebooks</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Fredoka:wght@600;700&family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
-  <link rel="stylesheet" href="styles.css?v=20261214132541" />
+  <link rel="stylesheet" href="styles.css?v=20261214153442" />
   <script>
     // set theme + language before the page paints (no flash)
     (function () {
@@ -17,15 +17,22 @@
       document.documentElement.setAttribute("data-theme", th);
       document.documentElement.setAttribute("lang", lang);
       document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+      try {
+        var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!calm && !sessionStorage.getItem("toonari-intro") && (!location.hash || location.hash === "#home")) document.documentElement.setAttribute("data-intro", "1");
+      } catch (e) {}
     })();
   </script>
   <style id="page-size-style">@page { size: A4; margin: 0; }</style>
 </head>
 <body>
   <!-- ========== HEADER ========== -->
+  <a href="#main" class="skip-link no-print">Skip to content</a>
+  <div class="scroll-progress no-print" id="scroll-progress" aria-hidden="true"></div>
+  <div class="night-sky no-print" id="night-sky" aria-hidden="true"></div>
   <header class="topbar no-print">
     <a href="#home" class="logo">
-      <span class="logo-icon">📚</span>
+      <svg class="logo-svg" width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="27" rx="4" fill="#5B8CFF"/><rect x="8" y="9" width="12" height="23" rx="2" fill="#fff"/><rect x="20" y="9" width="12" height="23" rx="2" fill="#FFF8EC"/><circle cx="14" cy="17" r="4" fill="#F2C19B"/><path d="M10 15 Q14 10 18 15" fill="#4A2E1F"/><path d="M10 27 Q14 21 18 27 Z" fill="#FF6B8B"/><path d="M24 13 l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4Z" fill="#FFC53D"/><path d="M23 24 h6 M23 27 h4" stroke="#CFD8E6" stroke-width="1.6" stroke-linecap="round"/></svg>
       <span class="logo-text">Toon<span>ari</span></span>
     </a>
     <nav>
@@ -43,55 +50,108 @@
     </div>
   </header>
 
-  <main class="no-print">
+  <main class="no-print" id="main" tabindex="-1">
     <!-- ========== HOME ========== -->
-    <section id="view-home" class="view">
-      <div class="hero">
-        <div class="hero-text">
-          <h1>Make your <span class="wiggle">very own</span> book!</h1>
-          <p>Draw pictures, write stories, add stickers, and design your own notebooks. Then print them out and hold them in your hands!</p>
-          <div class="hero-buttons">
-            <a href="#book" class="btn btn-big btn-pink">✏️ Make a Story Book</a>
-            <a href="#notebook" class="btn btn-big btn-blue">📓 Design a Notebook</a>
-            <a href="#coloring" class="btn btn-big btn-green">🖍️ Coloring Pages</a>
+    <section id="view-home" class="view home">
+      <!-- HERO -->
+      <div class="hm-hero">
+        <div class="hm-hero-text">
+          <p class="hm-badge rv">Make · Color · Print · Ages 2-10</p>
+          <h1 class="hm-title rv" style="--d:.1s">Your kid's ideas, <span class="hm-accent">made into real books they can hold.</span></h1>
+          <p class="hm-lead rv" style="--d:.25s">Draw pictures, write stories, color pages and design notebooks. Turn a photo into a cartoon. Then print at home, or order a printed copy.</p>
+          <div class="hm-cta rv" style="--d:.4s">
+            <a href="#book" class="cbtn cbtn-sky cbtn-lg">✏️ Make a Story Book</a>
+            <a href="#coloring" class="cbtn cbtn-white cbtn-lg">🖍️ Coloring Pages</a>
           </div>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="floating-book b1">🦄</div>
-          <div class="floating-book b2">🚀</div>
-          <div class="floating-book b3">🐉</div>
-          <div class="star s1">⭐</div>
-          <div class="star s2">✨</div>
-          <div class="star s3">🌈</div>
+        <div class="hm-hero-art rv" style="--d:.3s" aria-hidden="true">
+          <div class="hm-page hm-page-1 page-lift" data-par="30"><div id="hm-story-page"></div></div>
+          <div class="hm-page hm-page-2 page-lift" data-par="70"><div id="hm-color-page"></div></div>
+          <div class="hm-kid" data-par="-20" id="hm-kid"></div>
         </div>
       </div>
 
-      <h2 class="section-title">✨ New!</h2>
-      <div class="cards">
-        <a href="#cartoon" class="card card-purple"><div class="card-emoji">🧒✨</div><h3>Cartoon Me</h3><p>Turn a photo of your kid into a colorful cartoon picture.</p></a>
-        <a href="#stories" class="card card-yellow"><div class="card-emoji">📚</div><h3>Story Starters</h3><p>Ready-made stories where your kid is the hero. Color the pictures!</p></a>
-        <a href="#name" class="card card-green"><div class="card-emoji">✍️</div><h3>My Name Pages</h3><p>Color and trace your own name, in English or Arabic.</p></a>
-        <a href="#book" class="card card-blue"><div class="card-emoji">🔊</div><h3>Read to Me</h3><p>Press Preview and listen to your book read out loud.</p></a>
+      <!-- WORD RIBBON -->
+      <div class="hm-marquee band" id="hm-marquee">
+        <p class="sr-only">What kids make here: stories, coloring, letters, numbers, notebooks, mazes.</p>
+        <div class="hm-marquee-track" aria-hidden="true"></div>
+        <button class="hm-marquee-btn" id="hm-marquee-btn" aria-label="Pause moving words" aria-pressed="false">❚❚</button>
       </div>
 
-      <h2 class="section-title">How it works</h2>
-      <div class="steps">
-        <div class="step"><div class="step-num">1</div><div class="step-icon">🎨</div><h3>Create</h3><p>Pick a cover color, draw on every page and write your story.</p></div>
-        <div class="step"><div class="step-num">2</div><div class="step-icon">👀</div><h3>Preview</h3><p>Flip through your book to see how it looks.</p></div>
-        <div class="step"><div class="step-num">3</div><div class="step-icon">🖨️</div><h3>Print</h3><p>Print at home and staple or bind it — your own real book!</p></div>
+      <!-- PHOTO → CARTOON -->
+      <div class="band band-soft">
+        <div class="hm-wrap">
+          <h2 class="hm-h2 rv">From photo to cartoon</h2>
+          <p class="hm-sub rv">Kids love a hero who looks like them. Cartoon Me turns a photo into a colorful cartoon right on your device. Put it on a book cover or make it a coloring page.</p>
+          <div class="hm-photo rv">
+            <div class="hm-photo-card"><span class="hm-photo-emoji">📷</span><b>Your kid's photo</b><small>Stays on this device</small></div>
+            <span class="hm-arrow">➜</span>
+            <div class="hm-drawn" id="hm-drawn"></div>
+          </div>
+          <div class="hm-center rv"><a href="#cartoon" class="cbtn cbtn-grape">✨ Try Cartoon Me</a></div>
+        </div>
       </div>
 
-      <h2 class="section-title">What can you make?</h2>
-      <div class="cards">
-        <a href="#book" class="card card-yellow"><div class="card-emoji">📖</div><h3>Story Books</h3><p>Pictures + words on every page. Be the author AND the artist!</p></a>
-        <a href="#notebook" class="card card-green"><div class="card-emoji">📓</div><h3>Notebooks</h3><p>Lined, grid, dotted or handwriting practice — with your name on the cover.</p></a>
-        <a href="#notebook" class="card card-purple"><div class="card-emoji">🎨</div><h3>Sketchbooks</h3><p>Blank pages ready for big drawings and doodles.</p></a>
-        <a href="#coloring" class="card card-blue"><div class="card-emoji">🖍️</div><h3>Coloring Pages</h3><p>Tap to color on screen, print them out, or add them to your book.</p></a>
+      <!-- WHAT YOU CAN MAKE -->
+      <div class="hm-wrap hm-section">
+        <h2 class="hm-h2 rv">What can you make?</h2>
+        <div class="hm-grid hm-grid-3">
+          <a href="#book" class="hm-card rv"><div class="hm-emoji">📖</div><h3>Story Books</h3><p>Pictures and words on every page. Be the author AND the artist!</p><span class="hm-more">Start a book →</span></a>
+          <a href="#stories" class="hm-card rv"><div class="hm-emoji">🪄</div><h3>Story Starters</h3><p>Ready-made stories where your kid is the hero. Color the pictures!</p><span class="hm-more">Pick a story →</span></a>
+          <a href="#coloring" class="hm-card rv"><div class="hm-emoji">🖍️</div><h3>Coloring Pages</h3><p>Tap to color on screen, print them out, or add them to your book.</p><span class="hm-more">Start coloring →</span></a>
+          <a href="#practice" class="hm-card rv"><div class="hm-emoji">🧩</div><h3>Practice Pages</h3><p>Mazes, dot-to-dot, tracing, counting and patterns to print.</p><span class="hm-more">See the pages →</span></a>
+          <a href="#notebook" class="hm-card rv"><div class="hm-emoji">📓</div><h3>Notebooks</h3><p>Lined, grid, dotted or handwriting practice, with your name on the cover.</p><span class="hm-more">Design one →</span></a>
+          <a href="#name" class="hm-card rv"><div class="hm-emoji">✍️</div><h3>My Name Pages</h3><p>Color and trace your own name, in English or Arabic.</p><span class="hm-more">Type a name →</span></a>
+        </div>
       </div>
 
-      <div class="parents-note">
-        <h3>👨‍👩‍👧 For grown-ups</h3>
-        <p>Toonari runs right in your browser. No sign-up, no ads. Books are saved only on this device. Tip: in the print window choose <b>"Background graphics: on"</b> so cover colors print nicely.</p>
+      <!-- PEEK INSIDE -->
+      <div class="band band-soft">
+        <div class="hm-wrap">
+          <h2 class="hm-h2 rv">Peek inside</h2>
+          <p class="hm-sub rv">A few of the pages waiting for you. Tap one to start coloring.</p>
+          <div class="hm-peek" id="hm-peek"></div>
+        </div>
+      </div>
+
+      <!-- HOW IT WORKS -->
+      <div class="hm-wrap hm-section">
+        <h2 class="hm-h2 rv">How it works</h2>
+        <div class="hm-grid hm-grid-3">
+          <div class="hm-card hm-step rv"><div class="hm-num">1</div><div class="hm-emoji">🎨</div><h3>Create</h3><p>Pick a cover color, draw on every page and write your story.</p></div>
+          <div class="hm-card hm-step rv"><div class="hm-num">2</div><div class="hm-emoji">👀</div><h3>Preview</h3><p>Flip through your book and press 🔊 to hear it read out loud.</p></div>
+          <div class="hm-card hm-step rv"><div class="hm-num">3</div><div class="hm-emoji">🖨️</div><h3>Print</h3><p>Print at home and staple it, or order a real printed copy.</p></div>
+        </div>
+      </div>
+
+      <!-- WHY -->
+      <div class="band band-soft">
+        <div class="hm-wrap">
+          <div class="hm-grid hm-grid-3">
+            <div class="hm-card hm-card-cream rv"><div class="hm-emoji">🦸</div><h3>Your kid is the hero</h3><p>Seeing their own name and face in a story makes kids want to read it again and again.</p></div>
+            <div class="hm-card hm-card-cream rv"><div class="hm-emoji">🔒</div><h3>Private by design</h3><p>No sign-up and no ads. Books and photos are saved only on this device.</p></div>
+            <div class="hm-card hm-card-cream rv"><div class="hm-emoji">🌙</div><h3>English and Arabic</h3><p>Every page works in both languages, with Arabic letters and numbers too.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="hm-wrap hm-narrow hm-section" id="faq">
+        <h2 class="hm-h2 rv">Questions from grown-ups</h2>
+        <details class="hm-faq rv"><summary>Is it free?<span>+</span></summary><p>Yes. Making, coloring and printing at home is free. You only pay if you order a printed copy.</p></details>
+        <details class="hm-faq rv"><summary>Where are our books saved?<span>+</span></summary><p>Only in this browser on this device. Nothing is uploaded. Use the same device to come back to your books.</p></details>
+        <details class="hm-faq rv"><summary>Are kid photos sent anywhere?<span>+</span></summary><p>No. Cartoon Me and photo coloring pages are made right on your device. Photos never leave it.</p></details>
+        <details class="hm-faq rv"><summary>How do I print nicely?<span>+</span></summary><p>In the print window choose "Background graphics: on" so cover colors print. A4 or Letter both work.</p></details>
+        <details class="hm-faq rv"><summary>What ages is it for?<span>+</span></summary><p>Coloring and tracing suit ages 2 and up. Writing stories and notebooks suit ages 5 to 10, with a grown-up helping the little ones.</p></details>
+      </div>
+
+      <!-- CTA -->
+      <div class="hm-wrap hm-section">
+        <div class="hm-cta-band rv">
+          <h2>Let's make your kid the hero.</h2>
+          <p>Start a story book now. It takes one minute and needs no sign-up.</p>
+          <a href="#stories" class="cbtn cbtn-sun cbtn-xl">🪄 Make a story with my kid</a>
+        </div>
       </div>
     </section>
 
@@ -489,17 +549,32 @@
   <!-- ========== PRINT AREA ========== -->
   <div id="print-area"></div>
 
-  <footer class="footer no-print">Made with 💖 for little authors · Toonari</footer>
+  <footer class="footer no-print">
+    <div class="footer-in">
+      <div>
+        <a href="#home" class="logo footer-logo"><span class="logo-text">Toon<span>ari</span></span></a>
+        <p>Make, color and print books where your kid is the hero.</p>
+        <p class="muted small">Made with 💖 for little authors.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#book">Book Maker</a><a href="#coloring">Coloring</a><a href="#practice">Practice Pages</a>
+        <a href="#cartoon">Cartoon Me</a><a href="#mybooks">My Shelf</a><a href="#order">Order</a><a href="#faq" data-faq>Questions</a>
+      </div>
+    </div>
+  </footer>
+  <div class="intro no-print" id="intro" aria-hidden="true"><div class="intro-in"><svg width="96" height="96" viewBox="0 0 40 40"><rect x="5" y="7" width="30" height="27" rx="4" fill="#fff" opacity=".25"/><rect class="intro-l" x="8" y="9" width="12" height="23" rx="2" fill="#fff"/><rect class="intro-r" x="20" y="9" width="12" height="23" rx="2" fill="#FFF8EC"/><circle cx="14" cy="17" r="4" fill="#F2C19B"/><path d="M10 27 Q14 21 18 27 Z" fill="#FF6B8B"/></svg><span class="intro-name"><span>Toonari</span></span></div></div>
 
-  <script src="i18n.js?v=20261214132541"></script>
-  <script src="app.js?v=20261214132541"></script>
-  <script src="letter-icons.js?v=20261214132541"></script>
-  <script src="coloring.js?v=20261214132541"></script>
-  <script src="name-pages.js?v=20261214132541"></script>
-  <script src="photo-coloring.js?v=20261214132541"></script>
-  <script src="cartoon-me.js?v=20261214132541"></script>
-  <script src="stories.js?v=20261214132541"></script>
-  <script src="order.js?v=20261214132541"></script>
-  <script src="book-library.js?v=20261214132541"></script>
+  <script src="i18n.js?v=20261214153442"></script>
+  <script src="app.js?v=20261214153442"></script>
+  <script src="letter-icons.js?v=20261214153442"></script>
+  <script src="coloring.js?v=20261214153442"></script>
+  <script src="practice-pages.js?v=20261214153442"></script>
+  <script src="name-pages.js?v=20261214153442"></script>
+  <script src="photo-coloring.js?v=20261214153442"></script>
+  <script src="cartoon-me.js?v=20261214153442"></script>
+  <script src="stories.js?v=20261214153442"></script>
+  <script src="order.js?v=20261214153442"></script>
+  <script src="book-library.js?v=20261214153442"></script>
+  <script src="home.js?v=20261214153442"></script>
 </body>
 </html>

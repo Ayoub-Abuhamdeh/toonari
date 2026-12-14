@@ -46,3 +46,7 @@ Then open http://localhost:5173.
 - `app.js` – app logic (routing, drawing canvas, notebook SVG pages, printing, storage)
 
 > When you change a CSS/JS file, bump the `?v=` number on all links in `index.html` so browsers load the new file.
+
+## Landing page and practice pages
+- `home.js` – landing page life: tilted book pages, waving cartoon kid, word ribbon, peek-inside grid, scroll reveals, parallax, first-visit intro, night-sky stars in dark mode.
+- `practice-pages.js` – 🧩 Practice set in Coloring: trace shapes and lines, dot-to-dot, three mazes, count and color, finish the pattern, big and small. Link: `#practice`.

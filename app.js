@@ -119,6 +119,18 @@ function route() {
     history.replaceState(null, "", "#" + target);
     name = target;
   }
+  if (name === "practice") {
+    if (typeof colorCat !== "undefined") colorCat = "practice";
+    else sessionStorage.setItem("toonari-practice-cat", "1");
+    history.replaceState(null, "", "#coloring");
+    name = "coloring";
+  }
+  let scrollTo = null;
+  if (name === "faq" || name === "main") {
+    scrollTo = name;
+    history.replaceState(null, "", "#home");
+    name = "home";
+  }
   const views = ["home", "book", "notebook", "coloring", "mybooks", "order", "cartoon"];
   const view = views.includes(name) ? name : "home";
   views.forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== view));
@@ -129,6 +141,9 @@ function route() {
   if (view === "coloring" && typeof renderColoring === "function") renderColoring();
   if (view === "order" && typeof renderOrderPage === "function") renderOrderPage();
   window.scrollTo(0, 0);
+  if (scrollTo === "faq") setTimeout(() => $("#faq").scrollIntoView({ behavior: "smooth" }), 50);
+  if (scrollTo === "main") $("#main").focus();
+  document.dispatchEvent(new CustomEvent("toonari:view", { detail: view }));
 }
 window.addEventListener("hashchange", route);
 

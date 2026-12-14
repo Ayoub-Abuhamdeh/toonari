@@ -146,6 +146,44 @@ const AR = {
   "A snowman who wants to visit the beach": "رجل ثلج يريد زيارة الشاطئ.", "What happens next? Draw it and tell us": "ماذا يحدث بعد ذلك؟ ارسمه واحكِ لنا!",
 };
 
+// landing page (new design) + practice pages
+Object.assign(AR, {
+  "Skip to content": "انتقل إلى المحتوى",
+  "Make · Color · Print · Ages 2-10": "اصنع · لوّن · اطبع · من عمر ٢ إلى ١٠",
+  "Your kid's ideas": "أفكار طفلك،", "made into real books they can hold": "تصبح كتبًا حقيقية يمسكها بيديه.",
+  "Draw pictures, write stories, color pages and design notebooks. Turn a photo into a cartoon. Then print at home, or order a printed copy": "ارسم الصور، واكتب القصص، ولوّن الصفحات، وصمّم الدفاتر. حوّل صورة إلى كرتون. ثم اطبع في البيت، أو اطلب نسخة مطبوعة.",
+  "Make a Story Book": "اصنع كتاب قصة", "Coloring Pages": "صفحات التلوين",
+  "What kids make here: stories, coloring, letters, numbers, notebooks, mazes": "ما يصنعه الأطفال هنا: قصص، تلوين، حروف، أرقام، دفاتر، متاهات.",
+  "Pause moving words": "إيقاف الكلمات المتحركة", "Play moving words": "تشغيل الكلمات المتحركة",
+  "From photo to cartoon": "من صورة إلى كرتون",
+  "Kids love a hero who looks like them. Cartoon Me turns a photo into a colorful cartoon right on your device. Put it on a book cover or make it a coloring page": "يحب الأطفال بطلًا يشبههم. «كرتوني» يحوّل الصورة إلى رسمة كرتونية ملوّنة على جهازك مباشرة. ضعها على غلاف كتاب أو اجعلها صفحة تلوين.",
+  "Your kid's photo": "صورة طفلك", "Stays on this device": "تبقى على هذا الجهاز", "Try Cartoon Me": "جرّب كرتوني",
+  "Start a book": "ابدأ كتابًا", "Story Starters": "بدايات القصص", "Pick a story": "اختر قصة",
+  "Start coloring": "ابدأ التلوين", "Practice Pages": "صفحات التدريب",
+  "Mazes, dot-to-dot, tracing, counting and patterns to print": "متاهات، وصِل النقاط، وتتبّع، وعدّ، وأنماط للطباعة.",
+  "See the pages": "شاهد الصفحات", "Notebooks": "الدفاتر",
+  "Lined, grid, dotted or handwriting practice, with your name on the cover": "مسطّر أو مربّعات أو نقاط أو تدريب على الخط، واسمك على الغلاف.",
+  "Design one": "صمّم دفترًا", "My Name Pages": "صفحات اسمي", "Type a name": "اكتب اسمًا",
+  "Peek inside": "نظرة إلى الداخل", "A few of the pages waiting for you. Tap one to start coloring": "بعض الصفحات التي تنتظرك. اضغط على واحدة لتبدأ التلوين.",
+  "Flip through your book and press 🔊 to hear it read out loud": "تصفّح كتابك واضغط 🔊 لتسمعه مقروءًا بصوت عالٍ.",
+  "Print at home and staple it, or order a real printed copy": "اطبعه في البيت وثبّته، أو اطلب نسخة مطبوعة حقيقية.",
+  "Your kid is the hero": "طفلك هو البطل",
+  "Seeing their own name and face in a story makes kids want to read it again and again": "رؤية اسمه ووجهه في القصة تجعل الطفل يريد قراءتها مرة بعد مرة.",
+  "Private by design": "خصوصية من الأساس", "No sign-up and no ads. Books and photos are saved only on this device": "لا تسجيل ولا إعلانات. تُحفظ الكتب والصور على هذا الجهاز فقط.",
+  "English and Arabic": "عربي وإنجليزي", "Every page works in both languages, with Arabic letters and numbers too": "كل صفحة تعمل باللغتين، مع الحروف والأرقام العربية أيضًا.",
+  "Questions from grown-ups": "أسئلة الكبار",
+  "Is it free": "هل هو مجاني؟", "Yes. Making, coloring and printing at home is free. You only pay if you order a printed copy": "نعم. الصنع والتلوين والطباعة في البيت مجانية. تدفع فقط إذا طلبت نسخة مطبوعة.",
+  "Where are our books saved": "أين تُحفظ كتبنا؟", "Only in this browser on this device. Nothing is uploaded. Use the same device to come back to your books": "في هذا المتصفح على هذا الجهاز فقط. لا يُرفع أي شيء. استخدم الجهاز نفسه للعودة إلى كتبك.",
+  "Are kid photos sent anywhere": "هل تُرسل صور الأطفال إلى أي مكان؟", "No. Cartoon Me and photo coloring pages are made right on your device. Photos never leave it": "لا. «كرتوني» وصفحات تلوين الصور تُصنع على جهازك مباشرة، ولا تغادره الصور أبدًا.",
+  "How do I print nicely": "كيف أطبع بشكل جميل؟", "In the print window choose \"Background graphics: on\" so cover colors print. A4 or Letter both work": "في نافذة الطباعة اختر «رسومات الخلفية: تشغيل» لتُطبع ألوان الغلاف. يعمل مقاس A4 أو Letter.",
+  "What ages is it for": "لأي عمر هو؟", "Coloring and tracing suit ages 2 and up. Writing stories and notebooks suit ages 5 to 10, with a grown-up helping the little ones": "التلوين والتتبّع من عمر سنتين فما فوق. كتابة القصص والدفاتر من ٥ إلى ١٠ سنوات، مع مساعدة الكبار للصغار.",
+  "Let's make your kid the hero": "لنجعل طفلك البطل!", "Start a story book now. It takes one minute and needs no sign-up": "ابدأ كتاب قصة الآن. يستغرق دقيقة واحدة ولا يحتاج إلى تسجيل.",
+  "Make a story with my kid": "اصنع قصة بطلها طفلي",
+  "Make, color and print books where your kid is the hero": "اصنع ولوّن واطبع كتبًا بطلها طفلك.", "Made with 💖 for little authors": "صُنع بحب 💖 للمؤلفين الصغار.",
+  "Questions": "الأسئلة", "Practice": "تدريب",
+  "Pictures and words on every page. Be the author AND the artist": "صور وكلمات في كل صفحة. كن المؤلف والرسام معًا!",
+});
+
 // texts with numbers or names inside
 const AR_PATTERNS = [
   [/^Page (\d+) of (\d+)$/, (a, b) => `صفحة ${a} من ${b}`],
@@ -184,7 +222,7 @@ function tr(str) {
   if (out === undefined) return str;
   // Arabic punctuation: keep "!" and "?" only if the translation has none
   let tail = post;
-  if (/[!؟?.…:)]$/.test(out)) tail = post.replace(/^[!?.…]+/, "");
+  if (/[!؟?.…:)،]$/.test(out)) tail = post.replace(/^[!?.…,]+/, "");
   if (tail.startsWith("?")) tail = "؟" + tail.slice(1);
   return pre + out + tail;
 }
@@ -260,10 +298,21 @@ if (LANG === "ar") {
     themeBtn.textContent = dark ? "☀️" : "🌙";
   };
   themeBtn.onclick = () => {
-    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("toonari-theme", next);
-    paint();
+    const root = document.documentElement;
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    const apply = () => {
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("toonari-theme", next);
+      paint();
+    };
+    // a circle of the new theme grows out of the button
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+    const r = themeBtn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    root.style.setProperty("--vt-x", x + "px");
+    root.style.setProperty("--vt-y", y + "px");
+    root.style.setProperty("--vt-r", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+    document.startViewTransition(apply);
   };
   paint();
 })();
