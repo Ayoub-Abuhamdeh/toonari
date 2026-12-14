@@ -6,7 +6,7 @@
   <title>Toonari – Make Your Own Books & Notebooks</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;700&family=Baloo+Bhaijaan+2:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
   <link rel="stylesheet" href="styles.css" />
   <style id="page-size-style">@page { size: A4; margin: 0; }</style>
@@ -209,7 +209,7 @@
         <div class="maker-head">
           <h1>🖍️ Coloring Pages</h1>
           <div class="maker-actions">
-            <button class="btn btn-pink" id="color-print-all">🖨️ Print all (blank)</button>
+            <button class="btn btn-pink" id="color-print-all">🖨️ Print this set</button>
           </div>
         </div>
         <div class="photo-banner">
@@ -226,8 +226,9 @@
           <div id="custom-gallery" class="color-gallery"></div>
         </div>
 
-        <h2 class="sub-title">🖍️ Ready-made pictures</h2>
-        <p class="muted">Pick a picture to color! Tap any shape to fill it.</p>
+        <h2 class="sub-title">🖍️ Ready-made pages</h2>
+        <p class="muted">Pick a set, then a page to color! Tap any shape or letter to fill it.</p>
+        <div class="chip-row color-cats" id="color-cats"></div>
         <div id="color-gallery" class="color-gallery"></div>
       </div>
 

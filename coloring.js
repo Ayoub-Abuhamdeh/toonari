@@ -256,6 +256,99 @@ const COLORING_PAGES = [
   },
 ];
 
+/* =========================================================
+   ALPHABET & NUMBER PAGES (generated)
+   Big outlined letter/number to color, a word, and dashed
+   letters to trace. Number pages have things to count.
+   ========================================================= */
+const COLOR_CATS = [
+  ["pictures", "🖼️ Pictures"],
+  ["ABC", "🔠 ABC"],
+  ["abc", "🔡 abc"],
+  ["ar", "🌙 أ ب ت"],
+  ["123", "🔢 123"],
+  ["ar123", "⭐ ١٢٣"],
+];
+let colorCat = "pictures";
+COLORING_PAGES.forEach((p) => { p.cat = "pictures"; });
+
+const FONT_EN = "Fredoka, 'Baloo Bhaijaan 2', 'Segoe UI', sans-serif";
+const FONT_AR = "'Baloo Bhaijaan 2', 'Segoe UI', Tahoma, sans-serif";
+
+const EN_WORDS = ["Apple", "Ball", "Cat", "Dog", "Egg", "Fish", "Goat", "Hat", "Ice", "Juice", "Kite", "Lion", "Moon",
+  "Nest", "Owl", "Pig", "Queen", "Rain", "Sun", "Tree", "Umbrella", "Van", "Whale", "X-ray", "Yo-yo", "Zebra"];
+const AR_LETTERS = [
+  ["أ", "أرنب"], ["ب", "بطة"], ["ت", "تفاحة"], ["ث", "ثعلب"], ["ج", "جمل"], ["ح", "حصان"], ["خ", "خروف"],
+  ["د", "دب"], ["ذ", "ذرة"], ["ر", "رمان"], ["ز", "زرافة"], ["س", "سمكة"], ["ش", "شمس"], ["ص", "صقر"],
+  ["ض", "ضفدع"], ["ط", "طائرة"], ["ظ", "ظرف"], ["ع", "عنب"], ["غ", "غزال"], ["ف", "فيل"], ["ق", "قمر"],
+  ["ك", "كتاب"], ["ل", "ليمون"], ["م", "موز"], ["ن", "نحلة"], ["ه", "هدية"], ["و", "وردة"], ["ي", "يد"],
+];
+const EN_NUMS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const AR_NUMS = ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة", "عشرة"];
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
+
+function outlinedText(x, y, size, txt, font, sw = 4) {
+  return `<text x="${x}" y="${y}" font-size="${size}" font-family="${font}" font-weight="700" text-anchor="middle" stroke-width="${sw * 2}" paint-order="stroke">${escapeHtml(txt)}</text>`;
+}
+function traceText(x, y, size, txt, font) {
+  return `<text class="ln trace" x="${x}" y="${y}" font-size="${size}" font-family="${font}" font-weight="600" text-anchor="middle" stroke="#a9a4c8" stroke-width="1.6" stroke-dasharray="3 3">${escapeHtml(txt)}</text>`;
+}
+
+function letterArt(letter, word, rtl) {
+  const font = rtl ? FONT_AR : FONT_EN;
+  const bigX = rtl ? 292 : 108, side = rtl ? 105 : 295;
+  const wordSize = Math.min(42, Math.floor(300 / Math.max(3, word.length + 1)));
+  let art = `<rect class="bg" width="400" height="280"/>`;
+  art += `<line class="ln" x1="${side - 95}" y1="118" x2="${side + 95}" y2="118" stroke="#e0dcf0" stroke-width="1.5"/>`;
+  art += outlinedText(bigX, rtl ? 200 : 205, rtl ? 190 : 200, letter, font);
+  art += outlinedText(side, 88, wordSize, word, font, 1.6);
+  for (const [dx, y] of [[-62, 178], [0, 178], [62, 178], [-62, 250], [0, 250], [62, 250]]) {
+    art += traceText(side + dx, y, 58, letter, font);
+  }
+  art += starPts(rtl ? 380 : 20, 24, 12) + heart(rtl ? 22 : 378, 26, 10);
+  return art;
+}
+
+function numberArt(n, rtl) {
+  const font = rtl ? FONT_AR : FONT_EN;
+  const label = rtl ? toArabicDigits(n) : String(n);
+  const word = rtl ? AR_NUMS[n] : EN_NUMS[n];
+  const bigX = rtl ? 300 : 100, side = rtl ? 105 : 295;
+  let art = `<rect class="bg" width="400" height="280"/>`;
+  art += outlinedText(bigX, 190, n >= 10 ? 150 : 200, label, font);
+  art += outlinedText(bigX, 252, 40, word, font, 1.6);
+  // things to count
+  const cols = n <= 3 ? Math.max(1, n) : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+  const rows = Math.ceil(n / cols), cell = 52;
+  const x0 = side - (cols * cell) / 2 + cell / 2, y0 = 135 - (rows * cell) / 2 + cell / 2;
+  for (let i = 0; i < n; i++) {
+    const c = rtl ? cols - 1 - (i % cols) : i % cols, r = Math.floor(i / cols);
+    const x = x0 + c * cell, y = y0 + r * cell;
+    const kind = n % 3;
+    art += kind === 0 ? starPts(x, y + 2, 22) : kind === 1 ? heart(x, y + 2, 17) : `<circle cx="${x}" cy="${y}" r="19"/><circle cx="${x}" cy="${y}" r="8"/>`;
+  }
+  if (n === 0) art += `<circle class="ln" cx="${side}" cy="135" r="48" stroke-dasharray="6 6"/>`;
+  return art;
+}
+
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((L, i) => {
+  COLORING_PAGES.push({ id: "up-" + L, cat: "ABC", emoji: "", name: `${L} is for ${EN_WORDS[i]}`, art: letterArt(L, EN_WORDS[i], false) });
+});
+"abcdefghijklmnopqrstuvwxyz".split("").forEach((l, i) => {
+  const w = EN_WORDS[i].toLowerCase();
+  COLORING_PAGES.push({ id: "lo-" + l, cat: "abc", emoji: "", name: `${l} is for ${w}`, art: letterArt(l, w, false) });
+});
+AR_LETTERS.forEach(([l, w], i) => {
+  COLORING_PAGES.push({ id: "ar-" + i, cat: "ar", emoji: "", name: `${l} ${w}`, art: letterArt(l, w, true), rtl: true });
+});
+for (let n = 0; n <= 10; n++) {
+  COLORING_PAGES.push({ id: "n-" + n, cat: "123", emoji: "", name: `${n} ${EN_NUMS[n]}`, art: numberArt(n, false) });
+}
+for (let n = 0; n <= 10; n++) {
+  COLORING_PAGES.push({ id: "an-" + n, cat: "ar123", emoji: "", name: `${toArabicDigits(n)} ${AR_NUMS[n]}`, art: numberArt(n, true), rtl: true });
+}
+
 /* ---------------- state ---------------- */
 const COLORING_KEY = "toonari-coloring";
 let coloringSaved = {};
@@ -292,13 +385,16 @@ function buildColoringSVG(page, colors = {}) {
 function renderColoring() {
   const gal = $("#color-gallery");
   gal.innerHTML = "";
-  COLORING_PAGES.forEach((p) => {
+  const cats = $("#color-cats");
+  makeChips(cats, COLOR_CATS, colorCat, (v) => { colorCat = v; renderColoring(); });
+  COLORING_PAGES.filter((p) => p.cat === colorCat).forEach((p) => {
     const card = document.createElement("button");
     card.className = "color-card";
     card.appendChild(buildColoringSVG(p, coloringSaved[p.id]));
     const label = document.createElement("div");
     label.className = "color-card-name";
-    label.textContent = `${p.emoji} ${p.name}`;
+    label.textContent = `${p.emoji} ${p.name}`.trim();
+    if (p.rtl) label.dir = "rtl";
     card.appendChild(label);
     card.onclick = () => openColoringPage(p);
     gal.appendChild(card);
@@ -321,7 +417,7 @@ function openColoringPage(p) {
   activeCustom = null;
   $("#color-gallery-wrap").classList.add("hidden");
   $("#color-editor").classList.remove("hidden");
-  $("#color-page-name").textContent = `${p.emoji} ${p.name}`;
+  $("#color-page-name").textContent = `${p.emoji} ${p.name}`.trim();
   drawColoringStage();
   window.scrollTo(0, 0);
 }
@@ -347,7 +443,7 @@ function drawColoringStage() {
 function coloringPrintHTML(p, colors) {
   const svg = buildColoringSVG(p, colors).outerHTML;
   return `<section class="print-page print-coloring">
-      <div class="pcol-title">${p.emoji} ${escapeHtml(p.name)}</div>
+      <div class="pcol-title"${p.rtl ? ' dir="rtl"' : ""}>${`${p.emoji} ${escapeHtml(p.name)}`.trim()}</div>
       ${svg}
       <div class="pcol-name">Colored by: ______________________</div>
     </section>`;
@@ -391,7 +487,8 @@ function setupColoring() {
     printPages(activeCustom ? customPrintHTML(activeCustom, false) : coloringPrintHTML(activePage, {}), "A4");
   $("#color-print-mine").onclick = () =>
     printPages(activeCustom ? customPrintHTML(activeCustom, true) : coloringPrintHTML(activePage, coloringSaved[activePage.id] || {}), "A4");
-  $("#color-print-all").onclick = () => printPages(COLORING_PAGES.map((p) => coloringPrintHTML(p, {})).join(""), "A4");
+  $("#color-print-all").onclick = () =>
+    printPages(COLORING_PAGES.filter((p) => p.cat === colorCat).map((p) => coloringPrintHTML(p, {})).join(""), "A4");
   $("#color-to-book").onclick = async () => {
     if (book.pages.length >= 40) return toast("Your book is full (40 pages)!");
     try {

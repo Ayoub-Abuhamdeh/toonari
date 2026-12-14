@@ -152,6 +152,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px; }
 .cc-del:hover { opacity: 1; }
 .raster-stage { width: 100%; height: auto; display: block; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
 .sub-title { font-size: 26px; margin: 30px 0 4px; }
+.color-cats { margin: 12px 0 4px; }
+.color-cats .chip { font-size: 18px; padding: 8px 18px; }
 .small { font-size: 14px; }
 
 .photo-banner {
