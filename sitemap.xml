@@ -13,6 +13,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://ayoub-abuhamdeh.github.io/toonari/bulk.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://ayoub-abuhamdeh.github.io/toonari/terms.html</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>

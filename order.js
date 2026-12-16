@@ -30,6 +30,11 @@ const ORDER_CONFIG = {
   INTL: { currency: "USD", digitalPrice: 15, printNote: "", paypalMe: "" },
   // 1 JD in other currencies, to show "from" prices of printed books abroad.
   JD_RATE: { USD: 1.41, EUR: 1.3, GBP: 1.12, AED: 5.18, SAR: 5.29 },
+  // Jordan print add-ons, JD per order (settings/shop.addons {giftwrap, express} can change them).
+  // Gift wrap is free with the Gift box package (it already has wrap).
+  ADDONS: { giftwrap: 1, express: 2 },
+  // Same item, `min` copies or more: `percent` off every copy after the first.
+  QTY_DISCOUNT: { min: 3, percent: 10 },
 };
 function priceOrderPackages() {
   ORDER_CONFIG.PACKAGES.forEach((p) => { p.price = Math.round(p.market * (100 - ORDER_CONFIG.DISCOUNT)) / 100; });
@@ -81,7 +86,7 @@ const ORDER_REGION_KEY = "toonari-order-region";
 let orderItems = [];
 let orderSel = null;            // key of the selected item
 let orderPreselect = null;      // set by "Order" buttons in the makers
-const orderOpts = { pkg: ORDER_CONFIG.PACKAGES[0].id, copies: 1, pay: "cod", region: guessOrderRegion(), intlType: "digital" };
+const orderOpts = { pkg: ORDER_CONFIG.PACKAGES[0].id, copies: 1, pay: "cod", region: guessOrderRegion(), intlType: "digital", giftwrap: false, express: false };
 let orderCoupon = null;         // { code, percent } once a valid code is applied
 let orderStarted = false;       // begin_checkout sent this visit
 
@@ -125,6 +130,10 @@ function applyShopSettings(s) {
   if (str(s.intlPrintNote, 300) != null) I.printNote = str(s.intlPrintNote, 300);
   const pp = str(s.paypalMe, 120);
   // only real paypal.me links (never javascript: or other sites)
+  if (s.addons && typeof s.addons === "object") {
+    if (num(s.addons.giftwrap, 0, 100) != null) ORDER_CONFIG.ADDONS.giftwrap = s.addons.giftwrap;
+    if (num(s.addons.express, 0, 100) != null) ORDER_CONFIG.ADDONS.express = s.addons.express;
+  }
   if (pp != null) I.paypalMe = /^https:\/\/(www\.)?paypal\.me\/[A-Za-z0-9_.-]+\/?$/.test(pp) ? pp.replace(/\/+$/, "") : "";
 }
 function loadShopSettings() {
@@ -186,6 +195,7 @@ async function collectOrderItems() {
 }
 
 async function renderOrderPage() {
+  $("#order-done").classList.add("hidden");
   orderItems = await collectOrderItems();
   if (orderPreselect) { orderSel = orderPreselect; orderPreselect = null; }
   if (!orderItems.some((it) => it.key === orderSel)) orderSel = orderItems[0] ? orderItems[0].key : null;
@@ -331,25 +341,75 @@ function orderDelivery() {
   return city === "Amman" ? ORDER_CONFIG.DELIVERY.amman : ORDER_CONFIG.DELIVERY.other;
 }
 
-/** { items, discount, delivery (null if not known), total, save } in orderCurrency(). */
+/** Gift wrap price in JD (free with the Gift box). */
+const giftwrapPrice = () => (orderOpts.pkg === "gift" ? 0 : ORDER_CONFIG.ADDONS.giftwrap);
+const expressAllowed = () => !orderIntl() && $("#order-city").value === "Amman";
+
+/** Chosen add-ons (Jordan print only): [{ id, price }] in JD. */
+function orderAddons() {
+  if (orderIntl()) return [];
+  const list = [];
+  if (orderOpts.giftwrap) list.push({ id: "giftwrap", price: giftwrapPrice() });
+  if (orderOpts.express && expressAllowed()) list.push({ id: "express", price: ORDER_CONFIG.ADDONS.express });
+  return list;
+}
+
+/** { items, qtyDiscount, discount (coupon), addons, delivery (null if not known), total, save } in orderCurrency().
+ *  Coupon applies to items after the quantity discount (not to add-ons or delivery). */
 function orderTotals() {
   const pct = orderCoupon ? orderCoupon.percent : 0;
   if (orderType() === "digital") {
     const items = round2(ORDER_CONFIG.INTL.digitalPrice);
     const discount = round2(items * pct / 100);
-    return { items, discount, delivery: null, total: round2(items - discount), save: 0 };
+    return { items, qtyDiscount: 0, discount, addons: 0, delivery: null, total: round2(items - discount), save: 0 };
   }
   const rate = orderRate();
   const pk = orderPackage();
   const unit = rate === 1 ? pk.price : Math.ceil(pk.price * rate);
   const unitMarket = rate === 1 ? pk.market : Math.ceil(pk.market * rate);
-  const items = round2(unit * orderOpts.copies);
-  const discount = round2(items * pct / 100);
+  const copies = orderOpts.copies;
+  const items = round2(unit * copies);
+  const Q = ORDER_CONFIG.QTY_DISCOUNT;
+  const qtyDiscount = Q && Q.percent > 0 && copies >= Q.min ? round2(unit * (copies - 1) * Q.percent / 100) : 0;
+  const discount = round2((items - qtyDiscount) * pct / 100);
+  const addons = round2(orderAddons().reduce((sum, a) => sum + a.price, 0));
   const delivery = orderDelivery();
-  return { items, discount, delivery, total: round2(items - discount + (delivery || 0)), save: round2((unitMarket - unit) * orderOpts.copies) };
+  return {
+    items, qtyDiscount, discount, addons, delivery,
+    total: round2(items - qtyDiscount - discount + addons + (delivery || 0)),
+    save: round2((unitMarket - unit) * copies),
+  };
+}
+
+/** "Buy 3+, save 10%" hint under copies, and the add-on prices / states. */
+function updateOrderExtras() {
+  const Q = ORDER_CONFIG.QTY_DISCOUNT;
+  const hint = $("#order-qty-hint");
+  const showQ = Q && Q.percent > 0 && orderType() === "print";
+  hint.classList.toggle("hidden", !showQ);
+  if (showQ) {
+    const reached = orderOpts.copies >= Q.min;
+    hint.classList.toggle("on", reached);
+    hint.textContent = (reached ? "✅ " : "💡 ") + t(reached
+      ? "You get {p}% off every copy after the first"
+      : "Buy {n}+, save {p}% on the extra copies").replace("{n}", Q.min).replace("{p}", Q.percent);
+  }
+  const jd = t("JD");
+  const gw = giftwrapPrice();
+  $("#addon-giftwrap-price").textContent = gw ? `+${money(gw)} ${jd}` : t("included");
+  $("#addon-giftwrap").checked = orderOpts.giftwrap;
+  $("#addon-giftmsg-wrap").classList.toggle("hidden", !orderOpts.giftwrap);
+  $("#addon-express-price").textContent = `+${money(ORDER_CONFIG.ADDONS.express)} ${jd}`;
+  const ex = expressAllowed();
+  const exBox = $("#addon-express");
+  exBox.disabled = !ex;
+  exBox.checked = ex && orderOpts.express;
+  $("#addon-express-row").classList.toggle("disabled", !ex);
+  $("#addon-express-note").classList.toggle("hidden", ex);
 }
 
 function updateOrderSummary() {
+  updateOrderExtras();
   const T = orderTotals();
   const cur = curLabel(orderCurrency());
   const type = orderType();
@@ -359,8 +419,10 @@ function updateOrderSummary() {
   } else {
     lines.push([`${t("Items")}: ${money(T.items)} ${cur}`]);
     lines.push([`${t("You save")}: ${money(T.save)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`, "order-save"]);
+    if (T.qtyDiscount) lines.push([`${t("Buy {n}+ discount").replace("{n}", ORDER_CONFIG.QTY_DISCOUNT.min)} (-${ORDER_CONFIG.QTY_DISCOUNT.percent}%): -${money(T.qtyDiscount)} ${cur}`, "order-save"]);
   }
   if (orderCoupon) lines.push([`${t("Discount code")} ${orderCoupon.code} (-${orderCoupon.percent}%): -${money(T.discount)} ${cur}`, "order-save"]);
+  orderAddons().forEach((a) => lines.push([`${t(a.id === "giftwrap" ? "Gift wrap + card" : "Express delivery")}: ${a.price ? "+" + money(a.price) + " " + cur : t("included")}`]));
   if (!orderIntl()) lines.push([`${t("Delivery")}: ${T.delivery == null ? t("pick your city") : money(T.delivery) + " " + cur}`]);
   else if (type === "print") lines.push([`${t("Shipping")}: ${t("we quote it on WhatsApp")}`]);
   lines.push([`${t("Total")}: ${money(T.total)} ${cur}${orderIntl() && type === "print" ? " + " + t("shipping") : ""}`, "order-total"]);
@@ -410,6 +472,8 @@ const ORDER_MSG_AR = {
   print: "مطبوع ويُشحن إليّ", country: "الدولة", email: "البريد", coupon: "كود الخصم", discount: "الخصم",
   shipping: "الشحن", quote: "أرجو إرسال سعر الشحن", paypal: "PayPal", later: "أرسلوا لي تفاصيل الدفع",
   photos: "سأرسل صورًا واضحة لطفلي هنا.", from: "يبدأ من",
+  qty: "خصم الكمية", addons: "إضافات", giftwrap: "تغليف هدية + بطاقة", express: "توصيل سريع (٤٨ ساعة، عمّان)",
+  giftMsg: "رسالة البطاقة", included: "مشمول",
 };
 const ORDER_MSG_EN = {
   title: "New Toonari order", item: "Item", pkg: "Package", copies: "Copies", pay: "Payment",
@@ -420,6 +484,8 @@ const ORDER_MSG_EN = {
   print: "Printed and shipped to me", country: "Country", email: "Email", coupon: "Discount code", discount: "Discount",
   shipping: "Shipping", quote: "please send me the shipping price", paypal: "PayPal", later: "please send me payment details",
   photos: "I will send clear photos of my kid here.", from: "from",
+  qty: "Quantity discount", addons: "Add-ons", giftwrap: "Gift wrap + card", express: "Express (48h, Amman)",
+  giftMsg: "Card message", included: "included",
 };
 
 function buildOrderMessage() {
@@ -440,7 +506,14 @@ function buildOrderMessage() {
   lines.push(`${M.pay}: ${M[pay] || pay}`);
   if (type === "print" && !intl) lines.push(`${M.items}: ${money(T.items)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`);
   else lines.push(`${M.items}: ${intl && type === "print" ? M.from + " " : ""}${money(T.items)} ${cur}`);
+  if (T.qtyDiscount) lines.push(`${M.qty} (-${ORDER_CONFIG.QTY_DISCOUNT.percent}%): -${money(T.qtyDiscount)} ${cur}`);
   if (orderCoupon) lines.push(`${M.coupon}: ${orderCoupon.code} (-${orderCoupon.percent}%)`, `${M.discount}: -${money(T.discount)} ${cur}`);
+  const ad = orderAddons();
+  if (ad.length) {
+    lines.push(`${M.addons}: ${ad.map((a) => `${M[a.id]} (${a.price ? "+" + money(a.price) + " " + cur : M.included})`).join(", ")}`);
+    const gm = orderGiftMessage();
+    if (gm) lines.push(`${M.giftMsg}: ${gm}`);
+  }
   if (!intl) lines.push(`${M.delivery}: ${T.delivery == null ? "-" : T.delivery} ${cur}`);
   else if (type === "print") lines.push(`${M.shipping}: ${M.quote}`);
   lines.push(`${M.total}: ${money(T.total)} ${cur}${intl && type === "print" ? " + " + M.shipping : ""}`);
@@ -452,6 +525,12 @@ function buildOrderMessage() {
   if (f.notes) lines.push(`${M.notes}: ${f.notes}`);
   lines.push("", type === "digital" ? `📸 ${M.photos}` : `📎 ${M.attach}`);
   return lines.join("\n");
+}
+
+/** Card text for gift wrap (empty if no gift wrap). */
+function orderGiftMessage() {
+  if (!orderAddons().some((a) => a.id === "giftwrap")) return "";
+  return $("#addon-giftmsg").value.trim().slice(0, 200);
 }
 
 /** Referral code: share.js (Toonari.referral.get) or the saved JSON {"ref","ts"}. */
@@ -485,6 +564,8 @@ function recordOrder(via) {
     contact: { name: f.name, phone: f.phone, city: f.city || "", area: f.area || "", notes: f.notes || "", email: f.email || "", country: f.country || "" },
     region: orderOpts.region, country: f.country || "", type,
     coupon: orderCoupon ? orderCoupon.code : "", discount: tot.discount,
+    qtyDiscount: tot.qtyDiscount || 0,
+    addons: orderAddons().map((a) => a.id), addonsTotal: tot.addons || 0, giftMessage: orderGiftMessage(),
     ref,
     message: buildOrderMessage(), via, status: "new", lang: LANG, at: Date.now(),
   }).catch((e) => B.errors.report(e, "order save"));
@@ -569,12 +650,51 @@ async function applyCoupon() {
   updateOrderSummary();
 }
 
+/** Friendly "what happens next" panel after the order is sent. */
+function showOrderDone() {
+  const box = $("#order-done");
+  const digital = orderType() === "digital";
+  $("#order-next-print").classList.toggle("hidden", digital);
+  $("#order-next-digital").classList.toggle("hidden", !digital);
+  const S = window.Toonari && Toonari.share;
+  const canShare = !!S && (typeof S === "function" || typeof S.open === "function");
+  $("#order-done-share").classList.toggle("hidden", !canShare);
+  box.classList.remove("hidden");
+  setTimeout(() => { box.scrollIntoView({ behavior: "smooth", block: "center" }); box.focus({ preventScroll: true }); }, 300);
+}
+
 function setupOrder() {
   $("#order-copies").oninput = (e) => {
     orderOpts.copies = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1));
     updateOrderSummary();
   };
   $("#order-city").onchange = () => { setFieldErr("city", false); updateOrderSummary(); };
+
+  // add-ons (Jordan print)
+  $("#addon-giftwrap").onchange = (e) => {
+    orderOpts.giftwrap = e.target.checked;
+    if (e.target.checked) track("add_to_cart", { item_id: "addon-giftwrap", value: giftwrapPrice(), currency: "JD" });
+    updateOrderSummary();
+    if (e.target.checked) $("#addon-giftmsg").focus();
+  };
+  $("#addon-express").onchange = (e) => {
+    orderOpts.express = e.target.checked;
+    if (e.target.checked) track("add_to_cart", { item_id: "addon-express", value: ORDER_CONFIG.ADDONS.express, currency: "JD" });
+    updateOrderSummary();
+  };
+  $("#addon-extra-copy").onclick = () => {
+    orderOpts.copies = Math.min(50, orderOpts.copies + 1);
+    $("#order-copies").value = orderOpts.copies;
+    track("add_to_cart", { item_id: "extra-copy", quantity: 1, currency: orderCurrency() });
+    toast("✨ " + t("Added one more copy"));
+    updateOrderSummary();
+  };
+  $("#order-bulk-link").onclick = () => track("select_content", { content_type: "bulk_link" });
+  $("#order-done-share").onclick = () => {
+    const S = window.Toonari && Toonari.share;
+    const fn = S && (typeof S.open === "function" ? S.open : typeof S === "function" ? S : null);
+    if (fn) fn();
+  };
 
   // region switch
   $$(".order-region .region-btn").forEach((b) => {
@@ -602,7 +722,7 @@ function setupOrder() {
   // first touch of the form = checkout started; typing clears that field's error
   $("#view-order").addEventListener("input", (e) => {
     const id = e.target && e.target.id;
-    if (!id || id === "coupon-input" || id === "order-copies") return;
+    if (!id || id === "coupon-input" || id === "order-copies" || id === "addon-giftmsg") return;
     if (/^order-(name|phone|country|email)$/.test(id)) setFieldErr(id.slice(6), false);
     if (!orderStarted) {
       orderStarted = true;
@@ -640,6 +760,7 @@ function setupOrder() {
     if (!ORDER_CONFIG.whatsapp || !validateOrder()) return;
     recordOrder("whatsapp");
     window.open(`https://wa.me/${ORDER_CONFIG.whatsapp}?text=${encodeURIComponent(buildOrderMessage())}`, "_blank", "noopener");
+    showOrderDone();
   };
   $("#order-copy").onclick = async () => {
     if (!validateOrder()) return;
@@ -647,6 +768,7 @@ function setupOrder() {
     try {
       await navigator.clipboard.writeText(buildOrderMessage());
       toast(t("Order text copied!"));
+      showOrderDone();
     } catch {
       toast(t("Could not copy"));
     }

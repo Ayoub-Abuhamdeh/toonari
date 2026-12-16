@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toonari – Books for schools, nurseries &amp; events</title>
+  <meta name="description" content="Personal books and coloring books for every child in your class: kindergarten graduation, Eid and Ramadan gifts. Printed and delivered in Jordan." />
+  <link rel="canonical" href="https://ayoub-abuhamdeh.github.io/toonari/bulk.html" />
+  <meta property="og:title" content="Toonari for schools and nurseries" />
+  <meta property="og:description" content="A personal book with each child's name. Graduation, Eid and Ramadan gifts for the whole class." />
+  <meta property="og:image" content="https://ayoub-abuhamdeh.github.io/toonari/og-image.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    // same theme as the app (saved choice, else the device setting)
+    (function () {
+      var th = null;
+      try { th = localStorage.getItem("toonari-theme"); } catch (e) {}
+      if (!th) th = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", th);
+    })();
+  </script>
+  <style>
+    :root {
+      --cream: #fff8ec; --ink: #24324b; --sky: #5b8cff; --sky-dark: #3a6ae6;
+      --leaf: #3ccb7f; --leaf-dark: #1f8f54; --card: #ffffff; --line: #ece6ff;
+      --bg: var(--cream); --fg: var(--ink);
+    }
+    html[data-theme="dark"] { --bg: #0e1525; --fg: #f3f6ff; --card: #18223a; --line: #2c3a5c; --sky-dark: #9ab8ff; --leaf-dark: #3ccb7f; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; background: var(--bg); color: var(--fg);
+      font-family: "Baloo 2", system-ui, sans-serif; display: flex; justify-content: center;
+      padding: 24px 16px 40px; line-height: 1.5;
+    }
+    body[dir="rtl"] { font-family: "Baloo Bhaijaan 2", "Baloo 2", system-ui, sans-serif; }
+    .wrap { width: 100%; max-width: 680px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .top a { font-weight: 700; }
+    .lang {
+      font: inherit; font-weight: 700; font-size: 15px; background: var(--card); color: var(--fg);
+      border: 2px solid var(--sky); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+    }
+    .card { background: var(--card); border-radius: 28px; padding: 26px 24px; margin-top: 16px; box-shadow: 0 6px 0 rgba(36, 50, 75, .08); }
+    h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; font-weight: 800; }
+    h1 span { color: var(--sky); }
+    h2 { font-size: 22px; margin: 0 0 8px; font-weight: 800; }
+    p, li { font-size: 17px; margin: 0 0 10px; }
+    ul { padding-inline-start: 22px; margin: 0 0 10px; }
+    a { color: var(--sky-dark); }
+    .muted { opacity: .75; font-size: 15px; }
+    .prices { list-style: none; padding: 0; display: grid; gap: 10px; }
+    .prices li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 18px; margin: 0; font-weight: 700; }
+    .prices b { color: var(--leaf-dark); white-space: nowrap; font-size: 19px; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 15px; min-width: 0; }
+    label.full { grid-column: 1 / -1; }
+    input, select, textarea {
+      font: inherit; font-size: 17px; padding: 9px 12px; border: 2px solid var(--line); border-radius: 14px;
+      background: var(--bg); color: var(--fg); width: 100%; min-width: 0;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--sky); outline: none; }
+    input.bad, select.bad { border-color: #e04646; }
+    textarea { min-height: 80px; }
+    .send {
+      grid-column: 1 / -1; font: inherit; font-weight: 800; font-size: 19px; color: #fff; background: #1f9d57;
+      border: 0; border-radius: 999px; padding: 13px 20px; cursor: pointer; box-shadow: 0 5px 0 #157a42;
+    }
+    .send:active { transform: translateY(3px); box-shadow: 0 2px 0 #157a42; }
+    .err { grid-column: 1 / -1; color: #c62f2f; font-weight: 700; margin: 0; }
+    html[data-theme="dark"] .err { color: #ff8a8a; }
+    .back { display: inline-block; margin-top: 18px; font-weight: 700; }
+    @media (max-width: 560px) {
+      body { padding: 16px 12px 32px; }
+      .card { padding: 22px 16px; }
+      h1 { font-size: 27px; }
+      form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <a href="index.html" data-en="← Toonari" data-ar="→ تونآري">← Toonari</a>
+      <button class="lang" id="lang-btn" type="button" aria-label="Language">عربي</button>
+    </div>
+
+    <section class="card">
+      <h1 data-en="🏫 A book for every child in your class" data-ar="🏫 كتاب لكل طفل في صفّك">🏫 A book for every child in your class</h1>
+      <div data-lang="en">
+        <p>For kindergartens, nurseries, schools and events in Jordan. Each child gets their own printed book or coloring book with <b>their name</b> on it.</p>
+        <ul>
+          <li>🎓 Kindergarten graduation gifts</li>
+          <li>🌙 Ramadan and Eid gifts</li>
+          <li>🎂 Class birthdays, summer clubs and events</li>
+          <li>🖍️ Coloring and practice books with each child's name</li>
+        </ul>
+      </div>
+      <div data-lang="ar" dir="rtl" hidden>
+        <p>للروضات والحضانات والمدارس والفعاليات في الأردن. كل طفل يحصل على كتابه المطبوع أو كتاب التلوين الخاص به <b>باسمه</b>.</p>
+        <ul>
+          <li>🎓 هدايا تخرّج الروضة</li>
+          <li>🌙 هدايا رمضان والعيد</li>
+          <li>🎂 أعياد ميلاد الصف والنوادي الصيفية والفعاليات</li>
+          <li>🖍️ كتب تلوين وتدريب باسم كل طفل</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-en="Price guide" data-ar="دليل الأسعار">Price guide</h2>
+      <ul class="prices" id="prices"></ul>
+      <p class="muted" id="price-note"></p>
+    </section>
+
+    <section class="card">
+      <h2 data-en="Ask for a quote" data-ar="اطلب عرض سعر">Ask for a quote</h2>
+      <p class="muted" data-en="Fill this in and send it on WhatsApp. We reply with a price and samples." data-ar="املأ البيانات وأرسلها على واتساب. نرد عليك بالسعر ونماذج.">Fill this in and send it on WhatsApp. We reply with a price and samples.</p>
+      <form id="bulk-form" novalidate>
+        <label class="full"><span data-en="School / nursery name *" data-ar="اسم المدرسة / الحضانة *">School / nursery name *</span><input id="b-inst" maxlength="80" autocomplete="organization" required /></label>
+        <label><span data-en="Contact name *" data-ar="اسم المسؤول *">Contact name *</span><input id="b-name" maxlength="50" autocomplete="name" required /></label>
+        <label><span data-en="Phone / WhatsApp *" data-ar="الهاتف / واتساب *">Phone / WhatsApp *</span><input id="b-phone" type="tel" maxlength="20" autocomplete="tel" required /></label>
+        <label><span data-en="City *" data-ar="المدينة *">City *</span><select id="b-city" required></select></label>
+        <label><span data-en="Number of kids *" data-ar="عدد الأطفال *">Number of kids *</span><input id="b-kids" type="number" min="1" max="2000" inputmode="numeric" required /></label>
+        <label><span data-en="Occasion" data-ar="المناسبة">Occasion</span><select id="b-occasion"></select></label>
+        <label><span data-en="Date needed" data-ar="التاريخ المطلوب">Date needed</span><input id="b-date" type="date" /></label>
+        <label class="full"><span data-en="Notes (book type, ages, ideas)" data-ar="ملاحظات (نوع الكتاب، الأعمار، أفكار)">Notes (book type, ages, ideas)</span><textarea id="b-notes" maxlength="500"></textarea></label>
+        <p class="err" id="b-err" hidden></p>
+        <button class="send" type="submit" data-en="💬 Send on WhatsApp" data-ar="💬 أرسل عبر واتساب">💬 Send on WhatsApp</button>
+      </form>
+    </section>
+
+    <a class="back" href="index.html#order" data-en="← Back to ordering" data-ar="→ العودة إلى الطلب">← Back to ordering</a>
+  </main>
+
+  <script>
+    /* >> SHOP OWNER: bulk prices live here (JD per child).
+       Base prices = order.js package prices (market price minus 55%).
+       BULK_PERCENT comes off for MIN_KIDS or more, rounded UP to 0.25 JD. */
+    var BULK = {
+      WHATSAPP: "962797473575",
+      MIN_KIDS: 20,
+      BULK_PERCENT: 10,
+      ITEMS: [
+        { en: "📓 Notebook with the child's name", ar: "📓 دفتر باسم الطفل", base: 3.15 },
+        { en: "🖍️ Coloring book with the child's name", ar: "🖍️ كتاب تلوين باسم الطفل", base: 4.5 },
+        { en: "📖 Soft-cover story book, child is the hero", ar: "📖 كتاب قصة غلاف عادي، الطفل هو البطل", base: 9 },
+      ],
+    };
+    var CITIES = [["Amman", "عمّان"], ["Zarqa", "الزرقاء"], ["Irbid", "إربد"], ["Balqa", "البلقاء"], ["Madaba", "مادبا"], ["Mafraq", "المفرق"],
+      ["Jerash", "جرش"], ["Ajloun", "عجلون"], ["Karak", "الكرك"], ["Tafilah", "الطفيلة"], ["Ma'an", "معان"], ["Aqaba", "العقبة"]];
+    var OCCASIONS = [["Graduation", "تخرّج"], ["Ramadan", "رمضان"], ["Eid", "العيد"], ["Birthday", "عيد ميلاد"], ["Back to school", "العودة إلى المدرسة"], ["Event / other", "فعالية / أخرى"]];
+
+    (function () {
+      var KEY = "toonari-lang";
+      var lang = "en";
+      try { lang = localStorage.getItem(KEY) === "ar" ? "ar" : "en"; } catch (e) {}
+      var $ = function (id) { return document.getElementById(id); };
+      var bulkPrice = function (base) { return Math.ceil(base * (100 - BULK.BULK_PERCENT) / 100 * 4) / 4; };
+      var money = function (n) { return Number.isInteger(n) ? String(n) : n.toFixed(2); };
+
+      function fillSelect(sel, list, first) {
+        var keep = sel.value;
+        sel.innerHTML = "";
+        if (first) { var o0 = document.createElement("option"); o0.value = ""; o0.textContent = first; sel.appendChild(o0); }
+        list.forEach(function (c) {
+          var o = document.createElement("option");
+          o.value = c[0]; o.textContent = lang === "ar" ? c[1] : c[0];
+          sel.appendChild(o);
+        });
+        sel.value = keep;
+      }
+
+      function apply() {
+        var rtl = lang === "ar";
+        document.documentElement.setAttribute("lang", lang);
+        document.documentElement.setAttribute("dir", rtl ? "rtl" : "ltr");
+        document.body.setAttribute("dir", rtl ? "rtl" : "ltr");
+        document.querySelectorAll("[data-lang]").forEach(function (el) { el.hidden = el.getAttribute("data-lang") !== lang; });
+        document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.getAttribute("data-" + lang); });
+        $("lang-btn").textContent = rtl ? "English" : "عربي";
+
+        var ul = $("prices");
+        ul.innerHTML = "";
+        BULK.ITEMS.forEach(function (it) {
+          var li = document.createElement("li");
+          var name = document.createElement("span");
+          name.textContent = rtl ? it.ar : it.en;
+          var price = document.createElement("b");
+          price.textContent = (rtl ? "من " : "from ") + money(bulkPrice(it.base)) + (rtl ? " د.أ" : " JD");
+          li.appendChild(name); li.appendChild(price);
+          ul.appendChild(li);
+        });
+        $("price-note").textContent = rtl
+          ? "السعر لكل طفل عند طلب " + BULK.MIN_KIDS + " طفلًا أو أكثر. السعر النهائي يعتمد على عدد الصفحات والتوصيل، ونؤكده معك على واتساب."
+          : "Per child for " + BULK.MIN_KIDS + "+ kids. The final price depends on pages and delivery; we confirm it with you on WhatsApp.";
+        fillSelect($("b-city"), CITIES, rtl ? "اختر المدينة" : "Choose your city");
+        fillSelect($("b-occasion"), OCCASIONS, rtl ? "اختر" : "Choose");
+      }
+
+      $("lang-btn").addEventListener("click", function () {
+        lang = lang === "ar" ? "en" : "ar";
+        try { localStorage.setItem(KEY, lang); } catch (e) {}
+        apply();
+      });
+
+      function pick(list, v) {
+        for (var i = 0; i < list.length; i++) if (list[i][0] === v) return lang === "ar" ? list[i][1] : list[i][0];
+        return v;
+      }
+
+      $("bulk-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var v = function (id) { return $(id).value.trim(); };
+        var bad = [];
+        if (!v("b-inst")) bad.push("b-inst");
+        if (!v("b-name")) bad.push("b-name");
+        if (v("b-phone").replace(/\D/g, "").length < 7) bad.push("b-phone");
+        if (!v("b-city")) bad.push("b-city");
+        if (!(parseInt(v("b-kids"), 10) > 0)) bad.push("b-kids");
+        ["b-inst", "b-name", "b-phone", "b-city", "b-kids"].forEach(function (id) { $(id).classList.toggle("bad", bad.indexOf(id) >= 0); });
+        var err = $("b-err");
+        if (bad.length) {
+          err.textContent = lang === "ar" ? "من فضلك أكمل الحقول المعلّمة بالأحمر." : "Please fill in the fields marked in red.";
+          err.hidden = false;
+          $(bad[0]).focus();
+          return;
+        }
+        err.hidden = true;
+        var ar = lang === "ar";
+        var L = ar
+          ? { t: "🏫 طلب جماعي من تونآري", inst: "المؤسسة", name: "المسؤول", phone: "الهاتف", city: "المدينة", kids: "عدد الأطفال", occ: "المناسبة", date: "التاريخ المطلوب", notes: "ملاحظات" }
+          : { t: "🏫 Toonari bulk order request", inst: "School / nursery", name: "Contact", phone: "Phone", city: "City", kids: "Number of kids", occ: "Occasion", date: "Date needed", notes: "Notes" };
+        var lines = [L.t, "", L.inst + ": " + v("b-inst"), L.name + ": " + v("b-name"), L.phone + ": " + v("b-phone"),
+          L.city + ": " + pick(CITIES, v("b-city")), L.kids + ": " + parseInt(v("b-kids"), 10)];
+        if (v("b-occasion")) lines.push(L.occ + ": " + pick(OCCASIONS, v("b-occasion")));
+        if (v("b-date")) lines.push(L.date + ": " + v("b-date"));
+        if (v("b-notes")) lines.push(L.notes + ": " + v("b-notes"));
+        try {
+          var B = window.Toonari && window.Toonari.backend;
+          if (B) B.analytics.track("generate_lead", { type: "bulk", kids: parseInt(v("b-kids"), 10) });
+        } catch (x) {}
+        window.open("https://wa.me/" + BULK.WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+      });
+
+      apply();
+    })();
+  </script>
+</body>
+</html>
