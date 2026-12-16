@@ -30,4 +30,6 @@
   });
   window.addEventListener("hashchange", update);
   update();
+  // owner may change the number in settings/shop (order.js reads it)
+  if (typeof loadShopSettings === "function") loadShopSettings().then(update);
 })();

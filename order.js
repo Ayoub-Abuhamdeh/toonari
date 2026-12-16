@@ -114,8 +114,14 @@ const curLabel = (c) => (c === "JD" ? t("JD") : c);
 
 /* ---- shop settings (settings/shop), read once and cached ---- */
 let shopSettingsP = null;
+// built-in values, so a setting cleared by the owner goes back to its default
+const ORDER_DEFAULTS = JSON.parse(JSON.stringify({ whatsapp: ORDER_CONFIG.whatsapp, DELIVERY: ORDER_CONFIG.DELIVERY, DISCOUNT: ORDER_CONFIG.DISCOUNT, INTL: ORDER_CONFIG.INTL, ADDONS: ORDER_CONFIG.ADDONS }));
 function applyShopSettings(s) {
   if (!s || typeof s !== "object") return;
+  const D = JSON.parse(JSON.stringify(ORDER_DEFAULTS));
+  ORDER_CONFIG.whatsapp = D.whatsapp; ORDER_CONFIG.DISCOUNT = D.DISCOUNT;
+  Object.assign(ORDER_CONFIG.DELIVERY, D.DELIVERY); Object.assign(ORDER_CONFIG.INTL, D.INTL); Object.assign(ORDER_CONFIG.ADDONS, D.ADDONS);
+  priceOrderPackages();
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) && v >= lo && v <= hi ? v : null);
   const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : null);
   const wa = str(s.whatsapp, 20);
@@ -134,7 +140,7 @@ function applyShopSettings(s) {
     if (num(s.addons.giftwrap, 0, 100) != null) ORDER_CONFIG.ADDONS.giftwrap = s.addons.giftwrap;
     if (num(s.addons.express, 0, 100) != null) ORDER_CONFIG.ADDONS.express = s.addons.express;
   }
-  if (pp != null) I.paypalMe = /^https:\/\/(www\.)?paypal\.me\/[A-Za-z0-9_.-]+\/?$/.test(pp) ? pp.replace(/\/+$/, "") : "";
+  if (pp != null) I.paypalMe = /^https:\/\/(www\.)?paypal\.me\/[A-Za-z0-9_.-]+\/?$/i.test(pp) ? pp.replace(/\/+$/, "") : "";
 }
 function loadShopSettings() {
   if (!shopSettingsP) {
@@ -229,7 +235,14 @@ async function renderOrderPage() {
     orderOpts.region = want;
     try { localStorage.setItem(ORDER_REGION_KEY, want); } catch { /* private mode */ }
   }
-  if (sessionStorage.getItem("toonari-pkg")) { orderOpts.pkg = sessionStorage.getItem("toonari-pkg"); sessionStorage.removeItem("toonari-pkg"); }
+  if (sessionStorage.getItem("toonari-pkg")) {
+    const id = sessionStorage.getItem("toonari-pkg");
+    sessionStorage.removeItem("toonari-pkg");
+    if (ORDER_CONFIG.PACKAGES.some((p) => p.id === id)) {
+      orderOpts.pkg = id;
+      if (orderIntl()) orderOpts.intlType = "print"; // a printed package was picked: show packages, not the digital offer
+    }
+  }
   const city = $("#order-city");
   if (!city.options.length) {
     const first = document.createElement("option");
@@ -514,7 +527,7 @@ function buildOrderMessage() {
     const gm = orderGiftMessage();
     if (gm) lines.push(`${M.giftMsg}: ${gm}`);
   }
-  if (!intl) lines.push(`${M.delivery}: ${T.delivery == null ? "-" : T.delivery} ${cur}`);
+  if (!intl) lines.push(`${M.delivery}: ${T.delivery == null ? "-" : money(T.delivery)} ${cur}`);
   else if (type === "print") lines.push(`${M.shipping}: ${M.quote}`);
   lines.push(`${M.total}: ${money(T.total)} ${cur}${intl && type === "print" ? " + " + M.shipping : ""}`);
   lines.push("", `${M.name}: ${f.name}`, `${M.phone}: ${f.phone}`);
@@ -548,9 +561,13 @@ function orderRef() {
 }
 
 // keep a copy of each sent order in the backend (shop owner reads them in Firestore)
+let orderLastSaved = ""; // same order sent twice (WhatsApp, then Copy) = one order doc
 function recordOrder(via) {
   const B = window.Toonari && Toonari.backend;
   if (!B || !B.auth.user) return;
+  const msg = buildOrderMessage();
+  if (msg === orderLastSaved) return;
+  orderLastSaved = msg;
   const item = orderItems.find((it) => it.key === orderSel);
   const f = orderForm(), tot = orderTotals(), pk = orderPackage();
   const type = orderType(), currency = orderCurrency();
@@ -567,8 +584,8 @@ function recordOrder(via) {
     qtyDiscount: tot.qtyDiscount || 0,
     addons: orderAddons().map((a) => a.id), addonsTotal: tot.addons || 0, giftMessage: orderGiftMessage(),
     ref,
-    message: buildOrderMessage(), via, status: "new", lang: LANG, at: Date.now(),
-  }).catch((e) => B.errors.report(e, "order save"));
+    message: msg, via, status: "new", lang: LANG, at: Date.now(),
+  }).catch((e) => { orderLastSaved = ""; B.errors.report(e, "order save"); });
   B.analytics.track("order_sent", { via, value: tot.total, currency });
   B.analytics.track("generate_lead", {
     value: tot.total, currency, region: orderOpts.region, type, coupon: orderCoupon ? orderCoupon.code : "",
