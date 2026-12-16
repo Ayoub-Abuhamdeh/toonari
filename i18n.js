@@ -81,7 +81,8 @@ const AR = {
   // library
   "Pick pages for your book": "اختر صفحات لكتابك", "Tap pages in the order you want them. Colors you already added come too":
     "اضغط على الصفحات بالترتيب الذي تريده. الألوان التي أضفتها تأتي معها!",
-  "Pick the whole set": "اختر المجموعة كاملة", "Cancel": "إلغاء", "Tap pages to pick them": "اضغط على الصفحات لاختيارها",
+  "Pick the whole set": "اختر المجموعة كاملة", "Select all": "اختر الكل", "Unselect all": "إلغاء اختيار الكل",
+  "Clear all picks": "امسح كل الاختيارات", "Tip: hold Shift and tap to pick a row of pages": "نصيحة: اضغط Shift مع النقر لاختيار عدة صفحات متتالية", "Cancel": "إلغاء", "Tap pages to pick them": "اضغط على الصفحات لاختيارها",
   "Nothing here yet": "لا يوجد شيء هنا بعد.", "Make photo pages in Coloring → 📸 Photo Coloring Book": "اصنع صفحات من الصور في التلوين ← 📸 كتاب تلوين من الصور.",
   "Adding pages": "نضيف الصفحات…",
   // order
@@ -188,11 +189,41 @@ Object.assign(AR, {
   "Pictures and words on every page. Be the author AND the artist": "صور وكلمات في كل صفحة. كن المؤلف والرسام معًا!",
 });
 
+// == PDF AGENT STRINGS (only the PDF agent edits inside) ==
+Object.assign(AR, {
+  "Save PDF": "حفظ PDF",
+  "Making your PDF": "جارٍ تجهيز ملف PDF",
+  "PDF ready": "ملف PDF جاهز",
+  "Could not make the PDF": "تعذّر إنشاء ملف PDF",
+});
+// == SHOP AGENT STRINGS (only the Shop agent edits inside) ==
+Object.assign(AR, {
+  "Package": "الباقة", "Delivery and payment": "التوصيل والدفع", "Payment": "الدفع",
+  "Cash on delivery": "الدفع عند الاستلام", "CliQ": "كليك (CliQ)",
+  "We send the CliQ alias on WhatsApp": "نرسل لك اسم كليك على واتساب",
+  "Area / street": "المنطقة / الشارع", "City *": "المدينة *", "Choose your city": "اختر مدينتك",
+  "Please choose your city": "الرجاء اختيار مدينتك", "Items": "السعر", "Total": "المجموع", "pick your city": "اختر مدينتك",
+  "JD": "د.أ", "Send your book file": "أرسل ملف كتابك", "Save / share the PDF": "احفظ / شارك ملف PDF",
+  "Save the PDF first, then attach it to your WhatsApp message": "احفظ ملف PDF أولًا ثم أرفقه برسالة واتساب.",
+  "Send your order": "أرسل طلبك", "Ordering opens soon": "الطلب سيفتح قريبًا",
+  "Story book soft cover": "كتاب قصة غلاف عادي", "Story book hard cover": "كتاب قصة غلاف مقوّى",
+  "Notebook": "دفتر", "Bundle (story + coloring)": "حزمة (قصة + تلوين)", "Gift box": "علبة هدية",
+  "Delivery and payment ": "التوصيل والدفع",
+  "Amman": "عمّان", "Zarqa": "الزرقاء", "Irbid": "إربد", "Balqa": "البلقاء", "Madaba": "مادبا", "Mafraq": "المفرق",
+  "Jerash": "جرش", "Ajloun": "عجلون", "Karak": "الكرك", "Tafilah": "الطفيلة", "Ma'an": "معان", "Aqaba": "العقبة",
+});
+// == PAGES AGENT STRINGS (only the Pages agent edits inside) ==
+Object.assign(AR, {
+  "Links": "روابطنا",
+  "Privacy": "الخصوصية",
+});
+
 // texts with numbers or names inside
 const AR_PATTERNS = [
   [/^Page (\d+) of (\d+)$/, (a, b) => `صفحة ${a} من ${b}`],
   [/^Page (\d+)$/, (a) => `صفحة ${a}`],
   [/^(\d+) pages? picked$/, (a) => `اخترت ${a} صفحة`],
+  [/^Select all (\d+)$/, (a) => `اختر الكل (${a})`],
   [/^Add (\d+) pages? to my book$/, (a) => `أضف ${a} صفحة إلى كتابي`],
   [/^Added (\d+) pages?(.*)$/, (a, rest) => `أُضيفت ${a} صفحة!` + rest.replace(/\((\d+) did not fit\)/, "($1 لم تتسع)").replace(/^!/, "")],
   [/^(\d+) pages?$/, (a) => `${a} صفحة`],

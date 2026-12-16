@@ -1,0 +1,143 @@
+<!-- Draft – owner should review -->
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toonari – Privacy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #fff8ec;
+      --ink: #24324b;
+      --sky: #5b8cff;
+      --sky-dark: #3a6ae6;
+      --card: #ffffff;
+      --bg: var(--cream);
+      --fg: var(--ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1525;
+        --fg: #f3f6ff;
+        --card: #18223a;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Baloo 2", system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 40px;
+      line-height: 1.5;
+    }
+    body[dir="rtl"] { font-family: "Baloo Bhaijaan 2", "Baloo 2", system-ui, sans-serif; }
+    .wrap { width: 100%; max-width: 640px; }
+    .top { display: flex; justify-content: flex-end; }
+    .lang {
+      font: inherit; font-weight: 700; font-size: 15px;
+      background: var(--card); color: var(--fg);
+      border: 2px solid var(--sky); border-radius: 999px;
+      padding: 6px 14px; cursor: pointer;
+    }
+    .card {
+      background: var(--card); border-radius: 28px; padding: 28px 26px; margin-top: 16px;
+      box-shadow: 0 6px 0 rgba(36, 50, 75, .08);
+    }
+    h1 { font-size: 34px; margin: 0 0 6px; font-weight: 800; }
+    h1 span { color: var(--sky); }
+    h2 { font-size: 21px; margin: 22px 0 6px; font-weight: 700; }
+    p, li { font-size: 17px; margin: 0 0 10px; }
+    ul { padding-inline-start: 22px; margin: 0 0 10px; }
+    .meta { opacity: .75; font-size: 15px; }
+    a { color: var(--sky-dark); font-weight: 700; }
+    .back { display: inline-block; margin-top: 18px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <button class="lang" id="lang-btn" type="button" aria-label="Language">عربي</button>
+    </div>
+
+    <section class="card">
+      <h1>Toon<span>ari</span> – <span data-en="Privacy" data-ar="الخصوصية">Privacy</span></h1>
+      <p class="meta" data-en="Last updated: December 2026" data-ar="آخر تحديث: كانون الأول 2026">Last updated: December 2026</p>
+
+      <div data-lang="en">
+        <p>Toonari is a small home business in Jordan. We make personal storybooks, coloring and practice pages for children.</p>
+
+        <h2>No sign-up, no ads</h2>
+        <p>You do not need an account to use the site. We do not show ads and we do not track you for advertising.</p>
+
+        <h2>Your books and photos stay on your device</h2>
+        <p>Books you make, and photos you choose for a cartoon, are kept in your browser's storage on your own device. The site does not upload your photos to our servers.</p>
+
+        <h2>Photos and files sent to us on WhatsApp</h2>
+        <p>If you order a printed book and send us a PDF or photo on WhatsApp, we use it only to make your order. We delete it after the order is delivered.</p>
+
+        <h2>Your choices</h2>
+        <p>You can ask us to delete anything you sent us at any time. Just message us on WhatsApp.</p>
+
+        <h2>Contact</h2>
+        <p>Questions about privacy? Message us on WhatsApp: <a id="wa-contact" href="#">WhatsApp us</a>.</p>
+      </div>
+
+      <div data-lang="ar" dir="rtl" hidden>
+        <p>Toonari مشروع منزلي صغير في الأردن. نصنع كتب قصص شخصية وصفحات تلوين وتدريب للأطفال.</p>
+
+        <h2>بدون تسجيل، بدون إعلانات</h2>
+        <p>لا تحتاج إلى حساب لاستخدام الموقع. لا نعرض إعلانات ولا نتتبعك لأغراض الإعلان.</p>
+
+        <h2>كتبك وصورك تبقى على جهازك</h2>
+        <p>الكتب التي تصنعها، والصور التي تختارها لتحويلها إلى كرتون، تُحفظ في تخزين المتصفح على جهازك. الموقع لا يرفع صورك إلى خوادمنا.</p>
+
+        <h2>الصور والملفات التي ترسلها لنا على واتساب</h2>
+        <p>إذا طلبت كتابًا مطبوعًا وأرسلت لنا ملف PDF أو صورة عبر واتساب، نستخدمه فقط لإتمام طلبك. نحذفه بعد تسليم الطلب.</p>
+
+        <h2>خياراتك</h2>
+        <p>يمكنك أن تطلب منا حذف أي شيء أرسلته لنا في أي وقت. فقط راسلنا على واتساب.</p>
+
+        <h2>التواصل</h2>
+        <p>لديك سؤال عن الخصوصية؟ راسلنا على واتساب: <a id="wa-contact-ar" href="#">راسلنا على واتساب</a>.</p>
+      </div>
+
+      <a class="back" href="links.html" data-en="← Back to links" data-ar="→ العودة إلى الروابط">← Back to links</a>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var KEY = "toonari-lang";
+      var lang = localStorage.getItem(KEY) === "ar" ? "ar" : "en";
+
+      function apply() {
+        var rtl = lang === "ar";
+        document.documentElement.setAttribute("lang", lang);
+        document.documentElement.setAttribute("dir", rtl ? "rtl" : "ltr");
+        document.body.setAttribute("dir", rtl ? "rtl" : "ltr");
+        document.querySelectorAll("[data-lang]").forEach(function (el) {
+          el.hidden = el.getAttribute("data-lang") !== lang;
+        });
+        document.querySelectorAll("[data-en]").forEach(function (el) {
+          el.textContent = el.getAttribute("data-" + lang);
+        });
+        document.getElementById("lang-btn").textContent = rtl ? "English" : "عربي";
+      }
+
+      document.getElementById("lang-btn").addEventListener("click", function () {
+        lang = lang === "ar" ? "en" : "ar";
+        localStorage.setItem(KEY, lang);
+        apply();
+      });
+      apply();
+    })();
+  </script>
+</body>
+</html>

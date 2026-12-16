@@ -19,11 +19,13 @@ const LIB_SET_TITLES = {
 let libCat = "ABC";
 let libPicked = [];      // [{key, kind: "svg"|"photo", page|rec}] in tap order
 let libPhotoRecs = [];
+let libLast = -1;         // last tapped card in this set (for Shift + tap ranges)
 
 function libKey(item) { return (item.kind === "svg" ? "s:" : "p:") + (item.page ? item.page.id : item.rec.id); }
 
 async function openLibrary() {
   libPicked = [];
+  libLast = -1;
   try { libPhotoRecs = await idbAll(); } catch { libPhotoRecs = []; }
   $("#lib-modal").classList.remove("hidden");
   renderLibrary();
@@ -39,14 +41,14 @@ function libItems() {
 }
 
 function renderLibrary() {
-  makeChips($("#lib-cats"), LIB_CATS, libCat, (v) => { libCat = v; renderLibrary(); });
+  makeChips($("#lib-cats"), LIB_CATS, libCat, (v) => { libCat = v; libLast = -1; renderLibrary(); });
   const grid = $("#lib-grid");
   grid.innerHTML = "";
   const items = libItems();
   if (!items.length) {
     grid.innerHTML = `<div class="empty-shelf">📭 Nothing here yet.<br><span class="muted small">Make photo pages in Coloring → 📸 Photo Coloring Book.</span></div>`;
   }
-  items.forEach((it) => {
+  items.forEach((it, idx) => {
     const key = libKey(it);
     const card = document.createElement("button");
     card.className = "color-card lib-card";
@@ -70,9 +72,19 @@ function renderLibrary() {
       card.classList.toggle("picked", n >= 0);
       badge.textContent = n >= 0 ? n + 1 : "";
     };
-    card.onclick = () => {
-      const n = libPicked.findIndex((x) => x.key === key);
-      if (n >= 0) libPicked.splice(n, 1); else libPicked.push({ ...it, key });
+    card.onclick = (e) => {
+      if (e.shiftKey && libLast >= 0 && libLast !== idx) {
+        // Shift + tap: pick every page between the last tap and this one, in order
+        const dir = idx > libLast ? 1 : -1;
+        for (let j = libLast; j !== idx + dir; j += dir) {
+          const k = libKey(items[j]);
+          if (!libPicked.some((x) => x.key === k)) libPicked.push({ ...items[j], key: k });
+        }
+      } else {
+        const n = libPicked.findIndex((x) => x.key === key);
+        if (n >= 0) libPicked.splice(n, 1); else libPicked.push({ ...it, key });
+      }
+      libLast = idx;
       refreshLibraryBadges();
     };
     card._paint = paint;
@@ -92,6 +104,23 @@ function updateLibraryFooter() {
   $("#lib-count").textContent = n ? `${n} page${n > 1 ? "s" : ""} picked` : "Tap pages to pick them";
   $("#lib-add").disabled = !n;
   $("#lib-add").textContent = n ? `📖 Add ${n} page${n > 1 ? "s" : ""} to my book` : "📖 Add to my book";
+
+  // Select all / Unselect all for the set on screen
+  const items = libItems();
+  const all = $("#lib-all");
+  const allPicked = items.length > 0 && items.every((it) => libPicked.some((x) => x.key === libKey(it)));
+  all.disabled = !items.length;
+  all.textContent = allPicked ? "✖ Unselect all" : items.length ? `☑️ Select all ${items.length}` : "☑️ Select all";
+  all.classList.toggle("btn-purple", !allPicked);
+  all.classList.toggle("btn-ghost", allPicked);
+  all.setAttribute("aria-pressed", allPicked ? "true" : "false");
+  $("#lib-clear").classList.toggle("hidden", !n);
+}
+
+function libClearAll() {
+  libPicked = [];
+  libLast = -1;
+  refreshLibraryBadges();
 }
 
 function libName(it) {
@@ -164,6 +193,7 @@ function setupLibrary() {
   $("#lib-close").onclick = closeLibrary;
   $("#lib-cancel").onclick = closeLibrary;
   $("#lib-all").onclick = libPickAll;
+  $("#lib-clear").onclick = libClearAll;
   $("#lib-add").onclick = addPickedToBook;
   $("#lib-modal").addEventListener("click", (e) => { if (e.target.id === "lib-modal") closeLibrary(); });
 }

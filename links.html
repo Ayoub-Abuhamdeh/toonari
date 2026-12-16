@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toonari – Links</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #fff8ec;
+      --ink: #24324b;
+      --sky: #5b8cff;
+      --sky-dark: #3a6ae6;
+      --sun: #ffc53d;
+      --sun-dark: #e0a010;
+      --berry: #ff6b8b;
+      --berry-dark: #e04d70;
+      --grape: #9b6bff;
+      --grape-dark: #7a4ee0;
+      --card: #ffffff;
+      --bg: var(--cream);
+      --fg: var(--ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1525;
+        --fg: #f3f6ff;
+        --card: #18223a;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Baloo 2", system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 40px;
+    }
+    body[dir="rtl"] { font-family: "Baloo Bhaijaan 2", "Baloo 2", system-ui, sans-serif; }
+    .wrap { width: 100%; max-width: 440px; text-align: center; }
+    .top { display: flex; justify-content: flex-end; }
+    .lang {
+      font: inherit; font-weight: 700; font-size: 15px;
+      background: var(--card); color: var(--fg);
+      border: 2px solid var(--sky); border-radius: 999px;
+      padding: 6px 14px; cursor: pointer;
+    }
+    .logo {
+      font-size: 56px; font-weight: 800; line-height: 1; margin: 18px 0 8px;
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--sky); }
+    .tag { font-size: 19px; font-weight: 600; margin: 0 0 26px; opacity: .85; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .btn {
+      display: block; text-decoration: none; font: inherit; font-size: 21px; font-weight: 700;
+      color: #fff; border-radius: 28px; padding: 18px 20px;
+      background: var(--sky); box-shadow: 0 6px 0 var(--sky-dark);
+      transition: transform .08s ease, box-shadow .08s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--sky-dark); }
+    .btn.sun { background: var(--sun); color: var(--ink); box-shadow: 0 6px 0 var(--sun-dark); }
+    .btn.sun:active { box-shadow: 0 2px 0 var(--sun-dark); }
+    .btn.berry { background: var(--berry); box-shadow: 0 6px 0 var(--berry-dark); }
+    .btn.berry:active { box-shadow: 0 2px 0 var(--berry-dark); }
+    .btn.grape { background: var(--grape); box-shadow: 0 6px 0 var(--grape-dark); }
+    .btn.grape:active { box-shadow: 0 2px 0 var(--grape-dark); }
+    .btn.wa { background: #25d366; box-shadow: 0 6px 0 #1da851; }
+    .btn.wa:active { box-shadow: 0 2px 0 #1da851; }
+    .foot { margin-top: 28px; font-size: 15px; opacity: .8; }
+    .foot a { color: var(--sky); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <button class="lang" id="lang-btn" type="button" aria-label="Language">عربي</button>
+    </div>
+
+    <h1 class="logo">Toon<span>ari</span></h1>
+    <p class="tag" id="tagline">Make your own storybook with your child.</p>
+
+    <nav class="stack" aria-label="Links">
+      <a class="btn" href="index.html#cartoon" data-en="✨ Turn a photo into a cartoon" data-ar="✨ حوّل صورة إلى كرتون">✨ Turn a photo into a cartoon</a>
+      <a class="btn sun" href="index.html#stories" data-en="🪄 Make a story with my kid" data-ar="🪄 اصنع قصة مع طفلي">🪄 Make a story with my kid</a>
+      <a class="btn berry" href="index.html#coloring" data-en="🖍️ Free coloring pages" data-ar="🖍️ صفحات تلوين مجانية">🖍️ Free coloring pages</a>
+      <a class="btn grape" href="index.html#practice" data-en="🧩 Mazes &amp; tracing" data-ar="🧩 متاهات وتتبّع">🧩 Mazes &amp; tracing</a>
+      <a class="btn" href="index.html#name" data-en="✍️ My name pages" data-ar="✍️ صفحات باسمي">✍️ My name pages</a>
+      <a class="btn sun" href="index.html#order" data-en="🛒 Order a printed book" data-ar="🛒 اطلب كتابًا مطبوعًا">🛒 Order a printed book</a>
+      <!-- Owner: replace "#" below with https://wa.me/9627XXXXXXXX -->
+      <a class="btn wa" id="wa-link" href="#" data-en="💬 WhatsApp us" data-ar="💬 راسلنا على واتساب">💬 WhatsApp us</a>
+    </nav>
+
+    <p class="foot"><a href="index.html" data-en="Toonari home" data-ar="الصفحة الرئيسية">Toonari home</a> · <a href="privacy.html" data-en="Privacy" data-ar="الخصوصية">Privacy</a></p>
+  </main>
+
+  <script>
+    (function () {
+      var KEY = "toonari-lang";
+      var TAGLINE = {
+        en: "Make your own storybook with your child.",
+        ar: "اصنع كتاب قصص خاصًا بك مع طفلك."
+      };
+      var lang = localStorage.getItem(KEY) === "ar" ? "ar" : "en";
+
+      function apply() {
+        document.documentElement.setAttribute("lang", lang);
+        document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+        document.body.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+        document.querySelectorAll("[data-en]").forEach(function (el) {
+          el.textContent = el.getAttribute("data-" + lang);
+        });
+        document.getElementById("tagline").textContent = TAGLINE[lang];
+        document.getElementById("lang-btn").textContent = lang === "ar" ? "English" : "عربي";
+      }
+
+      document.getElementById("lang-btn").addEventListener("click", function () {
+        lang = lang === "ar" ? "en" : "ar";
+        localStorage.setItem(KEY, lang);
+        apply();
+      });
+      apply();
+    })();
+  </script>
+</body>
+</html>
