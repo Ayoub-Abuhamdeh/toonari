@@ -750,7 +750,16 @@
               <div class="field-label">Package</div><div id="order-packages" class="pkg-grid"></div><p class="muted small pkg-explain" id="order-pkg-explain">Old price = usual market price in Jordan.</p>
               <p class="muted small hidden" id="order-intl-print-note"></p>
               <label class="order-copies">Copies<input type="number" id="order-copies" min="1" max="50" value="1" /></label>
+              <p class="qty-hint" id="order-qty-hint" data-no-i18n></p>
             </div>
+            <fieldset class="order-addons jo-only" id="order-addons">
+              <legend class="field-label">Make it extra special</legend>
+              <label class="addon-row" id="addon-giftwrap-row"><input type="checkbox" id="addon-giftwrap" /> <span class="addon-text">🎁 Gift wrap + card with your message</span> <b class="addon-price" id="addon-giftwrap-price" data-no-i18n></b></label>
+              <label class="addon-msg hidden" id="addon-giftmsg-wrap">Message for the card<textarea id="addon-giftmsg" maxlength="200" placeholder="Happy birthday, my hero!"></textarea></label>
+              <label class="addon-row" id="addon-express-row"><input type="checkbox" id="addon-express" /> <span class="addon-text">⚡ Express (48h, Amman only)</span> <b class="addon-price" id="addon-express-price" data-no-i18n></b></label>
+              <p class="muted small hidden" id="addon-express-note">Express is for Amman. Pick Amman as your city in step 3.</p>
+              <button type="button" class="btn btn-ghost addon-extra" id="addon-extra-copy">✨ Extra copy for grandparents</button>
+            </fieldset>
             <div class="coupon-box">
               <button type="button" class="coupon-toggle" id="coupon-toggle" aria-expanded="false">🏷️ Have a discount code?</button>
               <div class="coupon-row hidden" id="coupon-row">
@@ -803,6 +812,30 @@
             <p id="order-form-err" class="field-err hidden" role="alert">Please fix the fields marked in red.</p>
             <p id="order-not-ready" class="order-warn hidden">🛒 Ordering opens soon</p>
           </div>
+
+          <div class="panel order-done hidden" id="order-done" role="status" aria-live="polite" tabindex="-1">
+            <h3>🎉 Thank you! Your order is on its way to us</h3>
+            <p class="muted">What happens next:</p>
+            <ol class="order-next" id="order-next-print">
+              <li>💬 We reply on WhatsApp, usually the same day</li>
+              <li>✅ We confirm your book, price and address</li>
+              <li>🖨️ We print and bind your book</li>
+              <li>🚚 We bring it to your door</li>
+            </ol>
+            <ol class="order-next hidden" id="order-next-digital">
+              <li>💬 We reply on WhatsApp, usually the same day</li>
+              <li>📸 You send clear photos of your kid</li>
+              <li>🎨 We draw and design your custom book</li>
+              <li>📄 We send you the print-ready PDF</li>
+            </ol>
+            <p class="muted small">Did WhatsApp not open? Tap “Send on WhatsApp” again or copy the order text.</p>
+            <div class="order-send">
+              <a class="btn btn-blue" href="#myorders" id="order-done-myorders">📦 See my orders</a>
+              <button type="button" class="btn btn-ghost hidden" id="order-done-share">💛 Share Toonari with a friend</button>
+            </div>
+          </div>
+
+          <p class="order-bulk-link"><a href="bulk.html" id="order-bulk-link">🏫 Ordering for a school or nursery?</a></p>
         </div>
       </div>
     </section>
