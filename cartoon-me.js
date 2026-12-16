@@ -478,6 +478,7 @@ function setupCartoonMe() {
     a.href = ct.result;
     a.download = "toonari-cartoon.jpg";
     a.click();
+    if (window.Toonari && Toonari.nudge) Toonari.nudge.tip("cartoon_download", "Make a whole coloring book and get it printed", "📦 Order", "photos", "coloring_tip");
   };
   $("#ct-cover").onclick = () => {
     book.coverImg = ct.result;

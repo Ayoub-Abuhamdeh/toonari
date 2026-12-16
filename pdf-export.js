@@ -256,6 +256,10 @@
       const blob = await make();
       await share(blob, name.replace(/[\\/:*?"<>|]+/g, "_"), "Toonari");
       toast("PDF ready!");
+      // gentle "get it printed" tip for the grown-up (once per session)
+      const N = window.Toonari && Toonari.nudge;
+      const key = { "book-pdf": "draft", "nb-pdf": "notebook", "color-pdf": "set:" + colorCat }[btn.dataset.pdf];
+      if (N) N.tip("pdf_done", t("Want it printed and delivered?"), t("Order a copy"), key);
     } catch (err) {
       console.error(err);
       toast("Could not make the PDF");

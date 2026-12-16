@@ -615,6 +615,7 @@ function saveCurrentBook() {
   if (saveBooks(list)) {
     dirty = false;
     toast("💾 Saved to your shelf!");
+    nudge.celebrate(book);
   }
 }
 
@@ -627,7 +628,9 @@ function previewSlides() {
     slides.push(`<div class="preview-page">${p.img ? `<img src="${p.img}" alt="Page ${i + 1}">` : `<div style="aspect-ratio:10/7;background:#fafafa;border-radius:6px"></div>`}
       <p>${escapeHtml(p.text)}</p></div>`);
   });
-  slides.push(`<div class="preview-page" style="text-align:center;padding:80px 20px"><div style="font-size:80px">🎉</div><p style="font-size:48px">The End</p></div>`);
+  slides.push(`<div class="preview-page" style="text-align:center;padding:80px 20px"><div style="font-size:80px">🎉</div><p style="font-size:48px">The End</p>
+    <div class="nudge-preview no-print"><span class="muted small">For grown-ups:</span>
+      <button type="button" class="btn btn-pink btn-small nudge-preview-order">📦 Order this book printed</button></div></div>`);
   return slides;
 }
 function openPreview() {
@@ -640,6 +643,7 @@ function showSlide() {
   previewIndex = Math.max(0, Math.min(previewIndex, slides.length - 1));
   $("#preview-stage").innerHTML = slides[previewIndex];
   $("#preview-count").textContent = `${previewIndex + 1} / ${slides.length}`;
+  if (previewIndex === slides.length - 1) nudge.previewEndShown();
 }
 $("#prev-page").onclick = () => { stopReading(); previewIndex--; showSlide(); };
 $("#next-page").onclick = () => { stopReading(); previewIndex++; showSlide(); };
@@ -735,7 +739,8 @@ function renderShelf() {
         <button class="btn btn-blue btn-small" data-a="open">✏️ Edit</button>
         <button class="btn btn-pink btn-small" data-a="print" aria-label="Print" title="Print">🖨️</button>
         <button class="btn btn-red btn-small" data-a="del" aria-label="Delete" title="Delete">🗑️</button>
-      </div>`;
+      </div>
+      <button type="button" class="shelf-order" data-a="order">📦 Order print</button>`;
     const open = () => {
       if (b.id !== book.id && hasUnsavedWork() && !confirm("Open this book? Unsaved changes will be lost.")) return;
       book = JSON.parse(JSON.stringify(b));
@@ -747,6 +752,7 @@ function renderShelf() {
     el.querySelector(".shelf-cover").onclick = open;
     el.querySelector('[data-a="open"]').onclick = open;
     el.querySelector('[data-a="print"]').onclick = () => printBook(b);
+    el.querySelector('[data-a="order"]').onclick = () => nudge.goOrder("book:" + b.id, "shelf_card");
     el.querySelector('[data-a="del"]').onclick = () => {
       if (!confirm(`Delete "${b.title || "My Book"}" forever?`)) return;
       saveBooks(loadBooks().filter((x) => x.id !== b.id));
@@ -754,6 +760,7 @@ function renderShelf() {
     };
     shelf.appendChild(el);
   });
+  if (!renderShelf.viewSent) { renderShelf.viewSent = true; nudge.track("promo_view", "shelf_card"); }
 }
 
 /* =========================================================
@@ -927,6 +934,141 @@ function printNotebook() {
   for (let i = 1; i <= nb.pages; i++) html += `<section class="print-page">${insideSVG(i)}</section>`;
   printPages(html, nb.size);
 }
+
+/* =========================================================
+   PRINT NUDGES  (gentle "order a printed copy" prompts aimed at grown-ups)
+   Toonari.nudge.goOrder(key, where)  -> #order with that item preselected
+   Toonari.nudge.tip(where, text, linkText, key, onceKey?)  -> small one-line tip, once per session
+   ========================================================= */
+const nudge = (() => {
+  const track = (name, where, extra) => {
+    const B = window.Toonari && Toonari.backend;
+    if (B) B.analytics.track(name, Object.assign({ where }, extra || {}));
+  };
+  const closeModals = () => {
+    stopReading();
+    $("#preview-modal").classList.add("hidden");
+    const c = $("#celebrate-modal");
+    if (c) c.classList.add("hidden");
+  };
+  /** Land the parent on #order with `key` preselected (order.js reads `orderPreselect`). */
+  function goOrder(key, where) {
+    track("promo_click", where, { action: "order" });
+    closeModals();
+    if (typeof orderPreselect !== "undefined") orderPreselect = key || null;
+    if (location.hash === "#order") route(); else location.hash = "#order";
+  }
+  // session flags, so a tip shows at most once per visit
+  const seen = (k) => { try { return sessionStorage.getItem("toonari-nudge-" + k) === "1"; } catch { return false; } };
+  const markSeen = (k) => { try { sessionStorage.setItem("toonari-nudge-" + k, "1"); } catch { /* private mode */ } };
+
+  let tipEl = null, tipTimer = 0;
+  function tip(where, text, linkText, key, once) {
+    if (seen(once || where)) return;
+    markSeen(once || where);
+    if (!tipEl) {
+      tipEl = document.createElement("div");
+      tipEl.className = "nudge-tip no-print";
+      tipEl.setAttribute("role", "status");
+      tipEl.innerHTML = `<span class="nudge-tip-text"></span>
+        <button type="button" class="nudge-tip-link"></button>
+        <button type="button" class="nudge-tip-x" aria-label="Close">✖</button>`;
+      tipEl.querySelector(".nudge-tip-x").onclick = () => tipEl.classList.remove("show");
+      document.body.appendChild(tipEl);
+    }
+    tipEl.querySelector(".nudge-tip-text").textContent = text;
+    const link = tipEl.querySelector(".nudge-tip-link");
+    link.textContent = linkText;
+    link.onclick = () => { tipEl.classList.remove("show"); goOrder(key, where); };
+    // wait for the toast / print dialog to clear first
+    setTimeout(() => tipEl.classList.add("show"), 600);
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => tipEl.classList.remove("show"), 12000);
+    track("promo_view", where);
+  }
+
+  /* --- 🎉 book finished moment --- */
+  const DONE_KEY = "toonari-celebrated"; // book ids already celebrated (UI flag only)
+  const isFinished = (b) => !!(b.title || "").trim() && b.pages.filter((p) => p.img || (p.text || "").trim()).length >= 4;
+  function celebrated() { try { return JSON.parse(localStorage.getItem(DONE_KEY)) || []; } catch { return []; } }
+  function markCelebrated(id) {
+    const list = celebrated().filter((x) => x !== id);
+    list.push(id);
+    try { localStorage.setItem(DONE_KEY, JSON.stringify(list.slice(-200))); } catch { /* private mode */ }
+  }
+  let modal = null, lastFocus = null;
+  function buildModal() {
+    modal = document.createElement("div");
+    modal.id = "celebrate-modal";
+    modal.className = "modal hidden no-print";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "celebrate-title");
+    modal.innerHTML = `
+      <div class="modal-box celebrate-box">
+        <div class="confetti" aria-hidden="true">${"<i></i>".repeat(14)}</div>
+        <button type="button" class="modal-close" aria-label="Close">✖</button>
+        <div class="celebrate-emoji" aria-hidden="true">📚</div>
+        <h2 id="celebrate-title">Your book is ready! 🎉</h2>
+        <p class="celebrate-name" data-no-i18n></p>
+        <p class="muted celebrate-sub">Saved to your shelf</p>
+        <div class="celebrate-actions">
+          <button type="button" class="btn btn-blue" data-c="read">📖 Read it</button>
+          <button type="button" class="btn btn-green" data-c="print">🖨️ Print at home</button>
+          <button type="button" class="btn btn-purple" data-c="share">📤 Share</button>
+        </div>
+        <div class="celebrate-parent">
+          <p class="muted small"><b>For grown-ups:</b> <span>Get a real printed copy, delivered to your door</span></p>
+          <button type="button" class="btn btn-pink" data-c="order">📦 Order a printed copy</button>
+        </div>
+      </div>`;
+    const close = () => {
+      modal.classList.add("hidden");
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    };
+    modal.querySelector(".modal-close").onclick = close;
+    modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.classList.contains("hidden")) close(); });
+    document.body.appendChild(modal);
+    return close;
+  }
+  let closeModal = null;
+  function celebrate(b) {
+    if (!isFinished(b) || celebrated().includes(b.id)) return;
+    markCelebrated(b.id);
+    if (!modal) closeModal = buildModal();
+    modal.querySelector(".celebrate-name").textContent = `“${b.title.trim()}”`;
+    const on = (c, fn) => { modal.querySelector(`[data-c="${c}"]`).onclick = fn; };
+    on("read", () => { track("promo_click", "book_ready", { action: "read" }); closeModal(); openPreview(); });
+    on("print", () => { track("promo_click", "book_ready", { action: "print" }); closeModal(); printBook(b); });
+    on("order", () => goOrder("book:" + b.id, "book_ready"));
+    const shareBtn = modal.querySelector('[data-c="share"]');
+    const shareFn = window.Toonari && typeof Toonari.share === "function" ? Toonari.share : null;
+    shareBtn.classList.toggle("hidden", !shareFn);
+    shareBtn.onclick = () => { track("promo_click", "book_ready", { action: "share" }); if (shareFn) shareFn(); };
+    lastFocus = document.activeElement;
+    modal.classList.remove("hidden");
+    modal.querySelector('[data-c="read"]').focus();
+    track("promo_view", "book_ready");
+  }
+
+  /* --- "Order this book printed" on the last preview page --- */
+  let previewViewSent = false;
+  $("#preview-stage").addEventListener("click", (e) => {
+    if (!e.target.closest(".nudge-preview-order")) return;
+    const onShelf = loadBooks().some((x) => x.id === book.id) && !hasUnsavedWork();
+    goOrder(onShelf ? "book:" + book.id : "draft", "preview_end");
+  });
+  function previewEndShown() {
+    if (previewViewSent) return;
+    previewViewSent = true;
+    track("promo_view", "preview_end");
+  }
+
+  const api = { goOrder, tip, celebrate, track, previewEndShown };
+  (window.Toonari = window.Toonari || {}).nudge = api;
+  return api;
+})();
 
 /* =========================================================
    START

@@ -614,7 +614,9 @@ function printMakerBook() {
   const kid = $("#cm-kid").value.trim();
   const from = $("#cm-from").value.trim();
   const html = coverHTML(kid, from) + makerItems.map((it) => photoPageHTML(it.lines, it.name)).join("");
-  printPages(html, $("#cm-size").value);
+  printPages(html, $("#cm-size").value).then(() => {
+    if (window.Toonari && Toonari.nudge) Toonari.nudge.tip("photo_print", "Make a whole coloring book and get it printed", "📦 Order", "photos", "coloring_tip");
+  });
 }
 
 async function saveMakerToPictures() {

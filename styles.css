@@ -1135,3 +1135,81 @@ html[data-theme="dark"] .art-ic svg { filter: drop-shadow(0 2px 6px rgb(0 0 0 / 
   input[type="range"] { min-height: 40px; }
   .cm-check input, .st-cartoon input { width: 26px; height: 26px; }
 }
+
+/* =========================================================
+   PRINT NUDGES (app.js `nudge`): book-ready modal, shelf
+   "Order print", preview end button, one-line order tip
+   ========================================================= */
+.celebrate-box { text-align: center; width: min(520px, 100%); overflow: hidden; }
+.celebrate-emoji { font-size: 64px; line-height: 1; }
+.celebrate-box h2 { font-family: "Fredoka", "Baloo Bhaijaan 2", sans-serif; font-size: 30px; margin: 10px 0 4px; }
+.celebrate-name { unicode-bidi: plaintext; font-weight: 700; font-size: 20px; margin: 0; word-break: break-word; }
+.celebrate-sub { margin: 4px 0 18px; }
+.celebrate-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.celebrate-parent { margin-top: 20px; padding-top: 16px; border-top: 2px dashed var(--sand); }
+.celebrate-parent p { margin: 0 0 10px; }
+html[data-theme="dark"] .celebrate-parent { border-top-color: rgb(255 255 255 / .15); }
+/* light CSS-only confetti */
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i {
+  position: absolute; top: -14px; width: 8px; height: 14px; border-radius: 2px; opacity: 0;
+  background: var(--berry); animation: confetti-fall 2.6s ease-in 1 forwards;
+}
+.confetti i:nth-child(1) { left: 6%; animation-delay: .05s; }
+.confetti i:nth-child(2) { left: 13%; background: var(--sun); animation-delay: .3s; }
+.confetti i:nth-child(3) { left: 21%; background: var(--sky); animation-delay: .15s; }
+.confetti i:nth-child(4) { left: 29%; background: var(--leaf); animation-delay: .45s; }
+.confetti i:nth-child(5) { left: 36%; background: var(--grape); animation-delay: 0s; }
+.confetti i:nth-child(6) { left: 44%; animation-delay: .6s; }
+.confetti i:nth-child(7) { left: 51%; background: var(--sun); animation-delay: .2s; }
+.confetti i:nth-child(8) { left: 58%; background: var(--sky); animation-delay: .5s; }
+.confetti i:nth-child(9) { left: 65%; background: var(--leaf); animation-delay: .1s; }
+.confetti i:nth-child(10) { left: 72%; background: var(--grape); animation-delay: .35s; }
+.confetti i:nth-child(11) { left: 79%; animation-delay: .25s; }
+.confetti i:nth-child(12) { left: 86%; background: var(--sun); animation-delay: .55s; }
+.confetti i:nth-child(13) { left: 92%; background: var(--sky); animation-delay: .4s; }
+.confetti i:nth-child(14) { left: 97%; background: var(--leaf); animation-delay: .7s; }
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(520px) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .nudge-tip { transition: none; }
+}
+
+/* shelf card: small order link under the action buttons */
+.shelf-order {
+  margin-top: 8px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--link); cursor: pointer; padding: 6px 10px; border-radius: 999px;
+}
+.shelf-order:hover { background: color-mix(in srgb, var(--sky) 14%, transparent); }
+html[data-theme="dark"] .shelf-order { color: #9dbbff; }
+
+/* preview: last page "Order this book printed" */
+.nudge-preview { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.nudge-preview .muted { color: #5d6b82; }
+
+/* one-line tip (after print / download / PDF) */
+.nudge-tip {
+  position: fixed; bottom: 84px; left: 50%; translate: -50% 0; z-index: 61; opacity: 0; visibility: hidden;
+  display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100% - 24px)); width: max-content;
+  background: var(--panel); color: var(--ink); border: 2px solid var(--sand); border-radius: 999px;
+  padding: 8px 8px 8px 18px; box-shadow: var(--shadow); font-size: 15px;
+  transition: opacity .25s, visibility .25s;
+}
+.nudge-tip.show { opacity: 1; visibility: visible; }
+[dir="rtl"] .nudge-tip { padding: 8px 18px 8px 8px; }
+.nudge-tip-text { flex: 1; min-width: 0; }
+.nudge-tip-link {
+  border: 0; border-radius: 999px; background: var(--berry); color: #fff; font: inherit; font-weight: 700;
+  padding: 6px 14px; cursor: pointer; white-space: nowrap;
+}
+.nudge-tip-x { border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 6px; }
+@media (max-width: 480px) {
+  .nudge-tip { border-radius: 18px; font-size: 14px; bottom: 76px; }
+  .celebrate-box { padding: 26px 16px; }
+  .celebrate-box h2 { font-size: 24px; }
+  .celebrate-actions .btn { flex: 1 1 100%; }
+}
