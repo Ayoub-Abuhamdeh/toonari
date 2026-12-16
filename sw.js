@@ -6,7 +6,7 @@
    - Firestore / sign-in traffic is never touched.
    Bump VERSION to drop old saved files.
    ========================================================= */
-const VERSION = "toonari-v2";
+const VERSION = "toonari-v3";
 const CDN = ["www.gstatic.com", "fonts.gstatic.com", "fonts.googleapis.com"];
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -27,11 +27,14 @@ self.addEventListener("fetch", (e) => {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        const c = await caches.open(VERSION);
-        c.put("./", res.clone());
+        // Cache each page under its own path (no query), so the app shell
+        // never gets replaced by terms.html, ideas/… etc.
+        const key = url.origin + url.pathname;
+        if (res.ok) (await caches.open(VERSION)).put(key, res.clone());
         return res;
       } catch {
-        return (await caches.match("./")) || Response.error();
+        return (await caches.match(url.origin + url.pathname)) ||
+          (await caches.match(new URL("./", self.location).href)) || Response.error();
       }
     })());
     return;
