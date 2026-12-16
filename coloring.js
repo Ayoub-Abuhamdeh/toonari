@@ -528,12 +528,20 @@ function setupColoring() {
     saveColoring();
     drawColoringStage();
   };
-  $("#color-print-blank").onclick = () =>
-    printPages(activeCustom ? customPrintHTML(activeCustom, false) : coloringPrintHTML(activePage, {}), "A4");
-  $("#color-print-mine").onclick = () =>
-    printPages(activeCustom ? customPrintHTML(activeCustom, true) : coloringPrintHTML(activePage, coloringSaved[activePage.id] || {}), "A4");
-  $("#color-print-all").onclick = () =>
-    printPages(COLORING_PAGES.filter((p) => p.cat === colorCat).map((p) => coloringPrintHTML(p, {})).join(""), "A4");
+  // after a print, one gentle tip for the grown-up (once per session)
+  const printTip = () => { if (window.Toonari && Toonari.nudge) Toonari.nudge.tip("coloring_print", "Make a whole coloring book and get it printed", "📦 Order", "set:" + colorCat, "coloring_tip"); };
+  $("#color-print-blank").onclick = async () => {
+    await printPages(activeCustom ? customPrintHTML(activeCustom, false) : coloringPrintHTML(activePage, {}), "A4");
+    printTip();
+  };
+  $("#color-print-mine").onclick = async () => {
+    await printPages(activeCustom ? customPrintHTML(activeCustom, true) : coloringPrintHTML(activePage, coloringSaved[activePage.id] || {}), "A4");
+    printTip();
+  };
+  $("#color-print-all").onclick = async () => {
+    await printPages(COLORING_PAGES.filter((p) => p.cat === colorCat).map((p) => coloringPrintHTML(p, {})).join(""), "A4");
+    printTip();
+  };
   $("#color-to-book").onclick = async () => {
     if (book.pages.length >= 40) return toast("Your book is full (40 pages)!");
     try {
