@@ -32,7 +32,7 @@ let ownerAdmins = null;
 
 const ownerEsc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ownerT = (s) => (typeof tr === "function" ? tr(s) : s);
-const ownerMoney = (n) => (Math.round((Number(n) || 0) * 100) / 100).toString();
+const ownerMoney = (n) => { const r = Math.round((Number(n) || 0) * 100) / 100; return Number.isInteger(r) ? String(r) : r.toFixed(2); };
 const ownerCur = (c) => (c === "JD" ? ownerT("JD") : c || "");
 const ownerDate = (at) => at ? new Date(at).toLocaleString(LANG === "ar" ? "ar-JO" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
 const ownerNewCount = () => ownerOrders.filter((o) => (o.status || "new") === "new").length;
@@ -56,7 +56,7 @@ function ownerCustomerWa(o) {
   if (d.startsWith("00")) d = d.slice(2);
   return d;
 }
-const ownerPay = (p) => p === "cliq" ? "CliQ" : p === "paypal" ? "PayPal" : p && p !== "cod" ? String(p) : ownerT("Cash on delivery");
+const ownerPay = (p) => p === "cliq" ? "CliQ" : p === "paypal" ? "PayPal" : p === "later" ? ownerT("Payment on WhatsApp") : p && p !== "cod" ? String(p) : ownerT("Cash on delivery");
 const ownerShortId = (o) => String(o.id).slice(0, 6);
 /** Sums per currency, e.g. "25 JD · 30 USD". */
 function ownerSums(list) {
@@ -66,7 +66,7 @@ function ownerSums(list) {
   return keys.length ? keys.map((c) => `${ownerMoney(by[c])} ${ownerCur(c)}`).join(" · ") : `0 ${ownerCur("JD")}`;
 }
 const ownerPkgName = (id) => {
-  const p = typeof ORDER_CONFIG !== "undefined" && (ORDER_CONFIG.PACKAGES || []).find((x) => x.id === id);
+  const p = typeof ORDER_CONFIG !== "undefined" && (ORDER_CONFIG.PACKAGES || []).find((x) => x.id === id || x.name === id); // orders store the English name
   return p ? ownerT(p.name) : id || "-";
 };
 
@@ -322,7 +322,7 @@ function ownerExportCsv() {
   const rows = ownerVisible();
   if (!rows.length) return toast(ownerT("No orders here yet."));
   const head = ["Date", "Order", "Status", "Name", "Phone", "City", "Area", "Customer note", "Item", "Pages", "Package",
-    "Copies", "Payment", "Total", "Currency", "My note", "Region", "Country", "Type", "Coupon", "Discount", "Referral", "Email"];
+    "Copies", "Payment", "Total", "Currency", "My note", "Region", "Country", "Type", "Coupon", "Discount", "Referral", "Email", "Add-ons", "Card message"];
   const cell = (v) => {
     let s = String(v == null ? "" : v);
     if (/^[=+\-@]/.test(s)) s = "'" + s; // stop spreadsheet formulas from customer text
@@ -337,6 +337,7 @@ function ownerExportCsv() {
       st ? ownerT(st.label) : o.status, c.name, c.phone, c.city, c.area, c.notes, it.name, it.pages, o.pkg,
       o.copies, ownerPay(o.pay), ownerMoney(o.total), o.currency, o.ownerNote,
       o.region || "", o.country, o.type, o.coupon, o.discount == null ? "" : ownerMoney(o.discount), o.ref, c.email,
+      (Array.isArray(o.addons) ? o.addons : []).join(" + "), o.giftMessage,
     ].map(cell).join(","));
   }
   const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -381,7 +382,7 @@ function ownerCard(o) {
       <div>
         <h4>${ownerT("Order details")}</h4>
         <p data-no-i18n><b>${item}</b></p>
-        <p class="small">${ownerT("Package")}: <span data-no-i18n>${ownerEsc(o.pkg || "-")}</span> · ${ownerT("Copies")}: ${ownerEsc(o.copies || 1)}</p>
+        <p class="small">${ownerT("Package")}: <span data-no-i18n>${ownerEsc(o.pkg ? ownerT(o.pkg) : "-")}</span> · ${ownerT("Copies")}: ${ownerEsc(o.copies || 1)}</p>
         <p class="small">${ownerT("Payment")}: <span data-no-i18n>${ownerEsc(ownerPay(o.pay))}</span></p>
         ${ownerExtras(o)}
       </div>
@@ -414,7 +415,10 @@ function ownerExtras(o) {
   else if (o.type === "print") tags.push(`🖨️ ${ownerT("Printed")}`);
   if (o.coupon) tags.push(`🏷️ <span data-no-i18n dir="ltr">${ownerEsc(o.coupon)}</span>${o.discount ? ` <span data-no-i18n>−${ownerMoney(o.discount)} ${ownerCur(o.currency)}</span>` : ""}`);
   if (o.ref) tags.push(`🤝 ${ownerT("Referral")}: <span data-no-i18n dir="ltr">${ownerEsc(o.ref)}</span>`);
-  return tags.length ? `<p class="own-tags">${tags.map((t) => `<span class="own-tag">${t}</span>`).join("")}</p>` : "";
+  // add-ons the customer paid for (express = deliver within 48h)
+  (Array.isArray(o.addons) ? o.addons : []).forEach((a) => tags.push(a === "express" ? `⚡ ${ownerT("Express delivery")}` : a === "giftwrap" ? `🎁 ${ownerT("Gift wrap + card")}` : ownerEsc(a)));
+  const gift = o.giftMessage ? `<p class="small own-notes" data-no-i18n>🎁 “${ownerEsc(o.giftMessage)}”</p>` : "";
+  return (tags.length ? `<p class="own-tags">${tags.map((t) => `<span class="own-tag">${t}</span>`).join("")}</p>` : "") + gift;
 }
 
 function wireOwnerCard(card) {
@@ -497,9 +501,11 @@ function paintStats() {
     .map(([k, n]) => [ownerEsc(k === "__digital" ? "💾 " + ownerT("Digital book") : ownerPkgName(k)), n]);
   // coupons
   const cp = {};
-  valid.forEach((o) => { if (o.coupon) { const k = String(o.coupon).toUpperCase(); (cp[k] ||= { n: 0, off: 0 }); cp[k].n++; cp[k].off += Number(o.discount) || 0; } });
+  valid.forEach((o) => { if (o.coupon) { const k = String(o.coupon).toUpperCase(); (cp[k] ||= { n: 0, off: {} }); cp[k].n++; const c = o.currency || "JD"; cp[k].off[c] = (cp[k].off[c] || 0) + (Number(o.discount) || 0); } });
+  // discount given, per currency (JD and USD orders must not be added together)
+  const cpOff = (off) => Object.entries(off).filter(([, v]) => v).map(([c, v]) => `−${ownerMoney(v)} ${ownerEsc(ownerCur(c))}`).join(" · ");
   const cpRows = Object.entries(cp).sort((a, b) => b[1].n - a[1].n).slice(0, 8)
-    .map(([k, v]) => [ownerEsc(k), v.n, v.off ? `−${ownerMoney(v.off)}` : ""]);
+    .map(([k, v]) => [ownerEsc(k), v.n, cpOff(v.off)]);
   // Jordan vs international (old orders have no region: they are Jordan)
   const intl = valid.filter((o) => o.region === "intl").length;
   const regRows = [[`🇯🇴 ${ownerT("Jordan")}`, valid.length - intl], [`🌍 ${ownerT("International")}`, intl]];
@@ -691,7 +697,7 @@ function wireShop() {
         if (c && !/^[A-Z]{3}$/.test(c)) { if (bad("3 English letters, like USD")) return; }
         patch[f.k] = c;
       } else if (f.k === "paypalMe") {
-        if (raw && !/^https:\/\/paypal\.me\/[A-Za-z0-9._-]+\/?$/i.test(raw)) { if (bad("must be a https://paypal.me/ link")) return; }
+        if (raw && !/^https:\/\/(www\.)?paypal\.me\/[A-Za-z0-9._-]+\/?$/i.test(raw)) { if (bad("must be a https://paypal.me/ link")) return; }
         patch[f.k] = raw;
       } else patch[f.k] = raw.slice(0, 400);
     }
@@ -703,6 +709,8 @@ function wireShop() {
     try {
       await Toonari.backend.db.set("settings/shop", patch, { merge: true });
       Object.assign(ownerShop, patch);
+      // order page, floating button: use the new values now, not after a reload
+      if (typeof applyShopSettings === "function") { applyShopSettings(ownerShop); shopSettingsP = Promise.resolve(); }
       Toonari.backend.analytics.track("shop_settings_saved");
       toast(ownerT("Settings saved"));
       paintOwner();

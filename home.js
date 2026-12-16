@@ -312,7 +312,10 @@
 
   // price cards: tap one to order that package
   if (typeof renderPriceCards === "function") {
-    renderPriceCards($("#hm-prices"), (id) => { sessionStorage.setItem("toonari-pkg", id); location.hash = "#order"; });
+    const drawPrices = () => renderPriceCards($("#hm-prices"), (id) => { sessionStorage.setItem("toonari-pkg", id); location.hash = "#order"; });
+    drawPrices();
+    // owner's discount (settings/shop) may change the prices: redraw once it arrives
+    if (typeof loadShopSettings === "function") loadShopSettings().then(drawPrices);
   }
 
   // arrows point the reading way

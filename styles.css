@@ -484,7 +484,7 @@ html[data-theme="dark"] #lang-toggle { background: #000; }
 
 /* full-width bands inside the centered main */
 .home { padding-bottom: 10px; }
-.band { width: 100vw; margin-left: calc(50% - 50vw); }
+.band { width: 100vw; margin-inline: calc(50% - 50vw); } /* both sides: margin-left alone overflows in RTL (Arabic) */
 .band-soft { background: color-mix(in srgb, var(--panel) 70%, transparent); padding: 76px 0; }
 .hm-wrap { max-width: 1152px; margin: 0 auto; padding: 0 16px; }
 .hm-narrow { max-width: 780px; }
