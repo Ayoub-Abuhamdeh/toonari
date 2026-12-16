@@ -164,13 +164,19 @@ async function addPickedToBook() {
       const img = it.kind === "svg"
         ? await coloringToImage(it.page, coloringSaved[it.page.id] || {})
         : await customToBookImage(it.rec);
-      newPages.push({ img, text: libName(it) });
+      newPages.push({ img, text: t(libName(it)) });
     } catch { /* skip a page that failed */ }
+  }
+
+  if (!newPages.length) { // every picture failed: keep the book as it was
+    toast("😮 Oops, could not add that page.");
+    updateLibraryFooter();
+    return;
   }
 
   // nice automatic title when one set is put into a brand-new, empty book
   const cats = new Set(picks.map((it) => (it.kind === "svg" ? it.page.cat : "mine")));
-  if (allBlank && !book.title && cats.size === 1) book.title = LIB_SET_TITLES[[...cats][0]] || "";
+  if (allBlank && !book.title && cats.size === 1) book.title = t(LIB_SET_TITLES[[...cats][0]] || "");
 
   if (allBlank) {
     book.pages = newPages;

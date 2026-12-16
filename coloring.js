@@ -454,7 +454,7 @@ function drawColoringStage() {
 function coloringPrintHTML(p, colors) {
   const svg = buildColoringSVG(p, colors).outerHTML;
   return `<section class="print-page print-coloring">
-      <div class="pcol-title"${p.rtl ? ' dir="rtl"' : ""}>${`${p.emoji} ${escapeHtml(p.name)}`.trim()}</div>
+      <div class="pcol-title"${p.rtl ? ' dir="rtl"' : ""}>${`${p.emoji} ${escapeHtml(p.cat === "pictures" ? t(p.name) : p.name)}`.trim()}</div>
       ${svg}
       <div class="pcol-name">Colored by: ______________________</div>
     </section>`;

@@ -215,6 +215,17 @@ function saveDraft() {
   try { TStore.setItem(DRAFT_KEY, JSON.stringify(book)); }
   catch { /* storage full – draft skipped, shelf save will warn */ }
 }
+/** True when the book in the editor has work that is not on the shelf yet
+    (also after a reload, when `dirty` starts false but the draft was never saved). */
+function hasUnsavedWork() {
+  if (dirty) return true;
+  const hasWork = book.title || book.author || book.coverImg || book.pages.some((p) => p.img || p.text);
+  if (!hasWork) return false;
+  const saved = loadBooks().find((b) => b.id === book.id);
+  if (!saved) return true;
+  const same = (b) => JSON.stringify({ ...b, updated: 0 });
+  return same(saved) !== same(book);
+}
 function markDirty() {
   dirty = true;
   clearTimeout(draftTimer);
@@ -235,12 +246,16 @@ function blankCanvas() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
+let canvasLoadToken = 0;
 function loadPageToCanvas(page) {
   blankCanvas();
   undoStack = [];
+  drawState.drawing = false;
+  const token = ++canvasLoadToken;
   if (page.img) {
     const img = new Image();
-    img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    // only draw if the kid is still on this page (fast taps on thumbnails)
+    img.onload = () => { if (token === canvasLoadToken) ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
     img.src = page.img;
   }
 }
@@ -338,14 +353,24 @@ function renderThumbs() {
   cov.className = "thumb cover-thumb" + (current === -1 ? " active" : "");
   cov.innerHTML = `<div class="thumb-cover" style="background:${book.color}">${coverThumb(book)}</div>Cover`;
   cov.onclick = () => selectPage(-1);
+  thumbA11y(cov, current === -1);
   box.appendChild(cov);
   book.pages.forEach((p, i) => {
     const t = document.createElement("div");
     t.className = "thumb" + (current === i ? " active" : "");
     t.innerHTML = (p.img ? `<img src="${p.img}" alt="">` : `<div class="thumb-blank"></div>`) + `Page ${i + 1}`;
     t.onclick = () => selectPage(i);
+    thumbA11y(t, current === i);
     box.appendChild(t);
   });
+}
+
+/** Page thumbnails are divs: make them reachable and usable by keyboard. */
+function thumbA11y(el, active) {
+  el.setAttribute("role", "button");
+  el.tabIndex = 0;
+  if (active) el.setAttribute("aria-current", "true");
+  el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } };
 }
 
 function selectPage(i) {
@@ -539,7 +564,7 @@ function setupBookButtons() {
   $("#page-down").onclick = () => movePage(1);
 
   $("#book-new").onclick = () => {
-    if (dirty && !confirm("Start a new book? Unsaved changes will be lost.")) return;
+    if (hasUnsavedWork() && !confirm("Start a new book? Unsaved changes will be lost.")) return;
     book = newBook();
     current = -1;
     dirty = false;
@@ -619,10 +644,14 @@ function showSlide() {
 $("#prev-page").onclick = () => { stopReading(); previewIndex--; showSlide(); };
 $("#next-page").onclick = () => { stopReading(); previewIndex++; showSlide(); };
 $("#preview-close").onclick = () => { stopReading(); $("#preview-modal").classList.add("hidden"); };
+// right-to-left: "previous" sits on the right, so its arrow points right
+if (document.documentElement.dir === "rtl") { $("#prev-page").textContent = "➡️"; $("#next-page").textContent = "⬅️"; }
 document.addEventListener("keydown", (e) => {
   if ($("#preview-modal").classList.contains("hidden")) return;
-  if (e.key === "ArrowLeft") { stopReading(); previewIndex--; showSlide(); }
-  if (e.key === "ArrowRight") { stopReading(); previewIndex++; showSlide(); }
+  // Arabic books turn the other way: the next page is on the left
+  const step = document.documentElement.dir === "rtl" ? -1 : 1;
+  if (e.key === "ArrowLeft") { stopReading(); previewIndex -= step; showSlide(); }
+  if (e.key === "ArrowRight") { stopReading(); previewIndex += step; showSlide(); }
   if (e.key === "Escape") { stopReading(); $("#preview-modal").classList.add("hidden"); }
 });
 
@@ -704,10 +733,11 @@ function renderShelf() {
     el.innerHTML = `<div class="shelf-cover" style="background:${b.color}"><div class="e">${coverThumb(b)}</div><div class="t">${escapeHtml(b.title || "My Book")}</div></div>
       <div class="shelf-actions">
         <button class="btn btn-blue btn-small" data-a="open">✏️ Edit</button>
-        <button class="btn btn-pink btn-small" data-a="print">🖨️</button>
-        <button class="btn btn-red btn-small" data-a="del">🗑️</button>
+        <button class="btn btn-pink btn-small" data-a="print" aria-label="Print" title="Print">🖨️</button>
+        <button class="btn btn-red btn-small" data-a="del" aria-label="Delete" title="Delete">🗑️</button>
       </div>`;
     const open = () => {
+      if (b.id !== book.id && hasUnsavedWork() && !confirm("Open this book? Unsaved changes will be lost.")) return;
       book = JSON.parse(JSON.stringify(b));
       current = -1;
       dirty = false;
@@ -758,9 +788,9 @@ function coverSVG() {
     ${coverPicSVG(w, h, pid)}
     <rect x="0" y="0" width="14" height="${h}" fill="rgba(0,0,0,0.18)"/>
     <rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="12" fill="#fff" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
-    <text x="${w / 2}" y="${ly + 26}" font-size="15" font-family="Fredoka, sans-serif" font-weight="700" text-anchor="middle" fill="#2d2a4a">${escapeHtml(nb.name || "My Notebook")}</text>
+    <text x="${w / 2}" y="${ly + 26}" font-size="15" font-family="Fredoka, sans-serif" font-weight="700" text-anchor="middle" fill="#2d2a4a">${escapeHtml(nb.name || t("My Notebook"))}</text>
     <line x1="${lx + 20}" y1="${ly + 36}" x2="${lx + lw - 20}" y2="${ly + 36}" stroke="#ddd" stroke-width="0.8"/>
-    <text x="${w / 2}" y="${ly + 50}" font-size="10" font-family="Fredoka, sans-serif" text-anchor="middle" fill="#7a769c">${escapeHtml(nb.subject || "Subject")}</text>
+    <text x="${w / 2}" y="${ly + 50}" font-size="10" font-family="Fredoka, sans-serif" text-anchor="middle" fill="#7a769c">${escapeHtml(nb.subject || t("Subject"))}</text>
   </svg>`;
 }
 
@@ -784,12 +814,19 @@ function insideSVG(pageNum) {
   const line = "#b9d4f0", margin = "#ff8fa3";
   let body = "";
 
-  const header = `<text x="${left}" y="16" font-size="5" font-family="Fredoka, sans-serif" fill="#9a96b8">Name: ____________________</text>
-    <text x="${right}" y="16" font-size="5" font-family="Fredoka, sans-serif" fill="#9a96b8" text-anchor="end">Date: ____________</text>`;
+  // SVG text is not translated by i18n.js, so pick the words (and sides) here
+  const ar = typeof LANG !== "undefined" && LANG === "ar";
+  const hf = ar ? "'Baloo Bhaijaan 2', Tahoma, sans-serif" : "Fredoka, sans-serif";
+  const header = ar
+    ? `<text x="${right}" y="16" font-size="5" font-family="${hf}" fill="#9a96b8" text-anchor="start" direction="rtl">${t("Name")}: ____________________</text>
+    <text x="${left}" y="16" font-size="5" font-family="${hf}" fill="#9a96b8" text-anchor="end" direction="rtl">${t("Date")}: ____________</text>`
+    : `<text x="${left}" y="16" font-size="5" font-family="${hf}" fill="#9a96b8">Name: ____________________</text>
+    <text x="${right}" y="16" font-size="5" font-family="${hf}" fill="#9a96b8" text-anchor="end">Date: ____________</text>`;
 
   const ruled = (gap) => {
     for (let y = top + gap; y <= bottom; y += gap) body += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${line}" stroke-width="0.35"/>`;
-    body += `<line x1="${left + 18}" y1="${top}" x2="${left + 18}" y2="${bottom}" stroke="${margin}" stroke-width="0.5"/>`;
+    const mx = ar ? right - 18 : left + 18; // Arabic notebooks have the margin on the right
+    body += `<line x1="${mx}" y1="${top}" x2="${mx}" y2="${bottom}" stroke="${margin}" stroke-width="0.5"/>`;
   };
 
   switch (nb.style) {
