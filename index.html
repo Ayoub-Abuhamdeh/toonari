@@ -179,6 +179,7 @@
   <link rel="stylesheet" href="styles.css?v=20261216213000" />
   <link rel="stylesheet" href="css/checkout.css?v=20261216213000" />
   <link rel="stylesheet" href="css/owner.css?v=20261216213000" />
+  <link rel="stylesheet" href="css/studio.css?v=20261216213000" />
   <link rel="stylesheet" href="css/growth.css?v=20261216213000" />
   <script>
     // set theme + language before the page paints (no flash)
@@ -214,6 +215,7 @@
       <a href="#mybooks" data-nav="mybooks">My Shelf</a>
       <a href="#cartoon" data-nav="cartoon">Cartoon Me</a>
       <a href="#owner" data-nav="owner" id="nav-owner" class="hidden nav-owner">📦 Orders</a>
+      <a href="#studio" data-nav="studio" id="nav-studio" class="hidden nav-owner">🎨 Studio</a>
       <a href="#order" data-nav="order">Order</a>
     </nav>
     <div class="header-tools">
@@ -815,7 +817,13 @@
 
     <section id="view-owner" class="view hidden">
       <div class="maker-head"><div class="pg-head"><span class="pg-icon" style="--pg:var(--sun)" aria-hidden="true"><span class="art-ic" data-art="icon:cart"></span></span><div><h1>Orders</h1><p class="pg-lead">Every order sent from the shop. Only the shop owner can see this page.</p></div></div></div>
+      <p class="studio-owner-link hidden"><a href="#studio" class="cbtn cbtn-grape">🎨 Studio: make a photo story book</a></p>
       <div id="owner-root"></div>
+    </section>
+
+    <section id="view-studio" class="view hidden">
+      <div class="maker-head"><div class="pg-head"><span class="pg-icon" style="--pg:var(--grape)" aria-hidden="true">🎨</span><div><h1>Book Studio</h1><p class="pg-lead">Turn a customer's photos into a cartoon story book PDF. Photos stay on this device.</p></div></div></div>
+      <div id="studio-root"></div>
     </section>
 
     <section id="view-mybooks" class="view hidden">
@@ -908,6 +916,7 @@
   <script src="i18n/qa.ar.js?v=20261216213000"></script>
   <script src="i18n/checkout.ar.js?v=20261216213000"></script>
   <script src="i18n/owner.ar.js?v=20261216213000"></script>
+  <script src="i18n/studio.ar.js?v=20261216213000"></script>
   <script src="i18n/growth.ar.js?v=20261216213000"></script>
   <script src="i18n.js?v=20261216213000"></script>
   <script src="art.js?v=20261216213000"></script>
@@ -924,6 +933,7 @@
   <script src="pdf-export.js?v=20261216213000"></script>
   <script src="order.js?v=20261216213000"></script>
   <script src="owner.js?v=20261216213000"></script>
+  <script src="studio.js?v=20261216213000"></script>
   <script src="my-orders.js?v=20261216213000"></script>
   <script src="pwa.js?v=20261216213000"></script>
   <script src="book-library.js?v=20261216213000"></script>

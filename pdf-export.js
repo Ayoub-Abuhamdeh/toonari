@@ -262,4 +262,7 @@
     }
     btn.disabled = false;
   });
+
+  // helpers for studio.js (owner book studio)
+  Object.assign(window.ToonariPDF, { makePDF, wrap, drawText, loadImg, ready });
 })();
