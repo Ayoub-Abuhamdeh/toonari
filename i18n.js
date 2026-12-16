@@ -315,6 +315,10 @@ const AR_PATTERNS = [
 const CORE_RE = /^([^\p{L}\p{N}"]*)(.*?)([^\p{L}\p{N}"]*)$/su;
 
 /** Translate one English string (keeps emoji/punctuation around it). */
+// Feature files may add Arabic strings in their own file, loaded BEFORE i18n.js:
+//   (window.AR_EXTRA = window.AR_EXTRA || []).push({ "English text": "النص العربي" });
+(window.AR_EXTRA || []).forEach((o) => Object.assign(AR, o));
+
 function tr(str) {
   if (LANG !== "ar" || !str) return str;
   const m = String(str).match(CORE_RE);
