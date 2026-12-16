@@ -40,3 +40,9 @@ html[data-theme="dark"] .hm-cta-note a { color: var(--sky); }
 
 /* account menu: buttons fill the width like the links */
 #account-share { width: 100%; }
+
+/* Seasonal home banner (seasonal.js) */
+.hm-season { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 16px; border-radius: 999px;
+  background: #fff4d6; color: #5a3d00; font-weight: 700; text-decoration: none; border: 2px solid #ffd23f; max-width: 100%; }
+.hm-season:hover { filter: brightness(1.03); }
+html[data-theme="dark"] .hm-season { background: #3a2f10; color: #ffe8a3; border-color: #8a6d12; }
