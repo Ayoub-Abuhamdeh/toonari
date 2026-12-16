@@ -10,7 +10,7 @@ const ORDER_CONFIG = {
   whatsapp: "962797473575",
   currency: "JD",
   // Our prices are this many percent below the usual market price.
-  DISCOUNT: 10,
+  DISCOUNT: 55,
   // market = usual price for this kind of product in Jordan (Dec 2026 check).
   // The customer price is worked out from it: market minus DISCOUNT %.
   PACKAGES: [
