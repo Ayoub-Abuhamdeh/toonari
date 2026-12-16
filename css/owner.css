@@ -1,0 +1,60 @@
+/* Owner page extras: order tags, stats, coupons, shop settings.
+   Colors come from theme variables, so dark theme works. Logical properties for RTL. */
+
+/* order card tags */
+.own-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.own-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; background: color-mix(in srgb, var(--sky) 14%, transparent); }
+.own-sales { font-size: 22px !important; word-break: break-word; }
+
+/* stats */
+.own-stat-h { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; margin-block-end: 4px; }
+.own-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-block-end: 12px; }
+.own-box h3 { margin: 0 0 12px; font-size: 18px; }
+.own-box-wide { grid-column: 1 / -1; }
+.own-chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; align-items: end; block-size: 180px; direction: ltr; /* time runs left to right in both languages */ }
+.own-col { display: grid; grid-template-rows: auto 1fr auto; block-size: 100%; text-align: center; min-inline-size: 0; }
+.own-col-n { font-size: 12px; font-weight: 800; min-block-size: 16px; }
+.own-col-bar { align-self: end; inline-size: 100%; max-inline-size: 28px; justify-self: center; border-radius: 6px 6px 2px 2px; background: var(--sky); }
+.own-col:last-child .own-col-bar { background: var(--leaf); }
+.own-col-d { font-size: 11px; color: var(--muted); padding-block-start: 4px; }
+.own-hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.own-hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l n" "b b"; gap: 4px 10px; align-items: center; }
+.own-hbar-l { grid-area: l; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.own-hbars li > b { grid-area: n; white-space: nowrap; }
+.own-hbar { grid-area: b; display: block; block-size: 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+.own-hbar i { display: block; block-size: 100%; border-radius: inherit; background: var(--grape, var(--purple)); }
+
+/* coupons + forms */
+.own-two { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.own-form { display: grid; gap: 12px; }
+.own-form h3 { margin: 6px 0 0; font-size: 18px; }
+.own-form label, .own-field { display: grid; gap: 4px; }
+.own-form label > span { font-weight: 800; }
+.own-form input, .own-form textarea { inline-size: 100%; box-sizing: border-box; }
+.own-form .cbtn { height: 50px; padding: 0 18px; font-size: 16px; justify-self: start; }
+.own-coupons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.own-coupon { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--sky) 10%, transparent); border-inline-start: 6px solid var(--leaf); }
+.own-coupon.off { border-inline-start-color: var(--muted); opacity: .8; }
+.own-coupon-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.own-code { font-size: 20px; letter-spacing: 1px; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+.own-pct { font-weight: 800; color: var(--berry, var(--pink)); font-size: 18px; }
+.own-badge { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.own-badge-on { background: var(--leaf); color: #fff; }
+.own-badge-off { background: color-mix(in srgb, var(--ink) 15%, transparent); }
+.own-coupon-act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.own-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; }
+.own-switch input { inline-size: 20px; block-size: 20px; }
+.own-shop { max-inline-size: 640px; }
+.own-form-end { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+@media (max-width: 720px) {
+  .own-two { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .own-tabs { border-radius: 22px; }
+  .own-tab { padding: 6px 10px; font-size: 14px; }
+  .own-chart { gap: 2px; block-size: 150px; }
+  .own-col-n { font-size: 10px; }
+  .own-actions .cbtn { flex: 1 1 auto; justify-content: center; }
+  .own-tools input[type="search"] { min-width: 0; flex: 1 1 100%; }
+}
