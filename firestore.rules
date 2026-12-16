@@ -3,17 +3,19 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    // Shop owner(s): the uid list below, or anyone with a doc in /admins/{uid}
-    // (add helpers in the Firebase console: Firestore > admins > document id = their uid).
+    // Shop owners: a doc /admins/{email} (lowercase) for each owner email.
+    // The list lives only in Firestore (not in this public repo). Email must be verified
+    // (Google sign-in always is), so nobody can claim an owner email with a fake sign-up.
+    function myEmail() {
+      return request.auth.token.email_verified == true ? request.auth.token.email.lower() : "";
+    }
     function isAdmin() {
       return signedIn() && (
-        request.auth.uid in ["X9cd3wXn3xhpEdl8Jw7Pxa07xIw1"] ||
         request.auth.token.admin == true ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        (myEmail() != "" && exists(/databases/$(database)/documents/admins/$(myEmail())))
       );
     }
 
-    // Profile + all private data (books, drafts, coloring, pictures) live under the user.
     match /users/{uid} {
       allow read, write: if isOwner(uid) || isAdmin();
       match /{path=**} {
@@ -21,9 +23,10 @@ service cloud.firestore {
       }
     }
 
-    // Admin list: a person can see only their own entry; nobody writes from the app.
-    match /admins/{uid} {
-      allow read: if isOwner(uid);
+    // Owner list: you can check only your own entry; owners can add/remove owners.
+    match /admins/{email} {
+      allow read: if signedIn() && myEmail() == email;
+      allow write: if isAdmin();
     }
 
     // Orders: owner creates and reads own; only admin sees all / updates status.
