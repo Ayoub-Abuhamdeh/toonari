@@ -27,7 +27,10 @@ Toonari.registerAdapter("firebase", async (cfg) => {
   if (cfg.firebase.measurementId) {
     try {
       GA = await import(base + "firebase-analytics.js");
-      if (await GA.isSupported()) ga = GA.getAnalytics(app);
+      // kids' site: usage stats only, no ad signals or ad personalization
+      if (await GA.isSupported()) ga = GA.initializeAnalytics(app, {
+        config: { allow_google_signals: false, allow_ad_personalization_signals: false },
+      });
     } catch { ga = null; }
   }
 
@@ -66,6 +69,7 @@ Toonari.registerAdapter("firebase", async (cfg) => {
       }),
       resetPassword: wrap((email) => A.sendPasswordResetEmail(auth, email)),
       signOut: wrap(() => A.signOut(auth)),
+      deleteAccount: wrap(() => A.deleteUser(auth.currentUser)),
     },
 
     db: {

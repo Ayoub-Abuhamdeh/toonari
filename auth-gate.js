@@ -155,6 +155,29 @@
       location.hash = "#home";
       location.reload();
     };
+    el("account-delete").onclick = async () => {
+      el("account-menu").classList.add("hidden");
+      if (!confirm("Delete your account? All books, drafts and pictures saved in it are deleted forever.")) return;
+      if (!confirm("Are you sure? This cannot be undone.")) return;
+      const u = B.auth.user;
+      try {
+        await TStore.flush();
+        await TStore.deleteCloudData(u.uid);
+        await B.auth.deleteAccount();
+      } catch (e) {
+        if (e.code === "requires-recent-login") {
+          alert(say("For safety, sign out and sign in again, then delete."));
+        } else {
+          B.errors.report(e, "delete account");
+          alert(say("Something went wrong. Please try again."));
+        }
+        return;
+      }
+      B.analytics.track("account_deleted", {});
+      await TStore.wipe();
+      location.hash = "#home";
+      location.reload();
+    };
     document.addEventListener("toonari:view", (e) => B.analytics.track("page_view", { page_title: e.detail, page_location: location.href }));
     paint();
   }

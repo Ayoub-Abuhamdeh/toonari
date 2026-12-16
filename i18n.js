@@ -35,6 +35,10 @@ const AR = {
   "Something went wrong. Please try again": "حدث خطأ. حاول مرة أخرى.",
   "Reset link sent. Check your email": "أرسلنا رابط إعادة التعيين. تفقّد بريدك.",
   "Your books are now saved in your account": "كتبك محفوظة الآن في حسابك.",
+  "Delete my account": "حذف حسابي",
+  "Delete your account? All books, drafts and pictures saved in it are deleted forever": "حذف حسابك؟ ستُحذف كل الكتب والمسودات والصور المحفوظة فيه نهائيًا.",
+  "Are you sure? This cannot be undone": "هل أنت متأكد؟ لا يمكن التراجع عن هذا.",
+  "For safety, sign out and sign in again, then delete": "للأمان، سجّل الخروج ثم الدخول مجددًا، ثم احذف.",
   "Sign out? Your books stay safe in your account": "تسجيل الخروج؟ كتبك تبقى محفوظة في حسابك.",
   // home
   "Make your": "اصنع", "very own": "كتابك", "book": "الخاص!",

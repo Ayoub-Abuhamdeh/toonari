@@ -65,7 +65,7 @@
       await db.set(path, { updatedAt, parts: 0, v: str });
     } else {
       const n = Math.ceil(str.length / PART);
-      for (let i = 0; i < n; i++) await db.set(`${path}/parts/${i}`, { d: str.slice(i * PART, (i + 1) * PART) });
+      await Promise.all(Array.from({ length: n }, (_, i) => db.set(`${path}/parts/${i}`, { d: str.slice(i * PART, (i + 1) * PART) })));
       await db.set(path, { updatedAt, parts: n, v: null }); // written last = commit
       for (let i = n; i < oldParts; i++) await db.del(`${path}/parts/${i}`);
       return;
@@ -76,9 +76,8 @@
     if (!head) head = await B().db.get(path);
     if (!head || head.deleted) return null;
     if (!head.parts) return head.v;
-    const parts = [];
-    for (let i = 0; i < head.parts; i++) parts.push((await B().db.get(`${path}/parts/${i}`) || {}).d || "");
-    return parts.join("");
+    const parts = await Promise.all(Array.from({ length: head.parts }, (_, i) => B().db.get(`${path}/parts/${i}`)));
+    return parts.map((p) => (p && p.d) || "").join("");
   }
 
   /* ---- debounced push queue ---- */
@@ -109,6 +108,12 @@
     const at = meta.pics[rec.id];
     schedule("pic:" + rec.id, 3000, () => writeBlob(`users/${u}/pictures/${rec.id}`, JSON.stringify(rec), at));
   }
+
+  // real guest data = something the kid made (coloring.js always writes a tiny {_penguin:1} flag)
+  const hasLocal = (k) => {
+    const v = localStorage.getItem(k);
+    return v != null && !(k === "toonari-coloring" && v === '{"_penguin":1}');
+  };
 
   /* ---- public API ---- */
   const TStore = {
@@ -142,7 +147,7 @@
     /** true when this browser holds data saved before accounts existed */
     hasGuestData() {
       if (meta.uid) return false;
-      return SYNC_KEYS.some((k) => localStorage.getItem(k) != null);
+      return SYNC_KEYS.some(hasLocal);
     },
 
     /**
@@ -154,7 +159,7 @@
       let moved = false;
       if (meta.uid !== user.uid) {
         if (meta.uid) await TStore.wipe(); // leftovers from another account
-        else if (SYNC_KEYS.some((k) => localStorage.getItem(k) != null) || (await picAll()).length) {
+        else if (SYNC_KEYS.some(hasLocal) || (await picAll()).length) {
           await moveGuestData(user); moved = true;
         }
         meta = { uid: user.uid, keys: meta.uid ? {} : meta.keys, pics: meta.uid ? {} : meta.pics };
@@ -165,9 +170,10 @@
       }, { merge: true });
 
       let changed = false;
-      for (const k of SYNC_KEYS) {
+      const heads = await Promise.all(SYNC_KEYS.map((k) => db.get(`users/${user.uid}/kv/${k}`)));
+      for (const [i, k] of SYNC_KEYS.entries()) {
         const path = `users/${user.uid}/kv/${k}`;
-        const head = await db.get(path);
+        const head = heads[i];
         const localAt = meta.keys[k] || 0;
         if (head && head.updatedAt > localAt) {
           const v = await readBlob(path, head);
@@ -203,6 +209,21 @@
       return { changed, moved };
     },
 
+    /** delete everything this user saved in the cloud (orders are kept as shop records) */
+    async deleteCloudData(u) {
+      const db = B().db;
+      const drop = async (path, head) => {
+        for (let i = 0; i < ((head && head.parts) || 0); i++) await db.del(`${path}/parts/${i}`);
+        await db.del(path);
+      };
+      for (const k of SYNC_KEYS) {
+        const path = `users/${u}/kv/${k}`;
+        await drop(path, await db.get(path));
+      }
+      for (const c of await db.list(`users/${u}/pictures`)) await drop(`users/${u}/pictures/${c.id}`, c);
+      await db.del(`users/${u}`);
+    },
+
     /** remove this user's data from the browser (sign out on a shared device) */
     async wipe() {
       await flush();
@@ -219,8 +240,8 @@
   async function moveGuestData(user) {
     const db = B().db, now = Date.now();
     for (const k of SYNC_KEYS) {
+      if (!hasLocal(k)) continue;
       const localV = localStorage.getItem(k);
-      if (localV == null) continue;
       const path = `users/${user.uid}/kv/${k}`;
       const head = await db.get(path);
       let v = localV;

@@ -13,6 +13,7 @@
      auth.signUpEmail(email, pass, name)
      auth.resetPassword(email)
      auth.signOut()
+     auth.deleteAccount()             removes the login itself (data first: TStore.deleteCloudData)
      db.get(path)          -> data | null      path = "users/u1/kv/books"
      db.set(path, data, {merge})
      db.del(path)
@@ -80,6 +81,7 @@
       signUpEmail: (e, p, n) => call("auth", "signUpEmail", e, p, n),
       resetPassword: (e) => call("auth", "resetPassword", e),
       signOut: () => call("auth", "signOut"),
+      deleteAccount: () => call("auth", "deleteAccount"),
     },
 
     db: {

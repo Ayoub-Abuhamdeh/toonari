@@ -62,6 +62,11 @@ Toonari.registerAdapter("local", async () => {
         current = toUser(a); emit();
       },
       async resetPassword(email) { validEmail(email); console.info("[local] reset link would go to", email); },
+      async deleteAccount() {
+        if (!current) fail("no-current-user");
+        await tx("accounts", "readwrite", (s) => s.delete(current.email));
+        localStorage.removeItem(SESSION); current = null; emit();
+      },
       async signOut() { localStorage.removeItem(SESSION); current = null; emit(); },
     },
 

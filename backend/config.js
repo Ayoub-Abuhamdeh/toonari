@@ -16,7 +16,7 @@ window.TOONARI_CONFIG = {
     storageBucket: "toonari-kids.firebasestorage.app",
     messagingSenderId: "384844120898",
     appId: "1:384844120898:web:91f6993366e97075a77edb",
-    measurementId: "", // fill after linking Google Analytics in the Firebase console
+    measurementId: "G-EE22X4KZRP",
   },
   firebaseSdkVersion: "13.5.1",
 };
