@@ -11,6 +11,9 @@ Kids make printable story books, notebooks, coloring pages. Static, no build, va
 - `auth-gate.js` — login view + guard. All views except home need sign-in; `route()` asks `Toonari.gate.allow(view)`.
 - `owner.js` — `#owner` orders page (status, notes, WhatsApp). Owner = verified email with a doc `admins/{email lowercase}` in Firestore (list kept out of the public repo).
 - `my-orders.js` — `#myorders` customer order status (live). `pwa.js` + `sw.js` + `manifest.webmanifest` + `icons/` — install as app. Bump `VERSION` in `sw.js` when caching rules change.
+- Selling: `order.js` has Jordan (JD, cash/CliQ) + "Outside Jordan" (USD digital PDF book via PayPal.me link, printed+shipped quoted on WhatsApp), discount codes `coupons/{CODE}`, shop settings `settings/shop` (owner edits in `#owner` ⚙️ tab). Owner tabs: Orders, Stats, Coupons, Shop settings, Errors, Owners.
+- `share.js` — share button + referral (`?ref=` → localStorage `toonari-ref`, `Toonari.referral.get()`). `terms.html`, `sitemap.xml`, `og-image.png` for SEO.
+- Feature Arabic lives in `i18n/*.ar.js` (pushes to `window.AR_EXTRA`, loaded before i18n.js). Feature CSS in `css/*.css`.
 - Saved data: use `TStore.getItem/setItem` for keys in `TStore.keys`, never raw localStorage.
 - Firebase project `toonari-kids`: `firestore.rules`, `firebase.json` (auth providers, hosting). Deploy: `npx firebase-tools deploy --only firestore,auth`.
 - Dev without Firebase: `?backend=local` (back: `?backend=firebase`).
