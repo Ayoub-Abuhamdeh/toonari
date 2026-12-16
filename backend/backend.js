@@ -19,6 +19,7 @@
      db.del(path)
      db.list(collPath)     -> [{id, ...data}]
      db.add(collPath, data) -> id
+     db.watch(collPath, cb, onError) -> stop()   (sync) cb([{id, ...data}]) on every change
      analytics.track(name, params)     (sync, fire and forget)
      analytics.setUser(uid|null)       (sync)
    Errors thrown by auth carry .code without vendor prefix,
@@ -90,6 +91,11 @@
       del: (p) => call("db", "del", p),
       list: (p) => call("db", "list", p),
       add: (p, d) => call("db", "add", p, d),
+      watch(p, cb, onError) {
+        let stop = null, stopped = false;
+        ready.then(() => { if (!stopped) stop = impl.db.watch(p, cb, onError || (() => {})); }).catch(() => {});
+        return () => { stopped = true; if (stop) stop(); };
+      },
     },
 
     analytics: {

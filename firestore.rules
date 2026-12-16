@@ -11,7 +11,7 @@ service cloud.firestore {
     }
     function isAdmin() {
       return signedIn() && (
-        request.auth.token.admin == true ||
+        request.auth.token.get("admin", false) == true ||
         (myEmail() != "" && exists(/databases/$(database)/documents/admins/$(myEmail())))
       );
     }
@@ -25,7 +25,7 @@ service cloud.firestore {
 
     // Owner list: you can check only your own entry; owners can add/remove owners.
     match /admins/{email} {
-      allow read: if signedIn() && myEmail() == email;
+      allow read: if isAdmin() || (signedIn() && myEmail() == email);
       allow write: if isAdmin();
     }
 

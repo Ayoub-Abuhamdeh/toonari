@@ -113,6 +113,7 @@
     el("auth-form-wrap").classList.add("busy");
     try {
       await fn();
+      sessionStorage.setItem("toonari-just-signed-in", "1"); // owner.js sends owners to #owner
       B.analytics.track(mode === "signup" ? "sign_up" : "login", { method });
     } catch (e) {
       showError(e.code);

@@ -83,6 +83,13 @@ Toonari.registerAdapter("local", async () => {
         return all.filter((r) => r.path.startsWith(pre) && !r.path.slice(pre.length).includes("/"))
           .map((r) => ({ id: r.path.slice(pre.length), ...r.data }));
       },
+      watch(coll, cb, onError) { // no push in IndexedDB: poll
+        let last = "";
+        const tick = () => this.list(coll).then((r) => { const k = JSON.stringify(r); if (k !== last) { last = k; cb(r); } }).catch(onError);
+        tick();
+        const t = setInterval(tick, 3000);
+        return () => clearInterval(t);
+      },
       async add(coll, data) {
         const id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
         await this.set(coll + "/" + id, data, {});

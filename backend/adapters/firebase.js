@@ -84,6 +84,9 @@ Toonari.registerAdapter("firebase", async (cfg) => {
         return q.docs.map((d) => ({ id: d.id, ...d.data() }));
       }),
       add: wrap(async (path, data) => (await F.addDoc(F.collection(db, path), data)).id),
+      watch: (path, cb, onError) => F.onSnapshot(F.collection(db, path),
+        (q) => cb(q.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        (e) => { const err = new Error(e.message); err.code = String(e.code || "").replace(/^firestore\//, ""); onError(err); }),
     },
 
     analytics: {
