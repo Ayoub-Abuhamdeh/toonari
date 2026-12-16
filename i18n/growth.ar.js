@@ -27,4 +27,5 @@
   "terms, delivery and refunds": "الشروط والتوصيل والاسترجاع",
   // footer
   "Terms": "الشروط",
+  "Gift ideas": "أفكار هدايا",
 });
