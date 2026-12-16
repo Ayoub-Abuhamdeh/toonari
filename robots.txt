@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ayoub-abuhamdeh.github.io/toonari/sitemap.xml
