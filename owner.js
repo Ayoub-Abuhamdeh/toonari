@@ -625,11 +625,15 @@ const OWNER_SHOP_FIELDS = [
   { k: "deliveryAmman", label: "Delivery fee in Amman (JD)", help: "Added to printed orders delivered inside Amman", kind: "num", min: 0, max: 50, def: () => (typeof ORDER_CONFIG !== "undefined" ? ORDER_CONFIG.DELIVERY.amman : 2) },
   { k: "deliveryOther", label: "Delivery fee, other cities (JD)", help: "Added to printed orders delivered outside Amman", kind: "num", min: 0, max: 50, def: () => (typeof ORDER_CONFIG !== "undefined" ? ORDER_CONFIG.DELIVERY.other : 3) },
   { k: "discountPercent", label: "Discount below market price (%)", help: "Shop prices are this many percent below the usual market price", kind: "num", min: 0, max: 90, int: true, def: () => (typeof ORDER_CONFIG !== "undefined" ? ORDER_CONFIG.DISCOUNT : 55) },
+  { k: "addons.giftwrap", label: "Gift wrap + card price (JD)", help: "Add-on for printed orders in Jordan. Free with the Gift box", kind: "num", min: 0, max: 100, def: () => (typeof ORDER_CONFIG !== "undefined" && ORDER_CONFIG.ADDONS ? ORDER_CONFIG.ADDONS.giftwrap : 1) },
+  { k: "addons.express", label: "Express delivery price (JD)", help: "48-hour delivery, Amman only", kind: "num", min: 0, max: 100, def: () => (typeof ORDER_CONFIG !== "undefined" && ORDER_CONFIG.ADDONS ? ORDER_CONFIG.ADDONS.express : 2) },
   { k: "intlCurrency", label: "Currency for customers outside Jordan", help: "3 English letters, like USD or EUR", kind: "text", ltr: true, def: () => "USD" },
   { k: "intlDigitalPrice", label: "Digital book price outside Jordan", help: "In the currency above. The customer gets a PDF, no shipping", kind: "num", min: 0, max: 1000, def: () => 15 },
   { k: "paypalMe", label: "PayPal.me link", help: "How customers outside Jordan pay. Must start with https://paypal.me/ – leave empty to hide PayPal", kind: "text", ltr: true, def: () => "" },
   { k: "intlPrintNote", label: "Note for printed orders outside Jordan", help: "Shown to customers abroad who want a printed copy, e.g. shipping time and cost", kind: "area", def: () => "" },
 ];
+// "addons.giftwrap" style keys live in a nested object in settings/shop
+const ownerShopGet = (k) => k.split(".").reduce((o, p) => (o == null ? undefined : o[p]), ownerShop);
 async function ownerLoadShop() {
   try { ownerShop = (await Toonari.backend.db.get("settings/shop")) || {}; }
   catch (e) { ownerShop = {}; Toonari.backend.errors.report(e, "owner load shop settings"); toast(ownerT("Could not load. Check your internet.")); }
@@ -638,9 +642,9 @@ async function ownerLoadShop() {
 function paintShop() {
   if (ownerShop === null) return `<p class="muted">${ownerT("Loading…")}</p>`;
   const field = (f) => {
-    const v = ownerShop[f.k] == null ? "" : ownerShop[f.k];
+    const v = ownerShopGet(f.k) == null ? "" : ownerShopGet(f.k);
     const ph = ownerEsc(f.def());
-    const attrs = `id="own-set-${f.k}" name="${f.k}" ${f.ltr ? 'dir="ltr"' : ""} data-no-i18n`;
+    const attrs = `id="own-set-${f.k.replace(".", "-")}" name="${f.k}" ${f.ltr ? 'dir="ltr"' : ""} data-no-i18n`;
     const input = f.kind === "area"
       ? `<textarea ${attrs} rows="3" maxlength="400">${ownerEsc(v)}</textarea>`
       : f.kind === "num"
@@ -652,9 +656,9 @@ function paintShop() {
     <form id="own-shop-form" class="panel own-form own-shop" novalidate>
       <p class="muted small">${ownerT("Customers see these on the order page. Empty number boxes use the default shown in grey.")}</p>
       <h3>🇯🇴 ${ownerT("Jordan")}</h3>
-      ${OWNER_SHOP_FIELDS.slice(0, 4).map(field).join("")}
+      ${OWNER_SHOP_FIELDS.slice(0, 6).map(field).join("")}
       <h3>🌍 ${ownerT("International")}</h3>
-      ${OWNER_SHOP_FIELDS.slice(4).map(field).join("")}
+      ${OWNER_SHOP_FIELDS.slice(6).map(field).join("")}
       <div class="own-form-end">
         <button class="cbtn cbtn-grape" type="submit">💾 ${ownerT("Save settings")}</button>
         ${ownerShop.updatedAt ? `<span class="small muted">${ownerT("Last saved")}: <span data-no-i18n>${ownerDate(ownerShop.updatedAt)}</span></span>` : ""}
@@ -668,11 +672,11 @@ function wireShop() {
     e.preventDefault();
     const patch = {};
     for (const f of OWNER_SHOP_FIELDS) {
-      const el = document.getElementById("own-set-" + f.k);
+      const el = document.getElementById("own-set-" + f.k.replace(".", "-"));
       const raw = el.value.trim();
       const bad = (msg) => { el.focus(); toast(`${ownerT(f.label)}: ${ownerT(msg)}`); return true; }; // msg is English or already translated
       if (f.kind === "num") {
-        if (raw === "") { if (ownerShop[f.k] != null) patch[f.k] = null; continue; } // back to default
+        if (raw === "") { if (ownerShopGet(f.k) != null) patch[f.k] = null; continue; } // back to default
         const n = Number(raw);
         if (!Number.isFinite(n) || n < f.min || n > f.max || (f.int && !Number.isInteger(n))) {
           if (bad(`${ownerT("use a number between")} ${f.min}–${f.max}`)) return;
@@ -691,6 +695,10 @@ function wireShop() {
         patch[f.k] = raw;
       } else patch[f.k] = raw.slice(0, 400);
     }
+    // fold "addons.x" keys into one nested object (always write both so merge is simple)
+    const addons = { ...(ownerShop.addons || {}) };
+    for (const k of Object.keys(patch)) if (k.startsWith("addons.")) { addons[k.slice(7)] = patch[k]; delete patch[k]; }
+    if (Object.keys(addons).length) patch.addons = addons;
     patch.updatedAt = Date.now();
     try {
       await Toonari.backend.db.set("settings/shop", patch, { merge: true });

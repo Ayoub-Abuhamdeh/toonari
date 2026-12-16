@@ -74,3 +74,9 @@
   "3 English letters, like USD": "3 أحرف إنجليزية، مثل USD",
   "must be a https://paypal.me/ link": "يجب أن يكون رابط https://paypal.me/",
 });
+(window.AR_EXTRA = window.AR_EXTRA || []).push({
+  "Gift wrap + card price (JD)": "سعر تغليف الهدية + البطاقة (دينار)",
+  "Add-on for printed orders in Jordan. Free with the Gift box": "إضافة للطلبات المطبوعة داخل الأردن. مجانية مع علبة الهدية",
+  "Express delivery price (JD)": "سعر التوصيل السريع (دينار)",
+  "48-hour delivery, Amman only": "توصيل خلال 48 ساعة، داخل عمّان فقط",
+});
