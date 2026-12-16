@@ -56,7 +56,7 @@ function renderMyOrders() {
       ${st === "cancelled"
         ? `<p class="myo-cancel">✖️ ${ownerT("Cancelled")}</p>`
         : `<ol class="myo-steps">${MYO_STEPS.map((s, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}"><span aria-hidden="true">${s.emoji}</span>${ownerT(s.label)}</li>`).join("")}</ol>`}
-      <p class="small muted">${ownerT("Package")}: <span data-no-i18n>${ownerEsc(o.pkg || "-")}</span> · ${ownerT("Copies")}: ${ownerEsc(o.copies || 1)} · ${o.pay === "cliq" ? "CliQ" : ownerT("Cash on delivery")}</p>
+      <p class="small muted">${ownerT("Package")}: <span data-no-i18n>${ownerEsc(o.pkg || "-")}</span> · ${ownerT("Copies")}: ${ownerEsc(o.copies || 1)} · ${o.pay === "cliq" ? "CliQ" : o.pay === "paypal" ? "PayPal" : o.pay === "later" ? ownerT("Payment on WhatsApp") : ownerT("Cash on delivery")}</p>
       ${shop ? `<footer class="own-actions"><a class="cbtn cbtn-white" href="https://wa.me/${shop}?text=${ask}" target="_blank" rel="noopener">💬 ${ownerT("Ask about this order")}</a></footer>` : ""}
     </article>`;
   }).join("")}</div>`;

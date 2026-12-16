@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Toonari" />
   <link rel="stylesheet" href="styles.css?v=20261216181000" />
+  <link rel="stylesheet" href="css/checkout.css?v=20261216181000" />
   <script>
     // set theme + language before the page paints (no flash)
     (function () {
@@ -517,41 +518,92 @@
 
     <!-- ========== ORDER ========== -->
     <section id="view-order" class="view hidden">
-      <div class="maker-head"><div class="pg-head"><span class="pg-icon" style="--pg:var(--sky)" aria-hidden="true"><span class="art-ic" data-art="icon:cart"></span></span><div><h1>Order a printed copy</h1><p class="pg-lead">We print it, bind it, and bring it to your door. No payment online: we confirm everything with you by message.</p></div></div></div>
+      <div class="maker-head"><div class="pg-head"><span class="pg-icon" style="--pg:var(--sky)" aria-hidden="true"><span class="art-ic" data-art="icon:cart"></span></span><div><h1 id="order-title">Order a printed copy</h1><p class="pg-lead" id="order-lead">We print it, bind it, and bring it to your door. No payment online: we confirm everything with you by message.</p></div></div></div>
+
+      <div class="order-region" role="radiogroup" aria-label="Where do you live?">
+        <button type="button" class="region-btn" data-region="jo" role="radio" aria-checked="true"><span class="region-flag" aria-hidden="true">🇯🇴</span> In Jordan</button>
+        <button type="button" class="region-btn" data-region="intl" role="radio" aria-checked="false"><span class="region-flag" aria-hidden="true">🌍</span> Outside Jordan</button>
+      </div>
+      <ul class="order-trust" id="order-trust-jo">
+        <li>🖨️ Printed on thick paper</li>
+        <li>🚚 Delivered in 3–5 days in Jordan</li>
+        <li>💵 Pay on delivery</li>
+        <li>💬 We confirm everything on WhatsApp first</li>
+      </ul>
+      <ul class="order-trust hidden" id="order-trust-intl">
+        <li>🎨 Made by hand for your family</li>
+        <li>📄 Print-ready PDF, print it anywhere</li>
+        <li>💬 We confirm everything on WhatsApp first</li>
+      </ul>
 
       <div class="order-grid">
         <div class="panel order-step">
           <h3><span class="step-dot">1</span> What should we print?</h3>
+          <p id="order-items-intl-note" class="muted small hidden">Optional: pick something your kid made. We can use it in the book.</p>
           <div id="order-items" class="order-items"></div>
         </div>
 
         <div class="order-col">
           <div class="panel order-step">
             <h3><span class="step-dot">2</span> Package</h3>
-            <div class="field-label">Package</div><div id="order-packages" class="pkg-grid"></div><p class="muted small pkg-explain">Old price = usual market price in Jordan.</p>
-            <label class="order-copies">Copies<input type="number" id="order-copies" min="1" max="50" value="1" /></label>
+            <div id="order-intl-offers" class="intl-offers hidden">
+              <button type="button" class="offer-card" data-type="digital">
+                <span class="offer-emoji" aria-hidden="true">📄</span>
+                <b class="offer-name">Custom digital book (PDF)</b>
+                <span class="offer-note">We draw a personal cartoon story book from your photos and send you a print-ready PDF. Print it anywhere.</span>
+                <span class="offer-price" id="offer-digital-price" data-no-i18n></span>
+              </button>
+              <button type="button" class="offer-card" data-type="print">
+                <span class="offer-emoji" aria-hidden="true">📦</span>
+                <b class="offer-name">Printed and shipped to you</b>
+                <span class="offer-note">We print the book and ship it to your country. Shipping price is quoted on WhatsApp.</span>
+                <span class="offer-price" id="offer-print-price" data-no-i18n></span>
+              </button>
+            </div>
+            <div id="order-pkg-wrap">
+              <div class="field-label">Package</div><div id="order-packages" class="pkg-grid"></div><p class="muted small pkg-explain" id="order-pkg-explain">Old price = usual market price in Jordan.</p>
+              <p class="muted small hidden" id="order-intl-print-note"></p>
+              <label class="order-copies">Copies<input type="number" id="order-copies" min="1" max="50" value="1" /></label>
+            </div>
+            <div class="coupon-box">
+              <button type="button" class="coupon-toggle" id="coupon-toggle" aria-expanded="false">🏷️ Have a discount code?</button>
+              <div class="coupon-row hidden" id="coupon-row">
+                <input type="text" id="coupon-input" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Discount code" placeholder="CODE" data-no-i18n />
+                <button type="button" class="btn btn-ghost" id="coupon-apply">Apply</button>
+              </div>
+              <p class="coupon-msg hidden" id="coupon-msg" role="status" aria-live="polite"></p>
+            </div>
             <div id="order-price" class="order-price"></div>
           </div>
 
           <div class="panel order-step">
-            <h3><span class="step-dot">3</span> Delivery and payment</h3>
+            <h3><span class="step-dot">3</span> <span id="order-step3-title">Delivery and payment</span></h3>
             <div class="form-grid">
-              <label>Your name *<input type="text" id="order-name" maxlength="40" autocomplete="name" /></label>
-              <label>Phone *<input type="tel" id="order-phone" maxlength="20" autocomplete="tel" /></label>
-              <label>City *<select id="order-city"></select></label>
-              <label>Area / street<input type="text" id="order-area" maxlength="120" autocomplete="street-address" /></label>
+              <label>Your name *<input type="text" id="order-name" maxlength="40" autocomplete="name" /><small class="field-err hidden" id="order-name-err">Please add your name</small></label>
+              <label><span class="jo-only">Phone *</span><span class="intl-only hidden">WhatsApp / phone with country code *</span><input type="tel" id="order-phone" maxlength="20" autocomplete="tel" /><small class="field-err hidden" id="order-phone-err">Please add your phone number</small></label>
+              <label class="jo-only">City *<select id="order-city"></select><small class="field-err hidden" id="order-city-err">Please choose your city</small></label>
+              <label class="jo-only">Area / street<input type="text" id="order-area" maxlength="120" autocomplete="street-address" /></label>
+              <label class="intl-only hidden">Country *<input type="text" id="order-country" maxlength="60" autocomplete="country-name" list="order-country-list" /><small class="field-err hidden" id="order-country-err">Please add your country</small></label>
+              <label class="intl-only hidden">Email (optional)<input type="email" id="order-email" maxlength="80" autocomplete="email" /><small class="field-err hidden" id="order-email-err">Please check the email address</small></label>
             </div>
+            <datalist id="order-country-list"></datalist>
             <div class="field-label">Payment</div>
-            <div class="order-pay">
+            <div class="order-pay jo-only">
               <label><input type="radio" name="order-pay" value="cod" checked /> Cash on delivery</label>
               <label><input type="radio" name="order-pay" value="cliq" /> CliQ</label>
             </div>
             <p id="order-cliq-note" class="muted small hidden">We send the CliQ alias on WhatsApp.</p>
+            <div class="intl-pay intl-only hidden">
+              <a class="btn btn-blue paypal-btn hidden" id="order-paypal" href="#" target="_blank" rel="noopener noreferrer">Pay with PayPal</a>
+              <p class="muted small hidden" id="order-paypal-note">Pay with PayPal, then send your order on WhatsApp so we can start.</p>
+              <p class="muted small hidden" id="order-pay-later">We'll send payment details on WhatsApp.</p>
+            </div>
             <label class="order-notes">Notes<textarea id="order-notes" maxlength="300" placeholder="Anything we should know?"></textarea></label>
           </div>
 
           <div class="panel order-step">
             <h3><span class="step-dot">4</span> Send your book file</h3>
+            <p class="muted small intl-only hidden" id="order-photos-note">After you send the order, share 3–10 clear photos of your kid on WhatsApp. We use them to draw the cartoon.</p>
             <button class="btn btn-purple btn-full" id="order-pdf">Save / share the PDF</button>
             <p class="muted small">Save the PDF first, then attach it to your WhatsApp message.</p>
           </div>
@@ -562,6 +614,7 @@
               <button class="btn btn-green" id="order-wa">Send on WhatsApp</button>
               <button class="btn btn-ghost" id="order-copy">Copy order text</button>
             </div>
+            <p id="order-form-err" class="field-err hidden" role="alert">Please fix the fields marked in red.</p>
             <p id="order-not-ready" class="order-warn hidden">🛒 Ordering opens soon</p>
           </div>
         </div>
@@ -666,6 +719,7 @@
   <script src="backend/adapters/firebase.js?v=20261216181000"></script>
   <script src="backend/adapters/local.js?v=20261216181000"></script>
   <script src="backend/store.js?v=20261216181000"></script>
+  <script src="i18n/checkout.ar.js?v=20261216181000"></script>
   <script src="i18n.js?v=20261216181000"></script>
   <script src="art.js?v=20261216181000"></script>
   <script src="auth-gate.js?v=20261216181000"></script>

@@ -1,0 +1,78 @@
+/* =========================================================
+   Order page: region switch, trust row, worldwide offers,
+   discount code, inline field errors. Loaded after styles.css.
+   ========================================================= */
+.order-region { display: flex; gap: 10px; margin-top: 14px; max-width: 560px; }
+.region-btn {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 14px; border: 3px solid #ece6ff; border-radius: 1.4rem; background: var(--panel); color: var(--ink);
+  font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: 0 4px 0 var(--chunk-shadow);
+  transition: border-color .2s, transform .2s;
+}
+.region-btn:hover { transform: translateY(-2px); }
+.region-btn.active { border-color: var(--sky-dark); background: #e8f0ff; box-shadow: 0 4px 0 #2a52c4; }
+.region-flag { font-size: 22px; line-height: 1; }
+
+.order-trust {
+  list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 12px 0 0;
+}
+.order-trust li {
+  padding: 5px 12px; border-radius: 999px; background: rgb(60 203 127 / .14); color: var(--ink);
+  font-size: 14px; font-weight: 700;
+}
+
+.intl-offers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 12px; }
+.offer-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start;
+  padding: 16px; border: 3px solid transparent; border-radius: 1.4rem; background: var(--bg); color: var(--ink);
+  font: inherit; cursor: pointer; box-shadow: 0 5px 0 var(--chunk-shadow); transition: border-color .2s, transform .2s;
+}
+.offer-card:hover { transform: translateY(-3px); }
+.offer-card.active { border-color: var(--sky-dark); box-shadow: 0 5px 0 #2a52c4; }
+.offer-emoji { font-size: 32px; line-height: 1.1; }
+.offer-name { font-size: 18px; font-weight: 800; }
+.offer-note { font-size: 14px; color: color-mix(in srgb, var(--ink) 72%, transparent); flex: 1; }
+.offer-price { margin-top: 6px; font-size: 20px; font-weight: 800; color: var(--sky-dark); }
+
+.coupon-box { margin-top: 12px; }
+.coupon-toggle {
+  background: none; border: none; padding: 4px 0; font: inherit; font-weight: 700; font-size: 15px;
+  color: var(--link); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.coupon-row { display: flex; gap: 8px; margin-top: 6px; max-width: 360px; }
+.coupon-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .04em; }
+.coupon-row .btn { flex: none; }
+.coupon-msg { margin: 6px 0 0; font-size: 14px; font-weight: 700; }
+.coupon-msg.ok { color: var(--leaf-dark); }
+.coupon-msg.bad { color: #c62f2f; }
+.order-total { font-weight: 800; }
+
+.intl-pay { margin: 4px 0 8px; }
+.paypal-btn { display: inline-flex; margin-bottom: 6px; }
+
+.field-err { color: #c62f2f; font-size: 13px; font-weight: 700; }
+p.field-err { margin: 8px 0 0; font-size: 14px; }
+#view-order input.is-invalid, #view-order select.is-invalid { border-color: #e04646; }
+
+html[data-theme="dark"] .region-btn { border-color: var(--line); }
+html[data-theme="dark"] .region-btn.active { border-color: #9ab8ff; background: var(--surface2); }
+html[data-theme="dark"] .order-trust li { background: rgb(60 203 127 / .16); }
+html[data-theme="dark"] .offer-card { background: var(--surface2); }
+html[data-theme="dark"] .offer-card.active { border-color: #9ab8ff; }
+html[data-theme="dark"] .offer-price { color: #9ab8ff; }
+html[data-theme="dark"] .coupon-msg.ok { color: var(--leaf); }
+html[data-theme="dark"] .coupon-msg.bad,
+html[data-theme="dark"] .field-err { color: #ff8a8a; }
+html[data-theme="dark"] #view-order input.is-invalid,
+html[data-theme="dark"] #view-order select.is-invalid { border-color: #ff8a8a; }
+
+/* one column: let it shrink to the phone width (no sideways scroll) */
+@media (max-width: 1050px) { .order-grid { grid-template-columns: minmax(0, 1fr); } }
+
+@media (max-width: 600px) {
+  .order-region { gap: 8px; }
+  .region-btn { font-size: 15px; padding: 10px 6px; gap: 6px; white-space: nowrap; }
+  .intl-offers { grid-template-columns: 1fr; }
+  .order-trust li { font-size: 13px; }
+  .coupon-row { max-width: none; }
+}
