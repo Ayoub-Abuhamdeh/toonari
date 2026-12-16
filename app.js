@@ -139,7 +139,7 @@ function route() {
     history.replaceState(null, "", "#home");
     name = "home";
   }
-  const views = ["home", "book", "notebook", "coloring", "mybooks", "order", "cartoon", "owner", "myorders"];
+  const views = ["home", "book", "notebook", "coloring", "mybooks", "order", "cartoon", "owner", "myorders", "studio"];
   const gate = window.Toonari && Toonari.gate;
   if (name === "login" && gate && gate.state === "in") { history.replaceState(null, "", "#mybooks"); name = "mybooks"; }
   const view = views.includes(name) ? name : name === "login" ? "login" : "home";

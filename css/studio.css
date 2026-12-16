@@ -1,0 +1,42 @@
+/* Owner Book Studio (#studio). Theme variables, so dark theme works. Logical properties for RTL. */
+.studio { display: grid; gap: 16px; max-inline-size: 980px; margin-inline: auto; }
+.studio .st-step h3 { display: flex; align-items: center; gap: 10px; }
+.st-n { display: inline-grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 50%; background: var(--grape); color: #fff; font-size: 18px; flex: none; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.studio label { margin-block: 8px; }
+.studio select, .studio input, .studio textarea { inline-size: 100%; min-inline-size: 0; }
+.studio textarea { resize: vertical; font: inherit; }
+.st-row { margin-block: 10px; }
+.st-row .field-label { display: block; margin: 0 0 6px; }
+.st-small { margin-block-start: 8px; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 8px; }
+.st-actions .cbtn { flex: 1 1 240px; }
+.st-file { word-break: break-all; font-size: 14px; }
+.st-count { font-weight: 700; }
+.st-warn { color: var(--berry-dark); }
+
+.st-drop { display: grid; place-items: center; gap: 4px; padding: 26px 14px; border: 3px dashed color-mix(in srgb, var(--grape) 55%, transparent); border-radius: 20px; text-align: center; cursor: pointer; background: color-mix(in srgb, var(--grape) 6%, transparent); }
+.st-drop b { font-size: 20px; }
+.st-drop.over, .st-drop:hover { background: color-mix(in srgb, var(--grape) 14%, transparent); }
+
+.st-pages { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.st-card { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 3px solid transparent; }
+.st-card.st-is-cover { border-color: var(--sun); }
+.st-thumb { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #fff; }
+.st-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.st-num { position: absolute; inset-block-start: 6px; inset-inline-start: 6px; background: var(--grape); color: #fff; border-radius: 999px; padding: 0 9px; font-weight: 800; }
+.st-busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .45); color: #fff; font-weight: 800; }
+.st-body { display: grid; gap: 8px; align-content: start; }
+.st-style .chip { padding: 4px 10px; font-size: 14px; }
+.st-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.st-is-cover .st-cover { background: var(--sun); }
+
+.st-sheets { display: flex; gap: 12px; overflow-x: auto; padding-block: 12px; scroll-snap-type: x mandatory; }
+.st-sheet { inline-size: 180px; flex: none; border-radius: 6px; box-shadow: 0 3px 10px rgb(0 0 0 / .25); background: #fff; scroll-snap-align: start; }
+
+@media (max-width: 560px) {
+  .st-card { grid-template-columns: 1fr; }
+  .st-thumb { aspect-ratio: 4 / 3; }
+  .st-sheet { inline-size: 140px; }
+  .studio .panel { padding: 14px; }
+}
