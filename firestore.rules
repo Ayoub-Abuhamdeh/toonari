@@ -37,6 +37,19 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Discount codes: doc id = CODE in capitals, {percent, active, note, expiresAt?}.
+    // Customers may look up one code they typed (get); only owners list or change them.
+    match /coupons/{code} {
+      allow get: if signedIn();
+      allow list, write: if isAdmin();
+    }
+
+    // Shop settings everyone may read (prices, payment links, shipping); only owners change them.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Client error reports (web has no Crashlytics). Write-only, small docs.
     match /errors/{id} {
       allow create: if request.resource.data.size() < 20
