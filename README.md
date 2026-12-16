@@ -55,6 +55,7 @@ Then open http://localhost:5173.
 - Home is open; every other page needs sign-in (Google or email + password). Built in `auth-gate.js`.
 - All backend calls go through `Toonari.backend` (`backend/backend.js`). Firebase lives only in `backend/adapters/firebase.js`. To move to another backend, write a new adapter with the same methods and set `backend` in `backend/config.js`.
 - Saved books, drafts, coloring, names and My Pictures sync to the account (`backend/store.js`); the browser keeps a fast offline copy. Books made before accounts existed move into the account on first sign-in. Signing out clears them from the device.
+- **Owner page** `#owner` (account menu → 📦 Orders, shown only to the owner): all orders, filter by status, change status, private notes, WhatsApp/call the customer. Owner = uid in `firestore.rules` (`isAdmin`); add helpers with a doc `admins/{their uid}` in the Firebase console.
 - Orders are also saved to Firestore `orders` (with the WhatsApp text). Client errors go to Firestore `errors` and to Analytics as `exception` (web has no Crashlytics).
 - Firebase project: `toonari-kids`. Rules: `firestore.rules`. Deploy: `npx firebase-tools deploy --only firestore,auth`.
 - Local dev without Firebase: open `/?backend=local` (fake accounts in this browser). `/?backend=firebase` to go back.

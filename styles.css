@@ -1050,3 +1050,34 @@ html[data-theme="dark"] .art-ic svg { filter: drop-shadow(0 2px 6px rgb(0 0 0 / 
   .hm-drawn .drawn-out { opacity: 1; animation: none; }
   .hm-drawn .drawn-color { transition: none; }
 }
+
+/* ---------------- owner page (owner.js) ---------------- */
+.own-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.own-stat { display: grid; gap: 2px; padding: 16px 18px; }
+.own-stat b { font-size: 30px; line-height: 1.1; }
+.own-stat b small { font-size: 16px; }
+.own-stat span { color: var(--muted); font-weight: 700; }
+.own-bar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.own-n { opacity: .65; font-size: .85em; }
+.own-tools { display: flex; gap: 10px; flex-wrap: wrap; }
+.own-tools input[type="search"] { font: inherit; padding: 10px 14px; border-radius: 14px; border: 3px solid var(--chunk-shadow); background: var(--panel); color: var(--ink); min-width: 220px; }
+.own-list { display: grid; gap: 16px; }
+.own-card { display: grid; gap: 12px; border-inline-start: 8px solid var(--sky); }
+.own-card.st-new { border-inline-start-color: var(--berry); }
+.own-card.st-confirmed { border-inline-start-color: var(--sun); }
+.own-card.st-printing { border-inline-start-color: var(--grape); }
+.own-card.st-delivered { border-inline-start-color: var(--leaf); opacity: .85; }
+.own-card.st-cancelled { border-inline-start-color: var(--muted); opacity: .6; }
+.own-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.own-head > div { display: grid; }
+.own-total { font-size: 22px; }
+.own-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.own-grid h4 { margin: 0 0 4px; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .5px; }
+.own-grid p { margin: 2px 0; }
+.own-notes { font-style: italic; }
+.own-note-row { display: grid; gap: 4px; }
+.own-note-row input { width: 100%; }
+.own-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.own-actions .cbtn { height: 44px; padding: 0 16px; font-size: 16px; }
+.own-empty { text-align: center; }
+#account-owner { justify-content: center; text-decoration: none; }

@@ -145,7 +145,7 @@
       if (state !== "in") { location.hash = "#login"; return; }
       el("account-menu").classList.toggle("hidden");
     };
-    document.addEventListener("click", (e) => { if (!e.target.closest("#account-menu")) el("account-menu").classList.add("hidden"); });
+    document.addEventListener("click", (e) => { if (!e.target.closest("#account-menu") || e.target.closest("a")) el("account-menu").classList.add("hidden"); });
     el("account-signout").onclick = async () => {
       el("account-menu").classList.add("hidden");
       if (!confirm("Sign out? Your books stay safe in your account.")) return;
