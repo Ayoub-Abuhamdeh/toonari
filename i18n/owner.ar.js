@@ -80,3 +80,4 @@
   "Express delivery price (JD)": "سعر التوصيل السريع (دينار)",
   "48-hour delivery, Amman only": "توصيل خلال 48 ساعة، داخل عمّان فقط",
 });
+(window.AR_EXTRA = window.AR_EXTRA || []).push({ "Delivery fees": "رسوم التوصيل" });

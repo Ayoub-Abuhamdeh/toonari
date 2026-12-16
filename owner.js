@@ -59,9 +59,9 @@ function ownerCustomerWa(o) {
 const ownerPay = (p) => p === "cliq" ? "CliQ" : p === "paypal" ? "PayPal" : p === "later" ? ownerT("Payment on WhatsApp") : p && p !== "cod" ? String(p) : ownerT("Cash on delivery");
 const ownerShortId = (o) => String(o.id).slice(0, 6);
 /** Sums per currency, e.g. "25 JD · 30 USD". */
-function ownerSums(list) {
+function ownerSums(list, field = "total") {
   const by = {};
-  for (const o of list) { const c = o.currency || "JD"; by[c] = (by[c] || 0) + (Number(o.total) || 0); }
+  for (const o of list) { const c = o.currency || "JD"; by[c] = (by[c] || 0) + (Number(o[field]) || 0); }
   const keys = Object.keys(by);
   return keys.length ? keys.map((c) => `${ownerMoney(by[c])} ${ownerCur(c)}`).join(" · ") : `0 ${ownerCur("JD")}`;
 }
@@ -322,7 +322,7 @@ function ownerExportCsv() {
   const rows = ownerVisible();
   if (!rows.length) return toast(ownerT("No orders here yet."));
   const head = ["Date", "Order", "Status", "Name", "Phone", "City", "Area", "Customer note", "Item", "Pages", "Package",
-    "Copies", "Payment", "Total", "Currency", "My note", "Region", "Country", "Type", "Coupon", "Discount", "Referral", "Email", "Add-ons", "Card message"];
+    "Copies", "Payment", "Total", "Currency", "My note", "Region", "Country", "Type", "Coupon", "Discount", "Referral", "Email", "Add-ons", "Card message", "Delivery"];
   const cell = (v) => {
     let s = String(v == null ? "" : v);
     if (/^[=+\-@]/.test(s)) s = "'" + s; // stop spreadsheet formulas from customer text
@@ -338,6 +338,7 @@ function ownerExportCsv() {
       o.copies, ownerPay(o.pay), ownerMoney(o.total), o.currency, o.ownerNote,
       o.region || "", o.country, o.type, o.coupon, o.discount == null ? "" : ownerMoney(o.discount), o.ref, c.email,
       (Array.isArray(o.addons) ? o.addons : []).join(" + "), o.giftMessage,
+      o.delivery == null ? "" : ownerMoney(o.delivery),
     ].map(cell).join(","));
   }
   const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -417,6 +418,7 @@ function ownerExtras(o) {
   if (o.ref) tags.push(`🤝 ${ownerT("Referral")}: <span data-no-i18n dir="ltr">${ownerEsc(o.ref)}</span>`);
   // add-ons the customer paid for (express = deliver within 48h)
   (Array.isArray(o.addons) ? o.addons : []).forEach((a) => tags.push(a === "express" ? `⚡ ${ownerT("Express delivery")}` : a === "giftwrap" ? `🎁 ${ownerT("Gift wrap + card")}` : ownerEsc(a)));
+  if (o.delivery) tags.push(`🚚 ${ownerT("Delivery")}: <span data-no-i18n>${ownerMoney(o.delivery)} ${ownerCur(o.currency)}</span>`);
   const gift = o.giftMessage ? `<p class="small own-notes" data-no-i18n>🎁 “${ownerEsc(o.giftMessage)}”</p>` : "";
   return (tags.length ? `<p class="own-tags">${tags.map((t) => `<span class="own-tag">${t}</span>`).join("")}</p>` : "") + gift;
 }
@@ -465,6 +467,7 @@ function ownerStatBlock(days) {
       <span class="own-stat-h">${ownerT(days === 7 ? "Last 7 days" : "Last 30 days")}</span>
       <b>${live.length}</b><span>${ownerT("Orders")}${list.length - live.length ? ` <small class="muted">(+${list.length - live.length} ${ownerT("cancelled")})</small>` : ""}</span>
       <b class="own-sales" data-no-i18n>${ownerEsc(ownerSums(sold))}</b><span>${ownerT("Delivered sales")}</span>
+      ${sold.some((o) => o.delivery) ? `<small class="muted">🚚 ${ownerT("Delivery fees")}: <span data-no-i18n>${ownerEsc(ownerSums(sold, "delivery"))}</span></small>` : ""}
     </div>`;
 }
 /** rows of [label, count] as simple horizontal bars */

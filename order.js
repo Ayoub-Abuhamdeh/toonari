@@ -85,6 +85,21 @@ const ORDER_CONTACT_KEY = "toonari-order-contact";
 const ORDER_REGION_KEY = "toonari-order-region";
 let orderItems = [];
 let orderSel = null;            // key of the selected item
+let orderItemPicked = false;    // digital orders: item is optional, only counts if the parent picked it
+/** The item to put in the order: for a digital book only when the parent picked one. */
+function orderChosenItem() {
+  if (orderType() === "digital" && !orderItemPicked) return null;
+  return orderItems.find((it) => it.key === orderSel) || null;
+}
+/** Show the item list as picked / not picked (digital book with nothing picked = all empty). */
+function paintOrderItemPick() {
+  const none = orderType() === "digital" && !orderItemPicked;
+  $$("#order-items .order-item").forEach((x) => {
+    const on = !none && x.dataset.key === orderSel;
+    x.classList.toggle("active", on);
+    const r = x.querySelector("input"); if (r) r.checked = on;
+  });
+}
 let orderPreselect = null;      // set by "Order" buttons in the makers
 const orderOpts = { pkg: ORDER_CONFIG.PACKAGES[0].id, copies: 1, pay: "cod", region: guessOrderRegion(), intlType: "digital", giftwrap: false, express: false };
 let orderCoupon = null;         // { code, percent } once a valid code is applied
@@ -203,7 +218,7 @@ async function collectOrderItems() {
 async function renderOrderPage() {
   $("#order-done").classList.add("hidden");
   orderItems = await collectOrderItems();
-  if (orderPreselect) { orderSel = orderPreselect; orderPreselect = null; }
+  if (orderPreselect) { orderSel = orderPreselect; orderPreselect = null; orderItemPicked = true; }
   if (!orderItems.some((it) => it.key === orderSel)) orderSel = orderItems[0] ? orderItems[0].key : null;
 
   const list = $("#order-items");
@@ -211,6 +226,7 @@ async function renderOrderPage() {
   orderItems.forEach((it) => {
     const el = document.createElement("label");
     el.className = "order-item" + (it.key === orderSel ? " active" : "");
+    el.dataset.key = it.key;
     el.innerHTML = `<input type="radio" name="order-item" />
       <span class="oi-emoji">${it.emoji}</span>
       <span class="oi-text"><b class="oi-name"></b><span class="oi-note muted small"></span></span>
@@ -222,8 +238,17 @@ async function renderOrderPage() {
     radio.checked = it.key === orderSel;
     radio.onchange = () => {
       orderSel = it.key;
-      $$("#order-items .order-item").forEach((x) => x.classList.toggle("active", x === el));
+      orderItemPicked = true;
+      paintOrderItemPick();
       updateOrderSummary();
+    };
+    // digital book: tapping the picked item again un-picks it (the item is optional there)
+    el.onpointerdown = () => { el.dataset.was = radio.checked ? "1" : "0"; };
+    radio.onclick = () => {
+      if (orderType() === "digital" && el.dataset.was === "1") {
+        orderItemPicked = false; paintOrderItemPick(); updateOrderSummary();
+      }
+      el.dataset.was = "0";
     };
     list.appendChild(el);
   });
@@ -297,6 +322,7 @@ function applyOrderRegion() {
   $("#order-trust-intl").classList.toggle("hidden", !intl);
   $("#order-intl-offers").classList.toggle("hidden", !intl);
   $("#order-items-intl-note").classList.toggle("hidden", !(intl && orderType() === "digital"));
+  paintOrderItemPick();
   $("#order-title").textContent = t(intl ? "Order a custom book for your kid" : "Order a printed copy");
   $("#order-lead").textContent = t(intl
     ? "We make a personal cartoon story book from your photos. Get a print-ready PDF, or a printed book shipped to you."
@@ -503,7 +529,7 @@ const ORDER_MSG_EN = {
 
 function buildOrderMessage() {
   const M = LANG === "ar" ? ORDER_MSG_AR : ORDER_MSG_EN;
-  const item = orderItems.find((it) => it.key === orderSel);
+  const item = orderChosenItem();
   const f = orderForm();
   const T = orderTotals();
   const pk = orderPackage();
@@ -568,7 +594,7 @@ function recordOrder(via) {
   const msg = buildOrderMessage();
   if (msg === orderLastSaved) return;
   orderLastSaved = msg;
-  const item = orderItems.find((it) => it.key === orderSel);
+  const item = orderChosenItem();
   const f = orderForm(), tot = orderTotals(), pk = orderPackage();
   const type = orderType(), currency = orderCurrency();
   const ref = orderRef();
@@ -583,6 +609,7 @@ function recordOrder(via) {
     coupon: orderCoupon ? orderCoupon.code : "", discount: tot.discount,
     qtyDiscount: tot.qtyDiscount || 0,
     addons: orderAddons().map((a) => a.id), addonsTotal: tot.addons || 0, giftMessage: orderGiftMessage(),
+    delivery: tot.delivery == null ? 0 : tot.delivery, // fee in the order currency (0 = digital / not known yet)
     ref,
     message: msg, via, status: "new", lang: LANG, at: Date.now(),
   }).catch((e) => { orderLastSaved = ""; B.errors.report(e, "order save"); });

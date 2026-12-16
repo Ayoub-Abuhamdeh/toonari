@@ -144,9 +144,9 @@
       MIN_KIDS: 20,
       BULK_PERCENT: 10,
       ITEMS: [
-        { en: "📓 Notebook with the child's name", ar: "📓 دفتر باسم الطفل", base: 3.15 },
-        { en: "🖍️ Coloring book with the child's name", ar: "🖍️ كتاب تلوين باسم الطفل", base: 4.5 },
-        { en: "📖 Soft-cover story book, child is the hero", ar: "📖 كتاب قصة غلاف عادي، الطفل هو البطل", base: 9 },
+        { en: "📓 Notebook with the child's name", ar: "📓 دفتر باسم الطفل", base: 3.15, market: 7 },
+        { en: "🖍️ Coloring book with the child's name", ar: "🖍️ كتاب تلوين باسم الطفل", base: 4.5, market: 10 },
+        { en: "📖 Soft-cover story book, child is the hero", ar: "📖 كتاب قصة غلاف عادي، الطفل هو البطل", base: 9, market: 20 },
       ],
     };
     var CITIES = [["Amman", "عمّان"], ["Zarqa", "الزرقاء"], ["Irbid", "إربد"], ["Balqa", "البلقاء"], ["Madaba", "مادبا"], ["Mafraq", "المفرق"],
@@ -200,6 +200,15 @@
         fillSelect($("b-occasion"), OCCASIONS, rtl ? "اختر" : "Choose");
       }
 
+      // owner's shop settings (shop-live.js): number + discount
+      window.addEventListener("toonari-shop", function (e) {
+        var d = e.detail || {};
+        if (d.whatsapp) BULK.WHATSAPP = d.whatsapp;
+        if (typeof d.discountPercent === "number") BULK.ITEMS.forEach(function (it) {
+          if (it.market) it.base = Math.round(it.market * (100 - d.discountPercent)) / 100;
+        });
+        apply();
+      });
       $("lang-btn").addEventListener("click", function () {
         lang = lang === "ar" ? "en" : "ar";
         try { localStorage.setItem(KEY, lang); } catch (e) {}
@@ -248,5 +257,6 @@
       apply();
     })();
   </script>
+  <script src="shop-live.js?v=20261217020000" defer></script>
 </body>
 </html>
