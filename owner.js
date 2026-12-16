@@ -139,10 +139,16 @@ function ownerAlert(fresh) {
   if (!ownerAlertsOn()) return;
   ownerDing();
   if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
-    try {
-      const n = new Notification("Toonari", { body: text, tag: "toonari-order", icon: "favicon.ico" });
-      n.onclick = () => { window.focus(); location.hash = "#owner"; n.close(); };
-    } catch { /* some phones only allow notifications from a service worker */ }
+    const opts = { body: text, tag: "toonari-order", icon: "icons/icon-192.png", badge: "icons/icon-192.png" };
+    const fallback = () => {
+      try {
+        const n = new Notification("Toonari", opts);
+        n.onclick = () => { window.focus(); location.hash = "#owner"; n.close(); };
+      } catch { /* not allowed here */ }
+    };
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then((r) => r.showNotification("Toonari", opts)).catch(fallback);
+    } else fallback();
   }
 }
 async function ownerToggleAlerts() {
@@ -249,12 +255,49 @@ function paintOrders() {
       <div class="own-tools">
         <input type="search" id="own-search" placeholder="${ownerT("Search name, phone, city")}" value="${ownerEsc(ownerSearch)}" />
         <span class="own-live" title="${ownerT("New orders show up by themselves")}">● ${ownerT("Live")}</span>
+        <button class="cbtn cbtn-white" id="own-export" title="${ownerT("Download the orders you see as a spreadsheet")}">⬇️ ${ownerT("Export")}</button>
       </div>
     </div>
     <div class="own-list">${list.length ? list.map(ownerCard).join("") : `<div class="panel own-empty"><p class="muted">${ownerT("No orders here yet.")}</p></div>`}</div>`;
 }
 
+const ownerLocalStamp = (at) => { // 2026-12-16 12:17 in the owner's own time zone
+  const d = new Date(at), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+/* spreadsheet of the orders on screen (opens in Excel / Google Sheets, Arabic safe) */
+function ownerExportCsv() {
+  const rows = ownerVisible();
+  if (!rows.length) return toast(ownerT("No orders here yet."));
+  const head = ["Date", "Order", "Status", "Name", "Phone", "City", "Area", "Customer note", "Item", "Pages", "Package",
+    "Copies", "Payment", "Total", "Currency", "My note"];
+  const cell = (v) => {
+    let s = String(v == null ? "" : v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // stop spreadsheet formulas from customer text
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [head.map((h) => cell(ownerT(h))).join(",")];
+  for (const o of rows) {
+    const c = o.contact || {}, it = o.item || {};
+    const st = OWNER_STATUSES.find((s) => s.id === (o.status || "new"));
+    lines.push([
+      o.at ? ownerLocalStamp(o.at) : "", String(o.id).slice(0, 6),
+      st ? ownerT(st.label) : o.status, c.name, c.phone, c.city, c.area, c.notes, it.name, it.pages, o.pkg,
+      o.copies, o.pay === "cliq" ? "CliQ" : ownerT("Cash on delivery"), ownerMoney(o.total), o.currency, o.ownerNote,
+    ].map(cell).join(","));
+  }
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `toonari-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  Toonari.backend.analytics.track("orders_exported", { count: rows.length });
+}
+
 function wireOrders(root) {
+  const ex = document.getElementById("own-export");
+  if (ex) ex.onclick = ownerExportCsv;
   root.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { ownerFilter = b.dataset.f; paintOwner(); }));
   const search = document.getElementById("own-search");
   if (search) search.oninput = () => {

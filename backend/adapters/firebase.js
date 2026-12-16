@@ -40,6 +40,13 @@ Toonari.registerAdapter("firebase", async (cfg) => {
     name: u.displayName || "",
     photo: u.photoURL || "",
     provider: (u.providerData[0] && u.providerData[0].providerId) || "password",
+    emailVerified: !!u.emailVerified,
+  };
+  // where: [[field, op, value], ...] -> Firestore query
+  const coll = (path, opts) => {
+    const c = F.collection(db, path);
+    const w = (opts && opts.where) || [];
+    return w.length ? F.query(c, ...w.map(([f, op, v]) => F.where(f, op, v))) : c;
   };
   const wrap = (fn) => async (...a) => {
     try { return await fn(...a); }
@@ -66,10 +73,18 @@ Toonari.registerAdapter("firebase", async (cfg) => {
       signUpEmail: wrap(async (email, pass, name) => {
         const c = await A.createUserWithEmailAndPassword(auth, email, pass);
         if (name) await A.updateProfile(c.user, { displayName: name });
+        await A.sendEmailVerification(c.user);
       }),
       resetPassword: wrap((email) => A.sendPasswordResetEmail(auth, email)),
       signOut: wrap(() => A.signOut(auth)),
       deleteAccount: wrap(() => A.deleteUser(auth.currentUser)),
+      sendVerification: wrap(() => A.sendEmailVerification(auth.currentUser)),
+      reload: wrap(async () => {
+        if (!auth.currentUser) return null;
+        await auth.currentUser.reload();
+        await auth.currentUser.getIdToken(true); // new token carries email_verified for the rules
+        return toUser(auth.currentUser);
+      }),
     },
 
     db: {
@@ -79,12 +94,12 @@ Toonari.registerAdapter("firebase", async (cfg) => {
       }),
       set: wrap((path, data, opts) => F.setDoc(F.doc(db, path), data, { merge: !!opts.merge })),
       del: wrap((path) => F.deleteDoc(F.doc(db, path))),
-      list: wrap(async (path) => {
-        const q = await F.getDocs(F.collection(db, path));
+      list: wrap(async (path, opts) => {
+        const q = await F.getDocs(coll(path, opts));
         return q.docs.map((d) => ({ id: d.id, ...d.data() }));
       }),
       add: wrap(async (path, data) => (await F.addDoc(F.collection(db, path), data)).id),
-      watch: (path, cb, onError) => F.onSnapshot(F.collection(db, path),
+      watch: (path, cb, onError, opts) => F.onSnapshot(coll(path, opts),
         (q) => cb(q.docs.map((d) => ({ id: d.id, ...d.data() }))),
         (e) => { const err = new Error(e.message); err.code = String(e.code || "").replace(/^firestore\//, ""); onError(err); }),
     },

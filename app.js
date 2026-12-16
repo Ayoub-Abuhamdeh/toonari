@@ -131,7 +131,7 @@ function route() {
     history.replaceState(null, "", "#home");
     name = "home";
   }
-  const views = ["home", "book", "notebook", "coloring", "mybooks", "order", "cartoon", "owner"];
+  const views = ["home", "book", "notebook", "coloring", "mybooks", "order", "cartoon", "owner", "myorders"];
   const gate = window.Toonari && Toonari.gate;
   if (name === "login" && gate && gate.state === "in") { history.replaceState(null, "", "#mybooks"); name = "mybooks"; }
   const view = views.includes(name) ? name : name === "login" ? "login" : "home";
@@ -151,6 +151,7 @@ function route() {
   if (view === "coloring" && typeof renderColoring === "function") renderColoring();
   if (view === "order" && typeof renderOrderPage === "function") renderOrderPage();
   if (view === "owner" && typeof renderOwner === "function") renderOwner();
+  if (view === "myorders" && typeof renderMyOrders === "function") renderMyOrders();
   window.scrollTo(0, 0);
   if (scrollTo === "faq") setTimeout(() => $("#faq").scrollIntoView({ behavior: "smooth" }), 50);
   if (scrollTo === "main") $("#main").focus();

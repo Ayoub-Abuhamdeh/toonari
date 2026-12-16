@@ -32,7 +32,13 @@ Toonari.registerAdapter("local", async () => {
   let current = null;
   const cbs = new Set();
   const emit = () => cbs.forEach((cb) => cb(current));
-  const toUser = (a) => a && { uid: a.uid, email: a.email, name: a.name || "", photo: "", provider: "password" };
+  // dev accounts count as verified unless ?verify=1 is in the URL (to test the "check your email" screen)
+  const needVerify = new URLSearchParams(location.search).get("verify") === "1";
+  const toUser = (a) => a && { uid: a.uid, email: a.email, name: a.name || "", photo: "", provider: "password", emailVerified: !needVerify || !!a.verified };
+  const match = (r, where) => (where || []).every(([f, op, v]) => {
+    const x = f.split(".").reduce((o, k) => (o == null ? o : o[k]), r);
+    return op === "==" ? x === v : op === "!=" ? x !== v : op === "<" ? x < v : op === "<=" ? x <= v : op === ">" ? x > v : op === ">=" ? x >= v : op === "in" ? v.includes(x) : false;
+  });
   {
     const email = localStorage.getItem(SESSION);
     if (email) current = toUser(await tx("accounts", "readonly", (s) => s.get(email)));
@@ -62,6 +68,14 @@ Toonari.registerAdapter("local", async () => {
         current = toUser(a); emit();
       },
       async resetPassword(email) { validEmail(email); console.info("[local] reset link would go to", email); },
+      async sendVerification() { console.info("[local] verification link would go to", current && current.email); },
+      async reload() {
+        if (!current) return null;
+        const a = await tx("accounts", "readonly", (s) => s.get(current.email));
+        if (needVerify && a) { a.verified = true; await tx("accounts", "readwrite", (s) => s.put(a)); } // dev: reload = "clicked the link"
+        current = toUser(a);
+        return current;
+      },
       async deleteAccount() {
         if (!current) fail("no-current-user");
         await tx("accounts", "readwrite", (s) => s.delete(current.email));
@@ -77,15 +91,16 @@ Toonari.registerAdapter("local", async () => {
         await tx("docs", "readwrite", (s) => s.put({ path, data: { ...(old || {}), ...data } }));
       },
       async del(path) { await tx("docs", "readwrite", (s) => s.delete(path)); },
-      async list(coll) {
+      async list(coll, opts) {
         const all = await tx("docs", "readonly", (s) => s.getAll());
         const pre = coll + "/";
         return all.filter((r) => r.path.startsWith(pre) && !r.path.slice(pre.length).includes("/"))
-          .map((r) => ({ id: r.path.slice(pre.length), ...r.data }));
+          .map((r) => ({ id: r.path.slice(pre.length), ...r.data }))
+          .filter((r) => match(r, opts && opts.where));
       },
-      watch(coll, cb, onError) { // no push in IndexedDB: poll
+      watch(coll, cb, onError, opts) { // no push in IndexedDB: poll
         let last = "";
-        const tick = () => this.list(coll).then((r) => { const k = JSON.stringify(r); if (k !== last) { last = k; cb(r); } }).catch(onError);
+        const tick = () => this.list(coll, opts).then((r) => { const k = JSON.stringify(r); if (k !== last) { last = k; cb(r); } }).catch(onError);
         tick();
         const t = setInterval(tick, 3000);
         return () => clearInterval(t);

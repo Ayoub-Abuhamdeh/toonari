@@ -10,6 +10,7 @@ Kids make printable story books, notebooks, coloring pages. Static, no build, va
 - `backend/` — backend door. `backend.js` = contract (auth, db, analytics, errors); `adapters/firebase.js` + `adapters/local.js`; `config.js` picks one; `store.js` = `TStore` (sync localStorage/IDB cache ⇄ cloud, chunked). Features never import Firebase.
 - `auth-gate.js` — login view + guard. All views except home need sign-in; `route()` asks `Toonari.gate.allow(view)`.
 - `owner.js` — `#owner` orders page (status, notes, WhatsApp). Owner = verified email with a doc `admins/{email lowercase}` in Firestore (list kept out of the public repo).
+- `my-orders.js` — `#myorders` customer order status (live). `pwa.js` + `sw.js` + `manifest.webmanifest` + `icons/` — install as app. Bump `VERSION` in `sw.js` when caching rules change.
 - Saved data: use `TStore.getItem/setItem` for keys in `TStore.keys`, never raw localStorage.
 - Firebase project `toonari-kids`: `firestore.rules`, `firebase.json` (auth providers, hosting). Deploy: `npx firebase-tools deploy --only firestore,auth`.
 - Dev without Firebase: `?backend=local` (back: `?backend=firebase`).

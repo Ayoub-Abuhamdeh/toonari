@@ -12,7 +12,7 @@
   const el = (id) => document.getElementById(id);
   const say = (s) => (typeof tr === "function" ? tr(s) : s);
 
-  let state = "checking"; // checking | out | syncing | in
+  let state = "checking"; // checking | out | verify | syncing | in
   let mode = "signin";    // signin | signup
   let wanted = null;      // view the user tried to open
 
@@ -38,6 +38,12 @@
       const m = (() => { try { return JSON.parse(localStorage.getItem("toonari-sync-meta")); } catch { return null; } })();
       if (m && m.uid) { await TStore.wipe(); location.reload(); return; }
       state = "out"; paint(); rerouteIfNeeded(); return;
+    }
+    // email + password accounts must confirm their email first (Google ones already are)
+    if (user.provider === "password" && !user.emailVerified) {
+      state = "verify";
+      el("auth-verify-email").textContent = user.email;
+      paint(); rerouteIfNeeded(); return;
     }
     const firstAnswer = state === "checking";
     state = "syncing"; paint();
@@ -74,7 +80,8 @@
     const checking = state === "checking" || state === "syncing";
     el("auth-checking").classList.toggle("hidden", !checking);
     el("auth-checking-text").textContent = say(state === "syncing" ? "Getting your books…" : "One moment…");
-    el("auth-form-wrap").classList.toggle("hidden", checking);
+    el("auth-form-wrap").classList.toggle("hidden", checking || state === "verify");
+    el("auth-verify").classList.toggle("hidden", state !== "verify");
     const up = mode === "signup";
     el("auth-title").textContent = say(up ? "Create your Toonari account" : "Sign in to start making");
     el("auth-name-row").classList.toggle("hidden", !up);
@@ -132,6 +139,26 @@
       if (mode === "signup") attempt(() => B.auth.signUpEmail(email, pass, el("auth-name").value.trim()), "password");
       else attempt(() => B.auth.signInEmail(email, pass), "password");
     };
+    el("auth-eye").onclick = () => {
+      const p = el("auth-pass"), show = p.type === "password";
+      p.type = show ? "text" : "password";
+      el("auth-eye").textContent = show ? "🙈" : "👁️";
+      el("auth-eye").setAttribute("aria-label", say(show ? "Hide password" : "Show password"));
+      el("auth-eye").setAttribute("aria-pressed", String(show));
+    };
+    const verifyMsg = (t, ok) => { const b = el("auth-verify-msg"); b.textContent = say(t); b.classList.toggle("ok", !!ok); };
+    el("auth-verify-done").onclick = async () => {
+      verifyMsg("");
+      try {
+        const u = await B.auth.reload(); // if confirmed, onChange carries on to the app
+        if (u && !u.emailVerified) verifyMsg("Not confirmed yet. Check your inbox and spam folder.");
+      } catch (e) { verifyMsg("Something went wrong. Please try again."); }
+    };
+    el("auth-verify-resend").onclick = async () => {
+      try { await B.auth.sendVerification(); verifyMsg("Sent again. Check your email.", true); }
+      catch (e) { verifyMsg(e.code === "too-many-requests" ? "Too many tries. Wait a bit and try again." : "Something went wrong. Please try again."); }
+    };
+    el("auth-verify-other").onclick = async () => { await B.auth.signOut(); };
     el("auth-switch").onclick = () => { mode = mode === "signup" ? "signin" : "signup"; showError(null); paint(); };
     el("auth-forgot").onclick = async () => {
       const email = el("auth-email").value.trim();

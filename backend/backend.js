@@ -7,19 +7,21 @@
    TOONARI_CONFIG.backend.
 
    Adapter contract (all async unless noted):
-     auth.onChange(cb)                cb(user|null), user = {uid, email, name, photo, provider}
+     auth.onChange(cb)                cb(user|null), user = {uid, email, name, photo, provider, emailVerified}
      auth.signInGoogle()
      auth.signInEmail(email, pass)
      auth.signUpEmail(email, pass, name)
      auth.resetPassword(email)
      auth.signOut()
+     auth.sendVerification()          email a "confirm your email" link
+     auth.reload()                    -> fresh user (after they clicked the link)
      auth.deleteAccount()             removes the login itself (data first: TStore.deleteCloudData)
      db.get(path)          -> data | null      path = "users/u1/kv/books"
      db.set(path, data, {merge})
      db.del(path)
-     db.list(collPath)     -> [{id, ...data}]
+     db.list(collPath, opts) -> [{id, ...data}]   opts.where = [[field, "==", value], ...]
      db.add(collPath, data) -> id
-     db.watch(collPath, cb, onError) -> stop()   (sync) cb([{id, ...data}]) on every change
+     db.watch(collPath, cb, onError, opts) -> stop()   (sync) cb([{id, ...data}]) on every change
      analytics.track(name, params)     (sync, fire and forget)
      analytics.setUser(uid|null)       (sync)
    Errors thrown by auth carry .code without vendor prefix,
@@ -83,17 +85,24 @@
       resetPassword: (e) => call("auth", "resetPassword", e),
       signOut: () => call("auth", "signOut"),
       deleteAccount: () => call("auth", "deleteAccount"),
+      sendVerification: () => call("auth", "sendVerification"),
+      async reload() {
+        const u = await call("auth", "reload");
+        backend.auth.user = u;
+        listeners.forEach((cb) => { try { cb(u); } catch (e) { report(e, "auth listener"); } });
+        return u;
+      },
     },
 
     db: {
       get: (p) => call("db", "get", p),
       set: (p, d, o) => call("db", "set", p, d, o || {}),
       del: (p) => call("db", "del", p),
-      list: (p) => call("db", "list", p),
+      list: (p, o) => call("db", "list", p, o || {}),
       add: (p, d) => call("db", "add", p, d),
-      watch(p, cb, onError) {
+      watch(p, cb, onError, opts) {
         let stop = null, stopped = false;
-        ready.then(() => { if (!stopped) stop = impl.db.watch(p, cb, onError || (() => {})); }).catch(() => {});
+        ready.then(() => { if (!stopped) stop = impl.db.watch(p, cb, onError || (() => {}), opts || {}); }).catch(() => {});
         return () => { stopped = true; if (stop) stop(); };
       },
     },

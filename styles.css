@@ -999,6 +999,12 @@ html[data-theme="dark"] .pkg-save { color: var(--leaf); }
 .auth-error.ok { color: var(--leaf-dark); }
 .auth-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
 .link-btn { background: none; border: none; padding: 4px 0; color: var(--link); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { padding-inline-end: 52px; }
+.pw-eye { position: absolute; inset-inline-end: 6px; top: 50%; translate: 0 -50%; width: 40px; height: 40px; border: none; background: none; font-size: 20px; cursor: pointer; border-radius: 10px; }
+.pw-eye:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.auth-mail { font-size: 56px; line-height: 1; }
+.auth-wide { width: 100%; justify-content: center; margin-top: 6px; }
 #auth-form-wrap.busy { opacity: .6; pointer-events: none; }
 .account { position: relative; }
 .account-btn { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1081,7 +1087,15 @@ html[data-theme="dark"] .art-ic svg { filter: drop-shadow(0 2px 6px rgb(0 0 0 / 
 .own-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .own-actions .cbtn { height: 44px; padding: 0 16px; font-size: 16px; }
 .own-empty { text-align: center; }
-#account-owner { justify-content: center; text-decoration: none; }
+#account-owner, #account-myorders { justify-content: center; text-decoration: none; }
+.myo-steps { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.myo-steps li { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 14px; font-weight: 700; color: var(--muted); padding: 10px 4px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.myo-steps li span { font-size: 22px; filter: grayscale(1); opacity: .5; }
+.myo-steps li.done { color: var(--leaf-dark); background: color-mix(in srgb, var(--leaf) 14%, transparent); }
+.myo-steps li.done span { filter: none; opacity: .8; }
+.myo-steps li.now { color: var(--ink); background: color-mix(in srgb, var(--sun) 35%, transparent); box-shadow: 0 3px 0 var(--sun-dark); }
+.myo-steps li.now span { filter: none; opacity: 1; }
+.myo-cancel { margin: 0; font-weight: 800; color: var(--muted); }
 .own-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .own-tabs { display: flex; gap: 6px; flex-wrap: wrap; background: var(--panel); padding: 6px; border-radius: 999px; box-shadow: 0 4px 0 var(--chunk-shadow); }
 .own-tab { border: none; background: none; font: inherit; font-weight: 800; padding: 8px 16px; border-radius: 999px; color: var(--ink); cursor: pointer; }
