@@ -125,6 +125,14 @@ function route() {
     history.replaceState(null, "", "#coloring");
     name = "coloring";
   }
+  // #order?digital / #order?intl / #order?jo preselect the region (order.js reads it)
+  if (name.startsWith("order?")) {
+    const q = name.slice(6).split("&");
+    if (q.includes("digital") || q.includes("intl")) sessionStorage.setItem("toonari-region", "intl");
+    else if (q.includes("jo")) sessionStorage.setItem("toonari-region", "jo");
+    history.replaceState(null, "", "#order");
+    name = "order";
+  }
   let scrollTo = null;
   if (name === "faq" || name === "main") {
     scrollTo = name;

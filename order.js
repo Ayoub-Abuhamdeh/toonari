@@ -1,9 +1,12 @@
 /* =========================================================
-   Toonari - Order a printed copy
-   No online payment, no server: cash on delivery or CliQ.
-   The parent saves a PDF, then sends the order on WhatsApp.
+   Toonari - Order a printed copy (Jordan) or a custom book (worldwide)
+   No card payments on this site: in Jordan cash on delivery or CliQ;
+   outside Jordan an optional PayPal.me link, else details on WhatsApp.
+   The parent sends the order on WhatsApp (or copies the text).
 
    >> SHOP OWNER: edit ORDER_CONFIG below (number, packages, prices).
+      The owner screen can override some values with the Firestore doc
+      settings/shop (see applyShopSettings).
    ========================================================= */
 const ORDER_CONFIG = {
   // WhatsApp number with country code, digits only (Jordan = 962, no leading 0).
@@ -23,14 +26,27 @@ const ORDER_CONFIG = {
   ],
   // Delivery fee: Amman, and all other cities.
   DELIVERY: { amman: 2, other: 3 },
+  // Outside Jordan (settings/shop can change these).
+  INTL: { currency: "USD", digitalPrice: 15, printNote: "", paypalMe: "" },
+  // 1 JD in other currencies, to show "from" prices of printed books abroad.
+  JD_RATE: { USD: 1.41, EUR: 1.3, GBP: 1.12, AED: 5.18, SAR: 5.29 },
 };
-ORDER_CONFIG.PACKAGES.forEach((p) => { p.price = Math.round(p.market * (100 - ORDER_CONFIG.DISCOUNT)) / 100; });
+function priceOrderPackages() {
+  ORDER_CONFIG.PACKAGES.forEach((p) => { p.price = Math.round(p.market * (100 - ORDER_CONFIG.DISCOUNT)) / 100; });
+}
+priceOrderPackages();
 /** 18 -> "18", 25.2 -> "25.20" */
 const money = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const round2 = (n) => Math.round(n * 100) / 100;
 
-/** Price cards: old price crossed out, new price, discount badge. */
-function renderPriceCards(box, onPick, selected) {
-  const cur = t(ORDER_CONFIG.currency);
+/** Price cards: old price crossed out, new price, discount badge.
+ *  opts (optional, order page abroad): { rate, cur, from } shows prices in another currency. */
+function renderPriceCards(box, onPick, selected, opts) {
+  const o = opts || {};
+  const rate = o.rate || 1;
+  const cur = o.cur ? o.cur : t(ORDER_CONFIG.currency);
+  const conv = (n) => (rate === 1 ? n : Math.ceil(n * rate));
+  const from = o.from ? escapeHtml(t("from")) + " " : "";
   box.innerHTML = "";
   ORDER_CONFIG.PACKAGES.forEach((p) => {
     const card = document.createElement("button");
@@ -43,8 +59,8 @@ function renderPriceCards(box, onPick, selected) {
       <span class="pkg-emoji"><span class="art-ic" data-art="icon:${p.art}"></span></span>
       <span class="pkg-name">${escapeHtml(t(p.name))}</span>
       <span class="pkg-note">${escapeHtml(t(p.note))}</span>
-      <span class="pkg-prices"><s class="pkg-old" data-no-i18n>${money(p.market)} ${cur}</s><b class="pkg-new" data-no-i18n>${money(p.price)} ${cur}</b></span>
-      <span class="pkg-save">${escapeHtml(t("You save"))} <span data-no-i18n>${money(Math.round((p.market - p.price) * 100) / 100)} ${cur}</span></span>`;
+      <span class="pkg-prices"><s class="pkg-old" data-no-i18n>${money(conv(p.market))} ${cur}</s><b class="pkg-new" data-no-i18n>${from}${money(conv(p.price))} ${cur}</b></span>
+      <span class="pkg-save">${escapeHtml(t("You save"))} <span data-no-i18n>${money(round2(conv(p.market) - conv(p.price)))} ${cur}</span></span>`;
     card.onclick = () => {
       box.querySelectorAll(".pkg-card").forEach((c) => c.classList.toggle("active", c === card));
       onPick(p.id);
@@ -54,12 +70,77 @@ function renderPriceCards(box, onPick, selected) {
   if (window.ToonArt) ToonArt.render(box);
 }
 const ORDER_CITIES = ["Amman", "Zarqa", "Irbid", "Balqa", "Madaba", "Mafraq", "Jerash", "Ajloun", "Karak", "Tafilah", "Ma'an", "Aqaba"];
+const ORDER_COUNTRIES = [
+  "Saudi Arabia", "United Arab Emirates", "Kuwait", "Qatar", "Bahrain", "Oman", "Palestine", "Lebanon", "Iraq", "Egypt",
+  "Syria", "Morocco", "Algeria", "Tunisia", "Turkey", "United States", "Canada", "United Kingdom", "Ireland", "Germany",
+  "France", "Netherlands", "Belgium", "Sweden", "Norway", "Denmark", "Spain", "Italy", "Australia", "New Zealand",
+];
 
 const ORDER_CONTACT_KEY = "toonari-order-contact";
+const ORDER_REGION_KEY = "toonari-order-region";
 let orderItems = [];
 let orderSel = null;            // key of the selected item
 let orderPreselect = null;      // set by "Order" buttons in the makers
-const orderOpts = { pkg: ORDER_CONFIG.PACKAGES[0].id, copies: 1, pay: "cod" };
+const orderOpts = { pkg: ORDER_CONFIG.PACKAGES[0].id, copies: 1, pay: "cod", region: guessOrderRegion(), intlType: "digital" };
+let orderCoupon = null;         // { code, percent } once a valid code is applied
+let orderStarted = false;       // begin_checkout sent this visit
+
+/** Saved choice, else a guess from the device time zone (Jordan if unsure). */
+function guessOrderRegion() {
+  try {
+    const saved = localStorage.getItem(ORDER_REGION_KEY);
+    if (saved === "jo" || saved === "intl") return saved;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (tz && tz !== "Asia/Amman") return "intl";
+  } catch { /* old browser */ }
+  return "jo";
+}
+const orderIntl = () => orderOpts.region === "intl";
+/** "print" | "digital" */
+const orderType = () => (orderIntl() ? orderOpts.intlType : "print");
+/** Currency shown on the order page right now. */
+function orderCurrency() {
+  if (!orderIntl()) return ORDER_CONFIG.currency;
+  if (orderType() === "digital") return ORDER_CONFIG.INTL.currency;
+  return ORDER_CONFIG.JD_RATE[ORDER_CONFIG.INTL.currency] ? ORDER_CONFIG.INTL.currency : ORDER_CONFIG.currency;
+}
+const orderRate = () => (orderCurrency() === ORDER_CONFIG.currency ? 1 : ORDER_CONFIG.JD_RATE[orderCurrency()] || 1);
+const curLabel = (c) => (c === "JD" ? t("JD") : c);
+
+/* ---- shop settings (settings/shop), read once and cached ---- */
+let shopSettingsP = null;
+function applyShopSettings(s) {
+  if (!s || typeof s !== "object") return;
+  const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) && v >= lo && v <= hi ? v : null);
+  const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : null);
+  const wa = str(s.whatsapp, 20);
+  if (wa && /^\d{8,15}$/.test(wa)) ORDER_CONFIG.whatsapp = wa;
+  if (num(s.deliveryAmman, 0, 100) != null) ORDER_CONFIG.DELIVERY.amman = s.deliveryAmman;
+  if (num(s.deliveryOther, 0, 100) != null) ORDER_CONFIG.DELIVERY.other = s.deliveryOther;
+  if (num(s.discountPercent, 0, 90) != null) { ORDER_CONFIG.DISCOUNT = s.discountPercent; priceOrderPackages(); }
+  const I = ORDER_CONFIG.INTL;
+  const cur = str(s.intlCurrency, 3);
+  if (cur && /^[A-Za-z]{3}$/.test(cur)) I.currency = cur.toUpperCase();
+  if (num(s.intlDigitalPrice, 0, 10000) != null) I.digitalPrice = s.intlDigitalPrice;
+  if (str(s.intlPrintNote, 300) != null) I.printNote = str(s.intlPrintNote, 300);
+  const pp = str(s.paypalMe, 120);
+  // only real paypal.me links (never javascript: or other sites)
+  if (pp != null) I.paypalMe = /^https:\/\/(www\.)?paypal\.me\/[A-Za-z0-9_.-]+\/?$/.test(pp) ? pp.replace(/\/+$/, "") : "";
+}
+function loadShopSettings() {
+  if (!shopSettingsP) {
+    const B = window.Toonari && Toonari.backend;
+    shopSettingsP = B
+      ? B.db.get("settings/shop").then(applyShopSettings).catch(() => { /* keep defaults */ })
+      : Promise.resolve();
+  }
+  return shopSettingsP;
+}
+
+function track(name, params) {
+  const B = window.Toonari && Toonari.backend;
+  if (B) B.analytics.track(name, params || {});
+}
 
 /** Every printable thing the family has made, as order choices. */
 async function collectOrderItems() {
@@ -131,8 +212,14 @@ async function renderOrderPage() {
     list.appendChild(el);
   });
 
+  // home banner / links: sessionStorage "toonari-region" = "intl" | "jo" (also set by #order?digital)
+  const want = sessionStorage.getItem("toonari-region");
+  if (want === "intl" || want === "jo") {
+    sessionStorage.removeItem("toonari-region");
+    orderOpts.region = want;
+    try { localStorage.setItem(ORDER_REGION_KEY, want); } catch { /* private mode */ }
+  }
   if (sessionStorage.getItem("toonari-pkg")) { orderOpts.pkg = sessionStorage.getItem("toonari-pkg"); sessionStorage.removeItem("toonari-pkg"); }
-  renderPriceCards($("#order-packages"), (id) => { orderOpts.pkg = id; updateOrderSummary(); }, orderOpts.pkg);
   const city = $("#order-city");
   if (!city.options.length) {
     const first = document.createElement("option");
@@ -144,61 +231,174 @@ async function renderOrderPage() {
       city.appendChild(o);
     });
   }
+  const dl = $("#order-country-list");
+  if (!dl.options.length) {
+    ORDER_COUNTRIES.forEach((c) => { const o = document.createElement("option"); o.value = t(c); dl.appendChild(o); });
+  }
   $$('input[name="order-pay"]').forEach((r) => {
     r.checked = r.value === orderOpts.pay;
-    r.onchange = () => { orderOpts.pay = r.value; updateOrderSummary(); };
+    r.onchange = () => {
+      orderOpts.pay = r.value;
+      track("add_payment_info", { payment_type: r.value, currency: orderCurrency(), value: orderTotals().total, region: "jo" });
+      updateOrderSummary();
+    };
   });
   $("#order-copies").value = orderOpts.copies;
 
   // remember the parent's details on this device only
   let saved = {};
   try { saved = JSON.parse(TStore.getItem(ORDER_CONTACT_KEY)) || {}; } catch { saved = {}; }
-  for (const f of ["name", "phone", "city", "area"]) {
+  for (const f of ["name", "phone", "city", "area", "country", "email"]) {
     const input = $("#order-" + f);
-    if (!input.value && saved[f]) input.value = saved[f];
+    if (input && !input.value && saved[f]) input.value = saved[f];
   }
+
+  applyOrderRegion();
+  track("view_item_list", { item_list_id: "order_" + orderOpts.region, region: orderOpts.region, currency: orderCurrency() });
+
+  // shop settings may change prices / number: redraw once they arrive
+  loadShopSettings().then(() => { if (location.hash === "#order") applyOrderRegion(); });
+}
+
+/** Show the Jordan or the worldwide flow. */
+function applyOrderRegion() {
+  const intl = orderIntl();
+  $$(".order-region .region-btn").forEach((b) => {
+    const on = b.dataset.region === orderOpts.region;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  $$("#view-order .jo-only").forEach((el) => el.classList.toggle("hidden", intl));
+  $$("#view-order .intl-only").forEach((el) => el.classList.toggle("hidden", !intl));
+  $("#order-trust-jo").classList.toggle("hidden", intl);
+  $("#order-trust-intl").classList.toggle("hidden", !intl);
+  $("#order-intl-offers").classList.toggle("hidden", !intl);
+  $("#order-items-intl-note").classList.toggle("hidden", !(intl && orderType() === "digital"));
+  $("#order-title").textContent = t(intl ? "Order a custom book for your kid" : "Order a printed copy");
+  $("#order-lead").textContent = t(intl
+    ? "We make a personal cartoon story book from your photos. Get a print-ready PDF, or a printed book shipped to you."
+    : "We print it, bind it, and bring it to your door. No payment online: we confirm everything with you by message.");
+  $("#order-step3-title").textContent = t(intl ? "Your details and payment" : "Delivery and payment");
+
+  // offer cards abroad
+  const I = ORDER_CONFIG.INTL;
+  $$("#order-intl-offers .offer-card").forEach((c) => {
+    const on = c.dataset.type === orderOpts.intlType;
+    c.classList.toggle("active", on);
+    c.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  $("#offer-digital-price").textContent = `${money(I.digitalPrice)} ${I.currency}`;
+  const cheapest = ORDER_CONFIG.PACKAGES[0].price; // soft-cover story book
+  const rate = ORDER_CONFIG.JD_RATE[I.currency];
+  $("#offer-print-price").textContent = rate
+    ? `${t("from")} ${money(Math.ceil(cheapest * rate))} ${I.currency} + ${t("shipping")}`
+    : `${t("from")} ${money(cheapest)} ${t("JD")} + ${t("shipping")}`;
+
+  // packages: Jordan, or printed abroad (prices converted, "from")
+  const showPkgs = !intl || orderType() === "print";
+  $("#order-pkg-wrap").classList.toggle("hidden", !showPkgs);
+  if (showPkgs) {
+    const onPick = (id) => {
+      orderOpts.pkg = id;
+      const pk = orderPackage();
+      track("select_item", { item_id: id, item_name: pk.name, region: orderOpts.region, currency: orderCurrency(), value: round2(pk.price * orderRate()) });
+      updateOrderSummary();
+    };
+    renderPriceCards($("#order-packages"), onPick, orderOpts.pkg,
+      intl ? { rate: orderRate(), cur: curLabel(orderCurrency()), from: true } : null);
+  }
+  $("#order-pkg-explain").classList.toggle("hidden", intl);
+  const pn = $("#order-intl-print-note");
+  pn.textContent = I.printNote || "";
+  pn.classList.toggle("hidden", !(intl && orderType() === "print" && I.printNote));
+  $("#order-photos-note").classList.toggle("hidden", !(intl && orderType() === "digital"));
 
   const ready = !!ORDER_CONFIG.whatsapp;
   $("#order-wa").classList.toggle("hidden", !ready);
   $("#order-copy").classList.toggle("hidden", !ready);
   $("#order-not-ready").classList.toggle("hidden", ready);
+  clearOrderErrors();
   updateOrderSummary();
 }
 
 function orderPackage() { return ORDER_CONFIG.PACKAGES.find((p) => p.id === orderOpts.pkg) || ORDER_CONFIG.PACKAGES[0]; }
 
+/** Delivery fee in JD (Jordan only); null if no city yet. */
 function orderDelivery() {
+  if (orderIntl()) return null;
   const city = $("#order-city").value;
   if (!city) return null;
   return city === "Amman" ? ORDER_CONFIG.DELIVERY.amman : ORDER_CONFIG.DELIVERY.other;
 }
 
-/** { items, delivery (null if no city yet), total } */
+/** { items, discount, delivery (null if not known), total, save } in orderCurrency(). */
 function orderTotals() {
-  const items = Math.round(orderPackage().price * orderOpts.copies * 100) / 100;
+  const pct = orderCoupon ? orderCoupon.percent : 0;
+  if (orderType() === "digital") {
+    const items = round2(ORDER_CONFIG.INTL.digitalPrice);
+    const discount = round2(items * pct / 100);
+    return { items, discount, delivery: null, total: round2(items - discount), save: 0 };
+  }
+  const rate = orderRate();
+  const pk = orderPackage();
+  const unit = rate === 1 ? pk.price : Math.ceil(pk.price * rate);
+  const unitMarket = rate === 1 ? pk.market : Math.ceil(pk.market * rate);
+  const items = round2(unit * orderOpts.copies);
+  const discount = round2(items * pct / 100);
   const delivery = orderDelivery();
-  return { items, delivery, total: Math.round((items + (delivery || 0)) * 100) / 100 };
+  return { items, discount, delivery, total: round2(items - discount + (delivery || 0)), save: round2((unitMarket - unit) * orderOpts.copies) };
 }
 
 function updateOrderSummary() {
   const T = orderTotals();
-  const cur = t(ORDER_CONFIG.currency);
-  const save = Math.round((orderPackage().market - orderPackage().price) * orderOpts.copies * 100) / 100;
-  const lines = [
-    `${t("Items")}: ${money(T.items)} ${cur}`,
-    `${t("You save")}: ${money(save)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`,
-    `${t("Delivery")}: ${T.delivery == null ? t("pick your city") : money(T.delivery) + " " + cur}`,
-    `${t("Total")}: ${money(T.total)} ${cur}`,
-  ];
+  const cur = curLabel(orderCurrency());
+  const type = orderType();
+  const lines = [];
+  if (type === "digital") {
+    lines.push([`${t("Custom digital book (PDF)")}: ${money(T.items)} ${cur}`]);
+  } else {
+    lines.push([`${t("Items")}: ${money(T.items)} ${cur}`]);
+    lines.push([`${t("You save")}: ${money(T.save)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`, "order-save"]);
+  }
+  if (orderCoupon) lines.push([`${t("Discount code")} ${orderCoupon.code} (-${orderCoupon.percent}%): -${money(T.discount)} ${cur}`, "order-save"]);
+  if (!orderIntl()) lines.push([`${t("Delivery")}: ${T.delivery == null ? t("pick your city") : money(T.delivery) + " " + cur}`]);
+  else if (type === "print") lines.push([`${t("Shipping")}: ${t("we quote it on WhatsApp")}`]);
+  lines.push([`${t("Total")}: ${money(T.total)} ${cur}${orderIntl() && type === "print" ? " + " + t("shipping") : ""}`, "order-total"]);
   const box = $("#order-price");
-  box.innerHTML = "<div></div><div class=\"order-save\"></div><div></div><div></div>";
-  box.querySelectorAll("div").forEach((d, i) => { d.textContent = lines[i]; if (i === 3) d.style.fontWeight = "800"; });
-  $("#order-cliq-note").classList.toggle("hidden", orderOpts.pay !== "cliq");
+  box.innerHTML = "";
+  lines.forEach(([text, cls]) => {
+    const d = document.createElement("div");
+    d.textContent = text;
+    if (cls) d.className = cls;
+    box.appendChild(d);
+  });
+  $("#order-cliq-note").classList.toggle("hidden", orderIntl() || orderOpts.pay !== "cliq");
+
+  // abroad: PayPal link (digital book) or details on WhatsApp
+  const I = ORDER_CONFIG.INTL;
+  const paypal = orderIntl() && type === "digital" && !!I.paypalMe;
+  const a = $("#order-paypal");
+  a.classList.toggle("hidden", !paypal);
+  $("#order-paypal-note").classList.toggle("hidden", !paypal);
+  $("#order-pay-later").classList.toggle("hidden", !orderIntl() || paypal);
+  if (paypal) a.href = `${I.paypalMe}/${money(T.total)}${I.currency}`;
+}
+
+/** Payment value stored with the order. */
+function orderPayValue() {
+  if (!orderIntl()) return orderOpts.pay;
+  return orderType() === "digital" && ORDER_CONFIG.INTL.paypalMe ? "paypal" : "later";
 }
 
 function orderForm() {
-  const v = (id) => $("#order-" + id).value.trim();
-  return { name: v("name"), phone: v("phone"), city: v("city"), area: v("area"), notes: v("notes") };
+  const v = (id) => { const el = $("#order-" + id); return el ? el.value.trim() : ""; };
+  const intl = orderIntl();
+  return {
+    name: v("name"), phone: v("phone"),
+    city: intl ? "" : v("city"), area: intl ? "" : v("area"),
+    country: intl ? v("country") : "", email: intl ? v("email") : "",
+    notes: v("notes"),
+  };
 }
 
 const ORDER_MSG_AR = {
@@ -206,12 +406,20 @@ const ORDER_MSG_AR = {
   cod: "الدفع عند الاستلام", cliq: "كليك (CliQ)", items: "السعر", delivery: "التوصيل", total: "المجموع",
   name: "الاسم", phone: "الهاتف", city: "المدينة", area: "المنطقة / الشارع", notes: "ملاحظات",
   attach: "سأرفق ملف PDF للكتاب.", pages: "صفحة", jd: "د.أ",
+  region: "المكان", jo: "داخل الأردن", intl: "خارج الأردن", type: "النوع", digital: "كتاب رقمي مخصّص (PDF)",
+  print: "مطبوع ويُشحن إليّ", country: "الدولة", email: "البريد", coupon: "كود الخصم", discount: "الخصم",
+  shipping: "الشحن", quote: "أرجو إرسال سعر الشحن", paypal: "PayPal", later: "أرسلوا لي تفاصيل الدفع",
+  photos: "سأرسل صورًا واضحة لطفلي هنا.", from: "يبدأ من",
 };
 const ORDER_MSG_EN = {
   title: "New Toonari order", item: "Item", pkg: "Package", copies: "Copies", pay: "Payment",
   cod: "Cash on delivery", cliq: "CliQ", items: "Items", delivery: "Delivery", total: "Total",
   name: "Name", phone: "Phone", city: "City", area: "Area / street", notes: "Notes",
   attach: "I will attach the PDF file.", pages: "pages", jd: "JD",
+  region: "Where", jo: "In Jordan", intl: "Outside Jordan", type: "Type", digital: "Custom digital book (PDF)",
+  print: "Printed and shipped to me", country: "Country", email: "Email", coupon: "Discount code", discount: "Discount",
+  shipping: "Shipping", quote: "please send me the shipping price", paypal: "PayPal", later: "please send me payment details",
+  photos: "I will send clear photos of my kid here.", from: "from",
 };
 
 function buildOrderMessage() {
@@ -220,23 +428,44 @@ function buildOrderMessage() {
   const f = orderForm();
   const T = orderTotals();
   const pk = orderPackage();
-  const cur = ORDER_CONFIG.currency === "JD" ? M.jd : ORDER_CONFIG.currency;
+  const intl = orderIntl(), type = orderType();
+  const c = orderCurrency();
+  const cur = c === "JD" ? M.jd : c;
   const lines = [`🛒 ${M.title}`, ""];
+  lines.push(`${M.region}: ${intl ? "🌍 " + M.intl : "🇯🇴 " + M.jo}`);
+  if (intl) lines.push(`${M.type}: ${type === "digital" ? M.digital : M.print}`);
   if (item) lines.push(`${M.item}: ${item.emoji} ${item.name} (${item.pages} ${M.pages})`);
-  lines.push(
-    `${M.pkg}: ${pk.emoji} ${tr(pk.name)}`,
-    `${M.copies}: ${orderOpts.copies}`,
-    `${M.pay}: ${orderOpts.pay === "cliq" ? M.cliq : M.cod}`,
-    `${M.items}: ${money(T.items)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`,
-    `${M.delivery}: ${T.delivery == null ? "-" : T.delivery} ${cur}`,
-    `${M.total}: ${money(T.total)} ${cur}`,
-    "", `${M.name}: ${f.name}`, `${M.phone}: ${f.phone}`
-  );
+  if (type === "print") lines.push(`${M.pkg}: ${pk.emoji} ${tr(pk.name)}`, `${M.copies}: ${orderOpts.copies}`);
+  const pay = orderPayValue();
+  lines.push(`${M.pay}: ${M[pay] || pay}`);
+  if (type === "print" && !intl) lines.push(`${M.items}: ${money(T.items)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`);
+  else lines.push(`${M.items}: ${intl && type === "print" ? M.from + " " : ""}${money(T.items)} ${cur}`);
+  if (orderCoupon) lines.push(`${M.coupon}: ${orderCoupon.code} (-${orderCoupon.percent}%)`, `${M.discount}: -${money(T.discount)} ${cur}`);
+  if (!intl) lines.push(`${M.delivery}: ${T.delivery == null ? "-" : T.delivery} ${cur}`);
+  else if (type === "print") lines.push(`${M.shipping}: ${M.quote}`);
+  lines.push(`${M.total}: ${money(T.total)} ${cur}${intl && type === "print" ? " + " + M.shipping : ""}`);
+  lines.push("", `${M.name}: ${f.name}`, `${M.phone}: ${f.phone}`);
   if (f.city) lines.push(`${M.city}: ${tr(f.city)}`);
   if (f.area) lines.push(`${M.area}: ${f.area}`);
+  if (f.country) lines.push(`${M.country}: ${f.country}`);
+  if (f.email) lines.push(`${M.email}: ${f.email}`);
   if (f.notes) lines.push(`${M.notes}: ${f.notes}`);
-  lines.push("", `📎 ${M.attach}`);
+  lines.push("", type === "digital" ? `📸 ${M.photos}` : `📎 ${M.attach}`);
   return lines.join("\n");
+}
+
+/** Referral code: share.js (Toonari.referral.get) or the saved JSON {"ref","ts"}. */
+function orderRef() {
+  try {
+    if (window.Toonari && Toonari.referral && typeof Toonari.referral.get === "function") {
+      return String(Toonari.referral.get() || "").slice(0, 40);
+    }
+    const raw = localStorage.getItem("toonari-ref");
+    if (!raw) return "";
+    let v = raw;
+    try { const o = JSON.parse(raw); v = o && typeof o === "object" ? o.ref : o; } catch { /* plain string */ }
+    return typeof v === "string" ? v.slice(0, 40) : "";
+  } catch { return ""; }
 }
 
 // keep a copy of each sent order in the backend (shop owner reads them in Firestore)
@@ -245,25 +474,99 @@ function recordOrder(via) {
   if (!B || !B.auth.user) return;
   const item = orderItems.find((it) => it.key === orderSel);
   const f = orderForm(), tot = orderTotals(), pk = orderPackage();
+  const type = orderType(), currency = orderCurrency();
+  const ref = orderRef();
   B.db.add("orders", {
     uid: B.auth.user.uid,
     item: item ? { key: item.key, name: String(item.name || ""), pages: item.pages || 0 } : null,
-    pkg: pk ? String(pk.name || "") : "",
-    copies: orderOpts.copies, pay: orderOpts.pay,
-    total: tot.total, currency: ORDER_CONFIG.currency,
-    contact: { name: f.name, phone: f.phone, city: f.city || "", area: f.area || "", notes: f.notes || "" },
+    pkg: type === "digital" ? "Custom digital book (PDF)" : (pk ? String(pk.name || "") : ""),
+    copies: type === "digital" ? 1 : orderOpts.copies, pay: orderPayValue(),
+    total: tot.total, currency,
+    contact: { name: f.name, phone: f.phone, city: f.city || "", area: f.area || "", notes: f.notes || "", email: f.email || "", country: f.country || "" },
+    region: orderOpts.region, country: f.country || "", type,
+    coupon: orderCoupon ? orderCoupon.code : "", discount: tot.discount,
+    ref,
     message: buildOrderMessage(), via, status: "new", lang: LANG, at: Date.now(),
   }).catch((e) => B.errors.report(e, "order save"));
-  B.analytics.track("order_sent", { via, value: tot.total, currency: ORDER_CONFIG.currency });
+  B.analytics.track("order_sent", { via, value: tot.total, currency });
+  B.analytics.track("generate_lead", {
+    value: tot.total, currency, region: orderOpts.region, type, coupon: orderCoupon ? orderCoupon.code : "",
+  });
+}
+
+/* ---- inline field errors ---- */
+function setFieldErr(id, on) {
+  const input = $("#order-" + id), err = $("#order-" + id + "-err");
+  if (input) { input.classList.toggle("is-invalid", on); input.setAttribute("aria-invalid", on ? "true" : "false"); }
+  if (err) err.classList.toggle("hidden", !on);
+}
+function clearOrderErrors() {
+  ["name", "phone", "city", "country", "email"].forEach((id) => setFieldErr(id, false));
+  $("#order-form-err").classList.add("hidden");
 }
 
 function validateOrder() {
-  if (!orderSel) { toast(t("Pick something to print first")); return false; }
+  if (!orderSel && orderType() !== "digital") { toast(t("Pick something to print first")); return false; }
   const f = orderForm();
-  if (!f.name || !f.phone) { toast(t("Please add your name and phone")); return false; }
-  if (!f.city) { toast(t("Please choose your city")); return false; }
-  TStore.setItem(ORDER_CONTACT_KEY, JSON.stringify({ name: f.name, phone: f.phone, city: f.city, area: f.area }));
+  const intl = orderIntl();
+  const bad = [];
+  if (!f.name) bad.push("name");
+  if (!f.phone || f.phone.replace(/\D/g, "").length < 7) bad.push("phone");
+  if (!intl && !f.city) bad.push("city");
+  if (intl && !f.country) bad.push("country");
+  if (intl && f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) bad.push("email");
+  ["name", "phone", "city", "country", "email"].forEach((id) => setFieldErr(id, bad.includes(id)));
+  $("#order-form-err").classList.toggle("hidden", !bad.length);
+  if (bad.length) {
+    const first = $("#order-" + bad[0]);
+    if (first) { first.scrollIntoView({ behavior: "smooth", block: "center" }); first.focus({ preventScroll: true }); }
+    if (bad[0] === "city") toast(t("Please choose your city"));
+    else if (bad[0] === "name" || bad[0] === "phone") toast(t("Please add your name and phone"));
+    else toast(t("Please fix the fields marked in red"));
+    return false;
+  }
+  let saved = {};
+  try { saved = JSON.parse(TStore.getItem(ORDER_CONTACT_KEY)) || {}; } catch { saved = {}; }
+  const keep = { ...saved, name: f.name, phone: f.phone };
+  if (intl) Object.assign(keep, { country: f.country, email: f.email });
+  else Object.assign(keep, { city: f.city, area: f.area });
+  TStore.setItem(ORDER_CONTACT_KEY, JSON.stringify(keep));
   return true;
+}
+
+/* ---- discount codes (coupons/{CODE}) ---- */
+function couponMsg(text, ok) {
+  const m = $("#coupon-msg");
+  m.textContent = text;
+  m.classList.toggle("hidden", !text);
+  m.classList.toggle("ok", !!ok);
+  m.classList.toggle("bad", !ok);
+}
+async function applyCoupon() {
+  const input = $("#coupon-input");
+  const code = input.value.trim().toUpperCase().replace(/\s+/g, "");
+  input.value = code;
+  if (!code) { orderCoupon = null; couponMsg(""); updateOrderSummary(); return; }
+  if (!/^[A-Z0-9_-]{2,30}$/.test(code)) { orderCoupon = null; couponMsg(t("This code is not valid"), false); updateOrderSummary(); return; }
+  const B = window.Toonari && Toonari.backend;
+  const btn = $("#coupon-apply");
+  btn.disabled = true;
+  let doc = null, failed = false;
+  try { doc = B ? await B.db.get("coupons/" + code) : null; } catch { failed = true; }
+  btn.disabled = false;
+  const pct = doc && Number(doc.percent);
+  const valid = doc && doc.active === true && pct > 0 && pct <= 100 &&
+    (doc.expiresAt == null || Number(doc.expiresAt) > Date.now());
+  if (valid) {
+    orderCoupon = { code, percent: pct };
+    couponMsg(`✅ ${t("Code applied")}: -${pct}%`, true);
+    track("select_promotion", { promotion_id: code, promotion_name: code });
+  } else {
+    orderCoupon = null;
+    const expired = doc && doc.active === true && doc.expiresAt != null && Number(doc.expiresAt) <= Date.now();
+    couponMsg(failed ? t("Could not check the code. Try again") : t(expired ? "This code has expired" : "This code is not valid"), false);
+  }
+  updateOrderSummary();
 }
 
 function setupOrder() {
@@ -271,7 +574,53 @@ function setupOrder() {
     orderOpts.copies = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1));
     updateOrderSummary();
   };
-  $("#order-city").onchange = updateOrderSummary;
+  $("#order-city").onchange = () => { setFieldErr("city", false); updateOrderSummary(); };
+
+  // region switch
+  $$(".order-region .region-btn").forEach((b) => {
+    b.onclick = () => {
+      if (orderOpts.region === b.dataset.region) return;
+      orderOpts.region = b.dataset.region;
+      try { localStorage.setItem(ORDER_REGION_KEY, orderOpts.region); } catch { /* private mode */ }
+      applyOrderRegion();
+      track("view_item_list", { item_list_id: "order_" + orderOpts.region, region: orderOpts.region, currency: orderCurrency() });
+    };
+  });
+  // abroad: digital book or printed + shipped
+  $$("#order-intl-offers .offer-card").forEach((c) => {
+    c.onclick = () => {
+      orderOpts.intlType = c.dataset.type;
+      applyOrderRegion();
+      const T = orderTotals();
+      track("select_item", { item_id: "intl-" + c.dataset.type, item_name: c.dataset.type, region: "intl", currency: orderCurrency(), value: T.total });
+    };
+  });
+  $("#order-paypal").onclick = () => {
+    track("add_payment_info", { payment_type: "paypal", currency: orderCurrency(), value: orderTotals().total, region: "intl" });
+  };
+
+  // first touch of the form = checkout started; typing clears that field's error
+  $("#view-order").addEventListener("input", (e) => {
+    const id = e.target && e.target.id;
+    if (!id || id === "coupon-input" || id === "order-copies") return;
+    if (/^order-(name|phone|country|email)$/.test(id)) setFieldErr(id.slice(6), false);
+    if (!orderStarted) {
+      orderStarted = true;
+      track("begin_checkout", { value: orderTotals().total, currency: orderCurrency(), region: orderOpts.region, type: orderType() });
+    }
+  });
+
+  // discount code box
+  $("#coupon-toggle").onclick = () => {
+    const row = $("#coupon-row");
+    const open = row.classList.toggle("hidden") === false;
+    $("#coupon-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) $("#coupon-input").focus();
+  };
+  $("#coupon-apply").onclick = applyCoupon;
+  $("#coupon-input").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } };
+  $("#coupon-input").oninput = (e) => { e.target.value = e.target.value.toUpperCase(); };
+
   $("#order-pdf").onclick = async () => {
     const item = orderItems.find((it) => it.key === orderSel);
     if (!item) return toast(t("Pick something to print first"));
