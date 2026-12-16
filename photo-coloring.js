@@ -518,9 +518,9 @@ function renderMakerList() {
     el.className = "cm-item";
     el.innerHTML = `
       <div class="cm-pics">
-        <img class="cm-orig" alt="Original photo" />
+        <img class="cm-orig" alt="${escapeHtml(t("Original photo"))}" decoding="async" />
         <div class="cm-arrow">➜</div>
-        <img class="cm-lines" alt="Coloring page" />
+        <img class="cm-lines" alt="${escapeHtml(t("Coloring page"))}" decoding="async" />
       </div>
       <div class="cm-controls">
         <label>Page name<input type="text" maxlength="30" class="cm-name" /></label>
@@ -582,19 +582,22 @@ function moveItem(i, dir) {
 
 /* --- printed book --- */
 function coverHTML(kid, from) {
-  const top = kid ? `${kid}'s` : "My";
+  // SVG text is not translated by i18n.js: Arabic pages get Arabic words here
+  const ar = typeof LANG !== "undefined" && LANG === "ar";
+  const top = ar ? (kid || "") : kid ? `${kid}'s` : "My";
   const fs1 = Math.min(34, Math.floor(330 / Math.max(4, top.length)));
+  const font = ar ? "'Baloo Bhaijaan 2', Tahoma, sans-serif" : "Fredoka, sans-serif";
   const deco = [starPts(30, 40, 14), starPts(180, 46, 11), heart(40, 250, 13), heart(172, 255, 11), starPts(105, 255, 9), starPts(22, 150, 8), starPts(190, 150, 8)].join("");
   return `<section class="print-page">
     <svg viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">
       <rect x="8" y="8" width="194" height="281" rx="10" fill="none" stroke="#2d2a4a" stroke-width="1.2" stroke-dasharray="4 3"/>
       <g fill="#fff" stroke="#2d2a4a" stroke-width="1.2" stroke-linejoin="round">${deco}</g>
-      <g font-family="Fredoka, sans-serif" font-weight="700" text-anchor="middle" fill="#fff" stroke="#2d2a4a" stroke-width="1.1" stroke-linejoin="round">
-        <text x="105" y="110" font-size="${fs1}">${escapeHtml(top)}</text>
-        <text x="105" y="150" font-size="30">Coloring</text>
-        <text x="105" y="185" font-size="30">Book</text>
+      <g font-family="${font}" font-weight="700" text-anchor="middle" fill="#fff" stroke="#2d2a4a" stroke-width="1.1" stroke-linejoin="round">
+        <text x="105" y="${ar ? 120 : 110}" font-size="${ar ? 34 : fs1}">${ar ? "كتاب" : escapeHtml(top)}</text>
+        <text x="105" y="${ar ? 160 : 150}" font-size="${ar ? 34 : 30}">${ar ? "التلوين" : "Coloring"}</text>
+        ${ar ? (top ? `<text x="105" y="198" font-size="${Math.min(30, fs1)}">${escapeHtml(top)}</text>` : "") : `<text x="105" y="185" font-size="30">Book</text>`}
       </g>
-      ${from ? `<text x="105" y="222" font-family="Fredoka, sans-serif" font-size="9" text-anchor="middle" fill="#2d2a4a">Made with love by ${escapeHtml(from)} ♥</text>` : ""}
+      ${from ? `<text x="105" y="222" font-family="${font}" font-size="9" text-anchor="middle" fill="#2d2a4a">${ar ? `صُنع بحب من ${escapeHtml(from)} ♥` : `Made with love by ${escapeHtml(from)} ♥`}</text>` : ""}
     </svg></section>`;
 }
 
@@ -708,14 +711,17 @@ async function drawRasterStage() {
 
   if (rec.colored) rasterCtx.drawImage(await loadImage(rec.colored), 0, 0);
 
+  const cv = rasterCanvas;
   rasterCanvas.addEventListener("click", (e) => {
+    if (cv !== rasterCanvas) return;
     const r = rasterCanvas.getBoundingClientRect();
     const x = Math.floor(((e.clientX - r.left) / r.width) * w);
     const y = Math.floor(((e.clientY - r.top) / r.height) * h);
     if (rasterFill(x, y, colorPick)) {
       clearTimeout(rasterSaveTimer);
       rasterSaveTimer = setTimeout(() => {
-        rec.colored = rasterCanvas.toDataURL("image/png");
+        rasterSaveTimer = null;
+        rec.colored = cv.toDataURL("image/png");
         idbPut(rec).catch(() => toast("😮 Could not save colors"));
       }, 300);
     }
@@ -794,6 +800,8 @@ function rasterFill(x, y, hex) {
 }
 
 function customReset() {
+  clearTimeout(rasterSaveTimer); // a pending save would bring the old colors back
+  rasterSaveTimer = null;
   activeCustom.colored = null;
   idbPut(activeCustom).catch(() => {});
   drawRasterStage();

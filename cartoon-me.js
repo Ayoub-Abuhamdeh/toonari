@@ -400,6 +400,8 @@ async function ctLoadFile(file) {
   try {
     ct.img = await loadImage(url);
     ct.file = file;
+    if (ct.url) URL.revokeObjectURL(ct.url); // free the photo shown before
+    ct.url = url;
     $("#ct-before").src = url; // keep the URL alive while shown
     ctRun();
   } catch {
@@ -409,8 +411,11 @@ async function ctLoadFile(file) {
 }
 
 function ctRun() {
-  if (!ct.img || ct.busy) return;
+  if (!ct.img) return;
+  // still painting: run again when done, so the picture matches the style / photo picked meanwhile
+  if (ct.busy) { ct.again = true; return; }
   ct.busy = true;
+  ct.again = false;
   $("#ct-busy").classList.remove("hidden");
   setTimeout(() => {
     try {
@@ -423,6 +428,7 @@ function ctRun() {
     ct.busy = false;
     $("#ct-busy").classList.add("hidden");
     ctPaint();
+    if (ct.again) ctRun();
   }, 30);
 }
 

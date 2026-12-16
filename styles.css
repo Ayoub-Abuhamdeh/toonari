@@ -1118,3 +1118,20 @@ html[data-theme="dark"] .art-ic svg { filter: drop-shadow(0 2px 6px rgb(0 0 0 / 
 .account-btn { position: relative; overflow: visible; }
 .own-dot { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--berry); color: #fff; font-size: 13px; display: grid; place-items: center; box-shadow: 0 2px 0 var(--berry-dark); }
 .nav-owner { color: var(--berry-dark) !important; font-weight: 800; }
+
+/* ---------- QA polish: phones, modals, tap targets ---------- */
+/* tall modals (story starters on a phone) scroll instead of hiding their buttons */
+.modal { overflow-y: auto; overscroll-behavior: contain; }
+/* long modal titles stay clear of the ✖ button */
+.modal-close + h2 { padding-inline-end: 44px; }
+.preview-nav { flex-wrap: wrap; gap: 12px; }
+#preview-count, #preview-read { white-space: nowrap; }
+.thumb:focus-visible, .color-card:focus-visible { outline: 3px solid var(--sky-dark); outline-offset: 3px; }
+@media (max-width: 760px), (pointer: coarse) {
+  /* fingers need ~40px targets */
+  .btn-small { min-height: 42px; }
+  .swatches.small .swatch { width: 40px; height: 40px; }
+  .swatch { width: 40px; height: 40px; }
+  input[type="range"] { min-height: 40px; }
+  .cm-check input, .st-cartoon input { width: 26px; height: 26px; }
+}

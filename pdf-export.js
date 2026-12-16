@@ -139,7 +139,7 @@
       } else y = h * 0.62;
       cx.shadowColor = full ? "rgba(0,0,0,.6)" : "transparent";
       cx.shadowBlur = 12;
-      y = drawText(cx, b.title || "My Book", w / 2, y, w * 0.8, TITLE_FONT, 112, "#fff", 130);
+      y = drawText(cx, b.title || t("My Book"), w / 2, y, w * 0.8, TITLE_FONT, 112, "#fff", 130);
       drawText(cx, t("by " + (b.author || "Me")), w / 2, y + 30, w * 0.8, BODY_FONT, 56, "#fff");
       pages.push(toPage(c));
     }
@@ -171,8 +171,7 @@
       const { c, cx } = newCanvas(w, h);
       cx.font = `260px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000";
       cx.fillText("🎉", w / 2, h * 0.4);
-      cx.font = `120px ${TITLE_FONT}`; cx.fillStyle = "#333";
-      cx.fillText("The End", w / 2, h * 0.55);
+      drawText(cx, t("The End"), w / 2, h * 0.55 - 60, w * 0.8, TITLE_FONT, 120, "#333");
       pages.push(toPage(c));
     }
     return makePDF(pages);
