@@ -22,6 +22,7 @@
       if ("integerValue" in v) out[k] = Number(v.integerValue);
       else if ("doubleValue" in v) out[k] = Number(v.doubleValue);
       else if ("stringValue" in v) out[k] = v.stringValue;
+      else if ("booleanValue" in v) out[k] = !!v.booleanValue;
       else if ("mapValue" in v) out[k] = fromFirestore(v.mapValue.fields);
     });
     return out;
@@ -37,6 +38,7 @@
       discountPercent: disc,
       deliveryAmman: okNum(s.deliveryAmman, 0, 100) ? s.deliveryAmman : null,
       deliveryOther: okNum(s.deliveryOther, 0, 100) ? s.deliveryOther : null,
+      deliverAllJordan: s.deliverAllJordan === true, // false = Amman only
     };
     window.TOONARI_SHOP = shop;
 
@@ -49,20 +51,25 @@
       if (shop[k] == null) return;
       document.querySelectorAll('[data-shop="' + k + '"]').forEach(function (el) { el.textContent = money(shop[k]); });
     });
+    // "Amman only" vs "all cities" wording
+    document.querySelectorAll("[data-shop-all]").forEach(function (el) { el.hidden = !shop.deliverAllJordan; });
+    document.querySelectorAll("[data-shop-amman]").forEach(function (el) { el.hidden = shop.deliverAllJordan; });
     document.querySelectorAll("[data-market]").forEach(function (el) {
       var m = Number(el.getAttribute("data-market"));
       if (isFinite(m)) el.textContent = money(Math.round(m * (100 - disc)) / 100);
     });
     // home page note in the app (its text is translated as one piece, so rebuild it whole)
     var note = document.getElementById("hm-delivery-note");
-    if (note && (shop.deliveryAmman != null || shop.deliveryOther != null)) {
+    if (note && (shop.deliveryAmman != null || shop.deliveryOther != null || shop.deliverAllJordan)) {
       var a = money(shop.deliveryAmman != null ? shop.deliveryAmman : 2);
       var o = money(shop.deliveryOther != null ? shop.deliveryOther : 3);
       var ar = (document.documentElement.lang || "").indexOf("ar") === 0;
       note.setAttribute("data-no-i18n", "");
-      note.textContent = ar
-        ? "السعر القديم = سعر السوق المعتاد في الأردن. التوصيل: " + a + " دينار في عمّان، و" + o + " دنانير لباقي المدن."
-        : "Old price = usual market price in Jordan. Delivery: " + a + " JD in Amman, " + o + " JD to other cities.";
+      note.textContent = shop.deliverAllJordan
+        ? (ar ? "السعر القديم = سعر السوق المعتاد في الأردن. التوصيل: " + a + " دينار في عمّان، و" + o + " دنانير لباقي المدن."
+              : "Old price = usual market price in Jordan. Delivery: " + a + " JD in Amman, " + o + " JD to other cities.")
+        : (ar ? "السعر القديم = سعر السوق المعتاد في الأردن. التوصيل: " + a + " دينار داخل عمّان (عمّان فقط حاليًا)."
+              : "Old price = usual market price in Jordan. Delivery: " + a + " JD in Amman (Amman only for now).");
     }
     try { window.dispatchEvent(new CustomEvent("toonari-shop", { detail: shop })); } catch (e) {}
   }

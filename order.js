@@ -26,6 +26,8 @@ const ORDER_CONFIG = {
   ],
   // Delivery fee: Amman, and all other cities.
   DELIVERY: { amman: 2, other: 3 },
+  // false = we deliver in Amman only (owner can switch on all cities in Shop settings).
+  DELIVER_ALL_JORDAN: false,
   // Outside Jordan (settings/shop can change these).
   INTL: { currency: "USD", digitalPrice: 15, printNote: "", paypalMe: "" },
   // 1 JD in other currencies, to show "from" prices of printed books abroad.
@@ -81,6 +83,103 @@ const ORDER_COUNTRIES = [
   "France", "Netherlands", "Belgium", "Sweden", "Norway", "Denmark", "Spain", "Italy", "Australia", "New Zealand",
 ];
 
+/* Phone numbers. Jordan: +962 fixed, then 77/78/79 + 7 digits.
+   Abroad: pick the country code, then the national number is checked for that country (mobile numbers). */
+const ORDER_JO_MOBILE = /^7[789]\d{7}$/;
+const ORDER_DIALS = [
+  { c: "Saudi Arabia", d: "966", re: /^5\d{8}$/, ex: "5x xxx xxxx" },
+  { c: "United Arab Emirates", d: "971", re: /^5\d{8}$/, ex: "5x xxx xxxx" },
+  { c: "Kuwait", d: "965", re: /^[569]\d{7}$/, ex: "xxxx xxxx" },
+  { c: "Qatar", d: "974", re: /^[3567]\d{7}$/, ex: "xxxx xxxx" },
+  { c: "Bahrain", d: "973", re: /^[36]\d{7}$/, ex: "3xxx xxxx" },
+  { c: "Oman", d: "968", re: /^[79]\d{7}$/, ex: "9xxx xxxx" },
+  { c: "Palestine", d: "970", re: /^5[69]\d{7}$/, ex: "59x xxx xxx" },
+  { c: "Lebanon", d: "961", re: /^(3\d{6}|[78]\d{7})$/, ex: "3x xxx xxx" },
+  { c: "Iraq", d: "964", re: /^7\d{9}$/, ex: "7xx xxx xxxx" },
+  { c: "Egypt", d: "20", re: /^1[0125]\d{8}$/, ex: "1x xxxx xxxx" },
+  { c: "Syria", d: "963", re: /^9\d{8}$/, ex: "9xx xxx xxx" },
+  { c: "Morocco", d: "212", re: /^[67]\d{8}$/, ex: "6xx xxx xxx" },
+  { c: "Algeria", d: "213", re: /^[567]\d{8}$/, ex: "5xx xx xx xx" },
+  { c: "Tunisia", d: "216", re: /^[2-9]\d{7}$/, ex: "xx xxx xxx" },
+  { c: "Turkey", d: "90", re: /^5\d{9}$/, ex: "5xx xxx xxxx" },
+  { c: "United States", d: "1", re: /^[2-9]\d{9}$/, ex: "xxx xxx xxxx" },
+  { c: "Canada", d: "1", re: /^[2-9]\d{9}$/, ex: "xxx xxx xxxx" },
+  { c: "United Kingdom", d: "44", re: /^7\d{9}$/, ex: "7xxx xxxxxx" },
+  { c: "Ireland", d: "353", re: /^8\d{8}$/, ex: "8x xxx xxxx" },
+  { c: "Germany", d: "49", re: /^1\d{9,10}$/, ex: "15x xxxxxxxx" },
+  { c: "France", d: "33", re: /^[67]\d{8}$/, ex: "6 xx xx xx xx" },
+  { c: "Netherlands", d: "31", re: /^6\d{8}$/, ex: "6 xxxx xxxx" },
+  { c: "Belgium", d: "32", re: /^4\d{8}$/, ex: "4xx xx xx xx" },
+  { c: "Sweden", d: "46", re: /^7\d{8}$/, ex: "7x xxx xx xx" },
+  { c: "Norway", d: "47", re: /^[49]\d{7}$/, ex: "4xx xx xxx" },
+  { c: "Denmark", d: "45", re: /^\d{8}$/, ex: "xx xx xx xx" },
+  { c: "Spain", d: "34", re: /^[67]\d{8}$/, ex: "6xx xxx xxx" },
+  { c: "Italy", d: "39", re: /^3\d{8,9}$/, ex: "3xx xxx xxxx", keep0: true },
+  { c: "Australia", d: "61", re: /^4\d{8}$/, ex: "4xx xxx xxx" },
+  { c: "New Zealand", d: "64", re: /^2\d{7,9}$/, ex: "2x xxx xxxx" },
+];
+const ORDER_DIAL_OTHER = "other"; // any other country: full number with its code, 8–15 digits
+/** Phone as typed, cleaned and checked: { ok, full: "+9627…", hint } */
+function orderPhoneParts() {
+  const raw = ($("#order-phone") || {}).value || "";
+  let n = raw.replace(/\D/g, "");
+  if (!orderIntl()) {
+    if (n.startsWith("00962")) n = n.slice(5);
+    else if (n.startsWith("962")) n = n.slice(3);
+    if (n.startsWith("0")) n = n.slice(1);
+    return { ok: ORDER_JO_MOBILE.test(n), full: "+962" + n };
+  }
+  const dial = ($("#order-dial") || {}).value || "";
+  if (!dial) return { ok: false, full: raw.trim(), noDial: true };
+  if (dial === ORDER_DIAL_OTHER) {
+    if (n.startsWith("00")) n = n.slice(2);
+    return { ok: /^\d{8,15}$/.test(n) && !n.startsWith("0"), full: "+" + n };
+  }
+  const D = ORDER_DIALS.find((x) => x.c === dial) || {};
+  if (n.startsWith("00" + D.d)) n = n.slice(2 + D.d.length);
+  else if (n.startsWith(D.d) && n.length > D.d.length + 6) n = n.slice(D.d.length);
+  if (n.startsWith("0") && !D.keep0) n = n.slice(1);
+  return { ok: !!D.re && D.re.test(n), full: "+" + D.d + n };
+}
+/** Placeholder, error text and the code picker for the current region. */
+function paintPhoneField() {
+  const intl = orderIntl();
+  const inp = $("#order-phone"), err = $("#order-phone-err"), sel = $("#order-dial");
+  if (!inp || !err) return;
+  if (sel && !sel.options.length) {
+    const first = document.createElement("option");
+    first.value = ""; first.textContent = t("Country code");
+    sel.appendChild(first);
+    ORDER_DIALS.forEach((x) => {
+      const o = document.createElement("option");
+      o.value = x.c; o.textContent = `+${x.d} ${t(x.c)}`;
+      sel.appendChild(o);
+    });
+    const other = document.createElement("option");
+    other.value = ORDER_DIAL_OTHER; other.textContent = t("Other country (type + and code)");
+    sel.appendChild(other);
+  }
+  if (!intl) {
+    inp.placeholder = "79 123 4567";
+    inp.maxLength = 14;
+    err.textContent = t("Use a Jordan mobile number: 77, 78 or 79 then 7 digits");
+    return;
+  }
+  const dial = sel ? sel.value : "";
+  const D = ORDER_DIALS.find((x) => x.c === dial);
+  inp.maxLength = 20;
+  inp.placeholder = D ? D.ex : dial === ORDER_DIAL_OTHER ? "+44 7xxx xxxxxx" : "";
+  err.textContent = !dial ? t("Choose your country code") : t("Check the phone number for this country");
+}
+/** Pick the country code from the typed country, if we know it. */
+function orderDialFromCountry() {
+  const sel = $("#order-dial"), c = ($("#order-country") || {}).value || "";
+  if (!sel || sel.value || !c) return;
+  const k = c.trim().toLowerCase();
+  const hit = ORDER_DIALS.find((x) => x.c.toLowerCase() === k || String(t(x.c)).toLowerCase() === k);
+  if (hit) { sel.value = hit.c; paintPhoneField(); }
+}
+
 const ORDER_CONTACT_KEY = "toonari-order-contact";
 const ORDER_REGION_KEY = "toonari-order-region";
 let orderItems = [];
@@ -130,11 +229,12 @@ const curLabel = (c) => (c === "JD" ? t("JD") : c);
 /* ---- shop settings (settings/shop), read once and cached ---- */
 let shopSettingsP = null;
 // built-in values, so a setting cleared by the owner goes back to its default
-const ORDER_DEFAULTS = JSON.parse(JSON.stringify({ whatsapp: ORDER_CONFIG.whatsapp, DELIVERY: ORDER_CONFIG.DELIVERY, DISCOUNT: ORDER_CONFIG.DISCOUNT, INTL: ORDER_CONFIG.INTL, ADDONS: ORDER_CONFIG.ADDONS }));
+const ORDER_DEFAULTS = JSON.parse(JSON.stringify({ whatsapp: ORDER_CONFIG.whatsapp, DELIVERY: ORDER_CONFIG.DELIVERY, DISCOUNT: ORDER_CONFIG.DISCOUNT, INTL: ORDER_CONFIG.INTL, ADDONS: ORDER_CONFIG.ADDONS, ALL: ORDER_CONFIG.DELIVER_ALL_JORDAN }));
 function applyShopSettings(s) {
   if (!s || typeof s !== "object") return;
   const D = JSON.parse(JSON.stringify(ORDER_DEFAULTS));
-  ORDER_CONFIG.whatsapp = D.whatsapp; ORDER_CONFIG.DISCOUNT = D.DISCOUNT;
+  ORDER_CONFIG.whatsapp = D.whatsapp; ORDER_CONFIG.DISCOUNT = D.DISCOUNT; ORDER_CONFIG.DELIVER_ALL_JORDAN = D.ALL;
+  if (typeof s.deliverAllJordan === "boolean") ORDER_CONFIG.DELIVER_ALL_JORDAN = s.deliverAllJordan;
   Object.assign(ORDER_CONFIG.DELIVERY, D.DELIVERY); Object.assign(ORDER_CONFIG.INTL, D.INTL); Object.assign(ORDER_CONFIG.ADDONS, D.ADDONS);
   priceOrderPackages();
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) && v >= lo && v <= hi ? v : null);
@@ -268,17 +368,7 @@ async function renderOrderPage() {
       if (orderIntl()) orderOpts.intlType = "print"; // a printed package was picked: show packages, not the digital offer
     }
   }
-  const city = $("#order-city");
-  if (!city.options.length) {
-    const first = document.createElement("option");
-    first.value = ""; first.textContent = t("Choose your city");
-    city.appendChild(first);
-    ORDER_CITIES.forEach((c) => {
-      const o = document.createElement("option");
-      o.value = c; o.textContent = t(c);
-      city.appendChild(o);
-    });
-  }
+  orderFillCities();
   const dl = $("#order-country-list");
   if (!dl.options.length) {
     ORDER_COUNTRIES.forEach((c) => { const o = document.createElement("option"); o.value = t(c); dl.appendChild(o); });
@@ -296,9 +386,19 @@ async function renderOrderPage() {
   // remember the parent's details on this device only
   let saved = {};
   try { saved = JSON.parse(TStore.getItem(ORDER_CONTACT_KEY)) || {}; } catch { saved = {}; }
-  for (const f of ["name", "phone", "city", "area", "country", "email"]) {
+  for (const f of ["name", "city", "area", "country", "email"]) {
     const input = $("#order-" + f);
     if (input && !input.value && saved[f]) input.value = saved[f];
+  }
+  const ph = $("#order-phone"), dsel = $("#order-dial");
+  if (ph && !ph.value && saved.phone) {
+    const sp = String(saved.phone);
+    if (orderIntl()) {
+      const D = ORDER_DIALS.find((x) => x.c === saved.dial);
+      if (dsel) { paintPhoneField(); dsel.value = saved.dial || ""; }
+      ph.value = D && sp.startsWith("+" + D.d) ? sp.slice(1 + D.d.length) : saved.dial === ORDER_DIAL_OTHER ? sp : "";
+    } else if (/^\+?9627[789]\d{7}$/.test(sp.replace(/\s/g, ""))) ph.value = sp.replace(/\D/g, "").slice(3);
+    else if (/^07[789]\d{7}$/.test(sp.replace(/\D/g, ""))) ph.value = sp.replace(/\D/g, "").slice(1);
   }
 
   applyOrderRegion();
@@ -311,6 +411,8 @@ async function renderOrderPage() {
 /** Show the Jordan or the worldwide flow. */
 function applyOrderRegion() {
   const intl = orderIntl();
+  orderFillCities();
+  paintPhoneField();
   $$(".order-region .region-btn").forEach((b) => {
     const on = b.dataset.region === orderOpts.region;
     b.classList.toggle("active", on);
@@ -372,11 +474,36 @@ function applyOrderRegion() {
 
 function orderPackage() { return ORDER_CONFIG.PACKAGES.find((p) => p.id === orderOpts.pkg) || ORDER_CONFIG.PACKAGES[0]; }
 
-/** Delivery fee in JD (Jordan only); null if no city yet. */
+/** City list: all of Jordan, or Amman only (picked for the parent) when the shop delivers in Amman only. */
+function orderFillCities() {
+  const city = $("#order-city");
+  const all = !!ORDER_CONFIG.DELIVER_ALL_JORDAN;
+  const mode = all ? "all" : "amman";
+  const note = $("#order-city-note");
+  if (note) note.classList.toggle("hidden", all);
+  if (city.dataset.mode === mode && city.options.length) return;
+  const keep = city.value;
+  city.innerHTML = "";
+  city.dataset.mode = mode;
+  if (all) {
+    const first = document.createElement("option");
+    first.value = ""; first.textContent = t("Choose your city");
+    city.appendChild(first);
+  }
+  (all ? ORDER_CITIES : ["Amman"]).forEach((c) => {
+    const o = document.createElement("option");
+    o.value = c; o.textContent = t(c);
+    city.appendChild(o);
+  });
+  city.value = all ? (ORDER_CITIES.includes(keep) ? keep : "") : "Amman";
+}
+
+/** Delivery fee in JD (Jordan only); null if no city yet (or a city we don't deliver to). */
 function orderDelivery() {
   if (orderIntl()) return null;
   const city = $("#order-city").value;
   if (!city) return null;
+  if (!ORDER_CONFIG.DELIVER_ALL_JORDAN && city !== "Amman") return null;
   return city === "Amman" ? ORDER_CONFIG.DELIVERY.amman : ORDER_CONFIG.DELIVERY.other;
 }
 
@@ -495,7 +622,7 @@ function orderForm() {
   const v = (id) => { const el = $("#order-" + id); return el ? el.value.trim() : ""; };
   const intl = orderIntl();
   return {
-    name: v("name"), phone: v("phone"),
+    name: v("name"), phone: orderPhoneParts().full,
     city: intl ? "" : v("city"), area: intl ? "" : v("area"),
     country: intl ? v("country") : "", email: intl ? v("email") : "",
     notes: v("notes"),
@@ -636,8 +763,8 @@ function validateOrder() {
   const intl = orderIntl();
   const bad = [];
   if (!f.name) bad.push("name");
-  if (!f.phone || f.phone.replace(/\D/g, "").length < 7) bad.push("phone");
-  if (!intl && !f.city) bad.push("city");
+  if (!orderPhoneParts().ok) bad.push("phone");
+  if (!intl && (!f.city || (!ORDER_CONFIG.DELIVER_ALL_JORDAN && f.city !== "Amman"))) bad.push("city");
   if (intl && !f.country) bad.push("country");
   if (intl && f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) bad.push("email");
   ["name", "phone", "city", "country", "email"].forEach((id) => setFieldErr(id, bad.includes(id)));
@@ -646,13 +773,15 @@ function validateOrder() {
     const first = $("#order-" + bad[0]);
     if (first) { first.scrollIntoView({ behavior: "smooth", block: "center" }); first.focus({ preventScroll: true }); }
     if (bad[0] === "city") toast(t("Please choose your city"));
-    else if (bad[0] === "name" || bad[0] === "phone") toast(t("Please add your name and phone"));
+    else if (bad[0] === "phone") toast($("#order-phone-err").textContent);
+    else if (bad[0] === "name") toast(t("Please add your name and phone"));
     else toast(t("Please fix the fields marked in red"));
     return false;
   }
   let saved = {};
   try { saved = JSON.parse(TStore.getItem(ORDER_CONTACT_KEY)) || {}; } catch { saved = {}; }
   const keep = { ...saved, name: f.name, phone: f.phone };
+  if (intl) keep.dial = ($("#order-dial") || {}).value || "";
   if (intl) Object.assign(keep, { country: f.country, email: f.email });
   else Object.assign(keep, { city: f.city, area: f.area });
   TStore.setItem(ORDER_CONTACT_KEY, JSON.stringify(keep));
@@ -713,6 +842,12 @@ function setupOrder() {
     updateOrderSummary();
   };
   $("#order-city").onchange = () => { setFieldErr("city", false); updateOrderSummary(); };
+  $("#order-dial").onchange = () => { setFieldErr("phone", false); paintPhoneField(); };
+  $("#order-country").addEventListener("change", orderDialFromCountry);
+  $("#order-phone").addEventListener("blur", () => {
+    const v = $("#order-phone").value.trim();
+    if (v) setFieldErr("phone", !orderPhoneParts().ok);
+  });
 
   // add-ons (Jordan print)
   $("#addon-giftwrap").onchange = (e) => {

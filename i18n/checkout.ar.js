@@ -74,3 +74,17 @@
   "Share Toonari with a friend": "شارك تونآري مع صديق",
   "Ordering for a school or nursery": "تطلب لمدرسة أو حضانة؟",
 });
+
+(window.AR_EXTRA = window.AR_EXTRA || []).push({
+  "Phone (WhatsApp) *": "الهاتف (واتساب) *",
+  "WhatsApp / phone *": "واتساب / الهاتف *",
+  "Country code": "رمز الدولة",
+  "Other country (type + and code)": "دولة أخرى (اكتب + والرمز)",
+  "Use a Jordan mobile number: 77, 78 or 79 then 7 digits": "أدخل رقم موبايل أردني: 77 أو 78 أو 79 ثم 7 أرقام",
+  "Choose your country code": "اختر رمز دولتك",
+  "Check the phone number for this country": "تأكد من رقم الهاتف لهذه الدولة",
+  "We deliver in Amman only for now. Outside Amman? Message us on WhatsApp": "نوصل داخل عمّان فقط حاليًا. خارج عمّان؟ راسلنا على واتساب",
+  "Delivered in 3–5 days in Amman": "توصيل خلال ٣–٥ أيام داخل عمّان",
+  "Below the usual market price. Cash on delivery or CliQ, delivered in Amman": "أقل من سعر السوق المعتاد. الدفع عند الاستلام أو CliQ، والتوصيل داخل عمّان",
+  "Old price = usual market price in Jordan. Delivery: 2 JD in Amman (Amman only for now)": "السعر القديم = سعر السوق المعتاد في الأردن. التوصيل: ٢ دينار داخل عمّان (عمّان فقط حاليًا)",
+});

@@ -176,11 +176,11 @@
   <meta name="theme-color" content="#5b8cff" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Toonari" />
-  <link rel="stylesheet" href="styles.css?v=20261217020000" />
-  <link rel="stylesheet" href="css/checkout.css?v=20261217020000" />
-  <link rel="stylesheet" href="css/owner.css?v=20261217020000" />
-  <link rel="stylesheet" href="css/studio.css?v=20261217020000" />
-  <link rel="stylesheet" href="css/growth.css?v=20261217020000" />
+  <link rel="stylesheet" href="styles.css?v=20261217030000" />
+  <link rel="stylesheet" href="css/checkout.css?v=20261217030000" />
+  <link rel="stylesheet" href="css/owner.css?v=20261217030000" />
+  <link rel="stylesheet" href="css/studio.css?v=20261217030000" />
+  <link rel="stylesheet" href="css/growth.css?v=20261217030000" />
   <script>
     // set theme + language before the page paints (no flash)
     (function () {
@@ -339,9 +339,9 @@
       <!-- PRICES -->
       <div class="hm-wrap hm-section" id="prices">
         <h2 class="hm-h2 rv">Printed books, delivered to your door</h2>
-        <p class="hm-sub rv">Below the usual market price. Cash on delivery or CliQ, all over Jordan.</p>
+        <p class="hm-sub rv">Below the usual market price. Cash on delivery or CliQ, delivered in Amman.</p>
         <div class="pkg-grid hm-pkgs rv" id="hm-prices"></div>
-        <p id="hm-delivery-note" class="muted small pkg-explain hm-center">Old price = usual market price in Jordan. Delivery: 2 JD in Amman, 3 JD to other cities.</p>
+        <p id="hm-delivery-note" class="muted small pkg-explain hm-center">Old price = usual market price in Jordan. Delivery: 2 JD in Amman (Amman only for now).</p>
         <a href="#order?digital" class="hm-digital rv">
           <span class="hm-digital-ic" aria-hidden="true">🌍</span>
           <span class="hm-digital-txt"><b>Outside Jordan? Get a custom digital book (PDF) made from your photos</b><small>We design it for you and send the PDF by email or WhatsApp. Print it anywhere.</small></span>
@@ -714,7 +714,7 @@
       </div>
       <ul class="order-trust" id="order-trust-jo">
         <li>🖨️ Printed on thick paper</li>
-        <li>🚚 Delivered in 3–5 days in Jordan</li>
+        <li>🚚 Delivered in 3–5 days in Amman</li>
         <li>💵 Pay on delivery</li>
         <li>💬 We confirm everything on WhatsApp first</li>
       </ul>
@@ -777,8 +777,8 @@
             <h3><span class="step-dot">3</span> <span id="order-step3-title">Delivery and payment</span></h3>
             <div class="form-grid">
               <label>Your name *<input type="text" id="order-name" maxlength="40" autocomplete="name" /><small class="field-err hidden" id="order-name-err">Please add your name</small></label>
-              <label><span class="jo-only">Phone *</span><span class="intl-only hidden">WhatsApp / phone with country code *</span><input type="tel" id="order-phone" maxlength="20" autocomplete="tel" /><small class="field-err hidden" id="order-phone-err">Please add your phone number</small></label>
-              <label class="jo-only">City *<select id="order-city"></select><small class="field-err hidden" id="order-city-err">Please choose your city</small></label>
+              <label><span class="jo-only">Phone (WhatsApp) *</span><span class="intl-only hidden">WhatsApp / phone *</span><span class="phone-row" dir="ltr"><span class="phone-fixed jo-only" data-no-i18n>🇯🇴 +962</span><select id="order-dial" class="intl-only hidden" aria-label="Country code"></select><input type="tel" id="order-phone" maxlength="20" inputmode="tel" autocomplete="tel-national" /></span><small class="field-err hidden" id="order-phone-err">Please add your phone number</small></label>
+              <label class="jo-only">City *<select id="order-city"></select><small class="muted small hidden" id="order-city-note">We deliver in Amman only for now. Outside Amman? Message us on WhatsApp.</small><small class="field-err hidden" id="order-city-err">Please choose your city</small></label>
               <label class="jo-only">Area / street<input type="text" id="order-area" maxlength="120" autocomplete="street-address" /></label>
               <label class="intl-only hidden">Country *<input type="text" id="order-country" maxlength="60" autocomplete="country-name" list="order-country-list" /><small class="field-err hidden" id="order-country-err">Please add your country</small></label>
               <label class="intl-only hidden">Email (optional)<input type="email" id="order-email" maxlength="80" autocomplete="email" /><small class="field-err hidden" id="order-email-err">Please check the email address</small></label>
@@ -941,39 +941,39 @@
   </footer>
   <div class="intro no-print" id="intro" aria-hidden="true"><div class="intro-in"><svg width="96" height="96" viewBox="0 0 40 40"><rect x="5" y="7" width="30" height="27" rx="4" fill="#fff" opacity=".25"/><rect class="intro-l" x="8" y="9" width="12" height="23" rx="2" fill="#fff"/><rect class="intro-r" x="20" y="9" width="12" height="23" rx="2" fill="#FFF8EC"/><circle cx="14" cy="17" r="4" fill="#F2C19B"/><path d="M10 27 Q14 21 18 27 Z" fill="#FF6B8B"/></svg><span class="intro-name"><span>Toonari</span></span></div></div>
 
-  <script src="backend/config.js?v=20261217020000"></script>
-  <script src="backend/backend.js?v=20261217020000"></script>
-  <script src="backend/adapters/firebase.js?v=20261217020000"></script>
-  <script src="backend/adapters/local.js?v=20261217020000"></script>
-  <script src="backend/store.js?v=20261217020000"></script>
-  <script src="i18n/qa.ar.js?v=20261217020000"></script>
-  <script src="i18n/checkout.ar.js?v=20261217020000"></script>
-  <script src="i18n/owner.ar.js?v=20261217020000"></script>
-  <script src="i18n/studio.ar.js?v=20261217020000"></script>
-  <script src="i18n/growth.ar.js?v=20261217020000"></script>
-  <script src="i18n/nudge.ar.js?v=20261217020000"></script>
-  <script src="i18n.js?v=20261217020000"></script>
-  <script src="art.js?v=20261217020000"></script>
-  <script src="auth-gate.js?v=20261217020000"></script>
-  <script src="app.js?v=20261217020000"></script>
-  <script src="share.js?v=20261217020000"></script>
-  <script src="letter-icons.js?v=20261217020000"></script>
-  <script src="coloring.js?v=20261217020000"></script>
-  <script src="practice-pages.js?v=20261217020000"></script>
-  <script src="name-pages.js?v=20261217020000"></script>
-  <script src="photo-coloring.js?v=20261217020000"></script>
-  <script src="cartoon-me.js?v=20261217020000"></script>
-  <script src="stories.js?v=20261217020000"></script>
-  <script src="pdf-export.js?v=20261217020000"></script>
-  <script src="order.js?v=20261217020000"></script>
-  <script src="owner.js?v=20261217020000"></script>
-  <script src="studio.js?v=20261217020000"></script>
-  <script src="my-orders.js?v=20261217020000"></script>
-  <script src="pwa.js?v=20261217020000"></script>
-  <script src="book-library.js?v=20261217020000"></script>
-  <script src="home.js?v=20261217020000"></script>
-  <script src="seasonal.js?v=20261217020000"></script>
-  <script src="shop-live.js?v=20261217020000"></script>
-  <script src="wa-float.js?v=20261217020000"></script>
+  <script src="backend/config.js?v=20261217030000"></script>
+  <script src="backend/backend.js?v=20261217030000"></script>
+  <script src="backend/adapters/firebase.js?v=20261217030000"></script>
+  <script src="backend/adapters/local.js?v=20261217030000"></script>
+  <script src="backend/store.js?v=20261217030000"></script>
+  <script src="i18n/qa.ar.js?v=20261217030000"></script>
+  <script src="i18n/checkout.ar.js?v=20261217030000"></script>
+  <script src="i18n/owner.ar.js?v=20261217030000"></script>
+  <script src="i18n/studio.ar.js?v=20261217030000"></script>
+  <script src="i18n/growth.ar.js?v=20261217030000"></script>
+  <script src="i18n/nudge.ar.js?v=20261217030000"></script>
+  <script src="i18n.js?v=20261217030000"></script>
+  <script src="art.js?v=20261217030000"></script>
+  <script src="auth-gate.js?v=20261217030000"></script>
+  <script src="app.js?v=20261217030000"></script>
+  <script src="share.js?v=20261217030000"></script>
+  <script src="letter-icons.js?v=20261217030000"></script>
+  <script src="coloring.js?v=20261217030000"></script>
+  <script src="practice-pages.js?v=20261217030000"></script>
+  <script src="name-pages.js?v=20261217030000"></script>
+  <script src="photo-coloring.js?v=20261217030000"></script>
+  <script src="cartoon-me.js?v=20261217030000"></script>
+  <script src="stories.js?v=20261217030000"></script>
+  <script src="pdf-export.js?v=20261217030000"></script>
+  <script src="order.js?v=20261217030000"></script>
+  <script src="owner.js?v=20261217030000"></script>
+  <script src="studio.js?v=20261217030000"></script>
+  <script src="my-orders.js?v=20261217030000"></script>
+  <script src="pwa.js?v=20261217030000"></script>
+  <script src="book-library.js?v=20261217030000"></script>
+  <script src="home.js?v=20261217030000"></script>
+  <script src="seasonal.js?v=20261217030000"></script>
+  <script src="shop-live.js?v=20261217030000"></script>
+  <script src="wa-float.js?v=20261217030000"></script>
 </body>
 </html>

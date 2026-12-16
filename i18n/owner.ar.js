@@ -81,3 +81,8 @@
   "48-hour delivery, Amman only": "توصيل خلال 48 ساعة، داخل عمّان فقط",
 });
 (window.AR_EXTRA = window.AR_EXTRA || []).push({ "Delivery fees": "رسوم التوصيل" });
+
+(window.AR_EXTRA = window.AR_EXTRA || []).push({
+  "Deliver to all Jordan cities": "التوصيل لكل مدن الأردن",
+  "Off = Amman only (other cities can't order). On = all cities, outside Amman pays the 'other cities' fee": "إيقاف = عمّان فقط (باقي المدن لا تستطيع الطلب). تشغيل = كل المدن، وخارج عمّان يدفع رسوم «باقي المدن»",
+});

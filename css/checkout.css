@@ -102,3 +102,14 @@ html[data-theme="dark"] #view-order select.is-invalid { border-color: #ff8a8a; }
 .order-bulk-link a { color: var(--link); }
 html[data-theme="dark"] .addon-row { border-color: var(--line); background: var(--surface2); }
 html[data-theme="dark"] .addon-price, html[data-theme="dark"] .qty-hint.on { color: var(--leaf); }
+
+/* Phone: fixed +962 for Jordan, country code picker abroad */
+.phone-row { display: flex; gap: 8px; align-items: stretch; width: 100%; }
+.phone-row input { flex: 1 1 auto; min-width: 0; direction: ltr; text-align: left; }
+.phone-row select { flex: 0 0 auto; max-width: 48%; }
+.phone-fixed { display: inline-flex; align-items: center; padding: 0 12px; border-radius: 12px; font-weight: 800;
+  background: var(--panel-2, #f3f0ff); border: 2px solid var(--line, #e3ddff); white-space: nowrap; }
+html[data-theme="dark"] .phone-fixed { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+.phone-row .hidden { display: none !important; }
+#order-city-note { display: block; margin-top: 4px; }
+#order-city-note.hidden { display: none; }
