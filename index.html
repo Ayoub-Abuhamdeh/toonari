@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Fredoka:wght@600;700&family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
-  <link rel="stylesheet" href="styles.css?v=20261216100046" />
+  <link rel="stylesheet" href="styles.css?v=20261216100853" />
   <script>
     // set theme + language before the page paints (no flash)
     (function () {
@@ -133,6 +133,14 @@
             <div class="hm-card hm-card-cream rv"><div class="hm-emoji">🌙</div><h3>English and Arabic</h3><p>Every page works in both languages, with Arabic letters and numbers too.</p></div>
           </div>
         </div>
+      </div>
+
+      <!-- PRICES -->
+      <div class="hm-wrap hm-section" id="prices">
+        <h2 class="hm-h2 rv">Printed books, delivered to your door</h2>
+        <p class="hm-sub rv">10% below the usual market price. Cash on delivery or CliQ, all over Jordan.</p>
+        <div class="pkg-grid hm-pkgs rv" id="hm-prices"></div>
+        <p class="muted small pkg-explain hm-center">Old price = usual market price in Jordan. Delivery: 2 JD in Amman, 3 JD to other cities.</p>
       </div>
 
       <!-- FAQ -->
@@ -452,7 +460,7 @@
         <div class="order-col">
           <div class="panel order-step">
             <h3><span class="step-dot">2</span> Package</h3>
-            <label class="order-copies">Package<select id="order-package"></select></label>
+            <div class="field-label">Package</div><div id="order-packages" class="pkg-grid"></div><p class="muted small pkg-explain">Old price = usual market price in Jordan. Our price is 10% less.</p>
             <label class="order-copies">Copies<input type="number" id="order-copies" min="1" max="50" value="1" /></label>
             <div id="order-price" class="order-price"></div>
           </div>
@@ -575,18 +583,18 @@
   </footer>
   <div class="intro no-print" id="intro" aria-hidden="true"><div class="intro-in"><svg width="96" height="96" viewBox="0 0 40 40"><rect x="5" y="7" width="30" height="27" rx="4" fill="#fff" opacity=".25"/><rect class="intro-l" x="8" y="9" width="12" height="23" rx="2" fill="#fff"/><rect class="intro-r" x="20" y="9" width="12" height="23" rx="2" fill="#FFF8EC"/><circle cx="14" cy="17" r="4" fill="#F2C19B"/><path d="M10 27 Q14 21 18 27 Z" fill="#FF6B8B"/></svg><span class="intro-name"><span>Toonari</span></span></div></div>
 
-  <script src="i18n.js?v=20261216100046"></script>
-  <script src="app.js?v=20261216100046"></script>
-  <script src="letter-icons.js?v=20261216100046"></script>
-  <script src="coloring.js?v=20261216100046"></script>
-  <script src="practice-pages.js?v=20261216100046"></script>
-  <script src="name-pages.js?v=20261216100046"></script>
-  <script src="photo-coloring.js?v=20261216100046"></script>
-  <script src="cartoon-me.js?v=20261216100046"></script>
-  <script src="stories.js?v=20261216100046"></script>
-  <script src="pdf-export.js?v=20261216100046"></script>
-  <script src="order.js?v=20261216100046"></script>
-  <script src="book-library.js?v=20261216100046"></script>
-  <script src="home.js?v=20261216100046"></script>
+  <script src="i18n.js?v=20261216100853"></script>
+  <script src="app.js?v=20261216100853"></script>
+  <script src="letter-icons.js?v=20261216100853"></script>
+  <script src="coloring.js?v=20261216100853"></script>
+  <script src="practice-pages.js?v=20261216100853"></script>
+  <script src="name-pages.js?v=20261216100853"></script>
+  <script src="photo-coloring.js?v=20261216100853"></script>
+  <script src="cartoon-me.js?v=20261216100853"></script>
+  <script src="stories.js?v=20261216100853"></script>
+  <script src="pdf-export.js?v=20261216100853"></script>
+  <script src="order.js?v=20261216100853"></script>
+  <script src="book-library.js?v=20261216100853"></script>
+  <script src="home.js?v=20261216100853"></script>
 </body>
 </html>

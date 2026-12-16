@@ -946,3 +946,31 @@ html[data-theme="dark"] .canvas-wrap { border-color: var(--line); }
 html[data-theme="dark"] .order-copies select, html[data-theme="dark"] .order-step select, html[data-theme="dark"] .form-grid select { background: var(--surface2); border-color: var(--line); color: var(--ink); }
 
 .order-pay input[type="radio"] { width: 20px; height: 20px; accent-color: var(--sky-dark); }
+
+/* price cards (old price, new price, discount) */
+.pkg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin: 6px 0 8px; }
+.hm-pkgs { margin-top: 36px; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.pkg-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start;
+  padding: 20px 18px 16px; border: 2px solid transparent; border-radius: 1.6rem; background: var(--panel); color: var(--ink);
+  font: inherit; cursor: pointer; box-shadow: 0 6px 0 var(--chunk-shadow);
+  transition: transform .7s var(--ease-expo), box-shadow .7s var(--ease-expo), border-color .3s;
+}
+.pkg-card:hover { transform: translateY(-6px); box-shadow: 0 22px 44px -24px rgb(0 0 0 / .4); }
+.pkg-card.active { border-color: var(--sky-dark); box-shadow: 0 6px 0 #2a52c4; }
+.order-step .pkg-card { background: var(--bg); }
+.pkg-badge { position: absolute; top: 12px; inset-inline-end: 12px; padding: 3px 10px; border-radius: 999px; background: var(--berry); color: #fff; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 var(--berry-dark); }
+.pkg-tag { padding: 2px 10px; border-radius: 999px; background: rgb(255 197 61 / .35); font-weight: 700; font-size: 13px; }
+.pkg-emoji { font-size: 36px; line-height: 1.1; }
+.pkg-name { font-weight: 800; font-size: 19px; }
+.pkg-note { color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 14px; flex: 1; }
+.pkg-prices { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.pkg-old { color: var(--muted); font-size: 16px; text-decoration-thickness: 2px; text-decoration-color: var(--berry); }
+.pkg-new { font-size: 26px; font-weight: 800; color: var(--sky-dark); }
+html[data-theme="dark"] .pkg-new { color: #9ab8ff; }
+.pkg-save { font-size: 13px; font-weight: 700; color: var(--leaf-dark); }
+html[data-theme="dark"] .pkg-save { color: var(--leaf); }
+.pkg-explain { margin: 4px 0 12px; }
+.order-save { color: var(--leaf-dark); }
+@media (max-width: 1000px) { .hm-pkgs { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .hm-pkgs { grid-template-columns: 1fr; } }

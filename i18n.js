@@ -198,6 +198,17 @@ Object.assign(AR, {
 });
 // == SHOP AGENT STRINGS (only the Shop agent edits inside) ==
 Object.assign(AR, {
+  "A printed story where your kid is the hero": "قصة مطبوعة بطلها طفلك",
+  "Strong hard cover, a keepsake to keep": "غلاف مقوّى متين، ذكرى تدوم",
+  "Coloring and practice pages with your kid's name": "صفحات تلوين وتدريب باسم طفلك",
+  "Your kid's name on the cover, lined or grid pages": "اسم طفلك على الغلاف، صفحات مسطّرة أو مربّعات",
+  "Soft-cover story book and a coloring book": "كتاب قصة بغلاف عادي وكتاب تلوين",
+  "Hard-cover story, coloring book, notebook and gift wrap": "قصة بغلاف مقوّى وكتاب تلوين ودفتر وتغليف هدية",
+  "Best value": "أفضل قيمة", "Perfect gift": "هدية مثالية", "You save": "توفّر",
+  "Old price = usual market price in Jordan. Our price is 10% less": "السعر القديم = سعر السوق المعتاد في الأردن. سعرنا أقل بـ ١٠٪.",
+  "Printed books, delivered to your door": "كتب مطبوعة تصلك إلى باب البيت",
+  "10% below the usual market price. Cash on delivery or CliQ, all over Jordan": "أقل من سعر السوق بـ ١٠٪. الدفع عند الاستلام أو كليك، في كل الأردن.",
+  "Old price = usual market price in Jordan. Delivery: 2 JD in Amman, 3 JD to other cities": "السعر القديم = سعر السوق المعتاد في الأردن. التوصيل: ٢ دينار في عمّان، ٣ دنانير لباقي المدن.",
   "Package": "الباقة", "Delivery and payment": "التوصيل والدفع", "Payment": "الدفع",
   "Cash on delivery": "الدفع عند الاستلام", "CliQ": "كليك (CliQ)",
   "We send the CliQ alias on WhatsApp": "نرسل لك اسم كليك على واتساب",
@@ -207,7 +218,7 @@ Object.assign(AR, {
   "Save the PDF first, then attach it to your WhatsApp message": "احفظ ملف PDF أولًا ثم أرفقه برسالة واتساب.",
   "Send your order": "أرسل طلبك", "Ordering opens soon": "الطلب سيفتح قريبًا",
   "Story book soft cover": "كتاب قصة غلاف عادي", "Story book hard cover": "كتاب قصة غلاف مقوّى",
-  "Notebook": "دفتر", "Bundle (story + coloring)": "حزمة (قصة + تلوين)", "Gift box": "علبة هدية",
+  "Notebook": "دفتر", "Bundle (story + coloring)": "حزمة (قصة + تلوين)", "Bundle (story + coloring": "حزمة (قصة + تلوين", "Gift box": "علبة هدية",
   "Delivery and payment ": "التوصيل والدفع",
   "Amman": "عمّان", "Zarqa": "الزرقاء", "Irbid": "إربد", "Balqa": "البلقاء", "Madaba": "مادبا", "Mafraq": "المفرق",
   "Jerash": "جرش", "Ajloun": "عجلون", "Karak": "الكرك", "Tafilah": "الطفيلة", "Ma'an": "معان", "Aqaba": "العقبة",

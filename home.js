@@ -309,6 +309,11 @@
   /* ---------- skip link ---------- */
   $(".skip-link").onclick = (e) => { e.preventDefault(); $("#main").focus(); };
 
+  // price cards: tap one to order that package
+  if (typeof renderPriceCards === "function") {
+    renderPriceCards($("#hm-prices"), (id) => { sessionStorage.setItem("toonari-pkg", id); location.hash = "#order"; });
+  }
+
   // arrows point the reading way
   if (AR_UI) $$(".hm-more").forEach((m) => { m.textContent = m.textContent.replace("→", "←"); });
 

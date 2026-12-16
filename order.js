@@ -6,26 +6,52 @@
    >> SHOP OWNER: edit ORDER_CONFIG below (number, packages, prices).
    ========================================================= */
 const ORDER_CONFIG = {
-  // TODO owner: WhatsApp number with country code, digits only (no +, no spaces).
-  // Example: "9627XXXXXXXX"  (Jordan = 962, drop the leading 0)
-  // While this is empty, the form shows "Ordering opens soon" instead of send buttons.
-  whatsapp: "",
+  // WhatsApp number with country code, digits only (Jordan = 962, no leading 0).
+  whatsapp: "962797473575",
   currency: "JD",
-  // Packages the customer can pick. Edit names / prices freely.
+  // Our prices are this many percent below the usual market price.
+  DISCOUNT: 10,
+  // market = usual price for this kind of product in Jordan (Dec 2026 check).
+  // The customer price is worked out from it: market minus DISCOUNT %.
   PACKAGES: [
-    { id: "story-soft", emoji: "📖", name: "Story book soft cover", price: 8 },   // TODO owner: set real price
-    { id: "story-hard", emoji: "📕", name: "Story book hard cover", price: 12 },  // TODO owner: set real price
-    { id: "coloring",   emoji: "🖍️", name: "Coloring book",         price: 6 },   // TODO owner: set real price
-    { id: "notebook",   emoji: "📓", name: "Notebook",              price: 5 },   // TODO owner: set real price
-    { id: "bundle",     emoji: "📚", name: "Bundle (story + coloring)", price: 13 }, // TODO owner: set real price
-    { id: "gift",       emoji: "🎁", name: "Gift box",              price: 18 },  // TODO owner: set real price
+    { id: "story-soft", emoji: "📖", name: "Story book soft cover", market: 20, note: "A printed story where your kid is the hero" },
+    { id: "story-hard", emoji: "📕", name: "Story book hard cover", market: 30, note: "Strong hard cover, a keepsake to keep" },
+    { id: "coloring",   emoji: "🖍️", name: "Coloring book",         market: 10, note: "Coloring and practice pages with your kid's name" },
+    { id: "notebook",   emoji: "📓", name: "Notebook",              market: 7,  note: "Your kid's name on the cover, lined or grid pages" },
+    { id: "bundle",     emoji: "📚", name: "Bundle (story + coloring)", market: 28, note: "Soft-cover story book and a coloring book", tag: "Best value" },
+    { id: "gift",       emoji: "🎁", name: "Gift box",              market: 40, note: "Hard-cover story, coloring book, notebook and gift wrap", tag: "Perfect gift" },
   ],
-  // Delivery fee per city. Amman has its own fee, all other cities share "other".
-  DELIVERY: {
-    amman: 2,  // TODO owner: set real delivery fee for Amman
-    other: 3,  // TODO owner: set real delivery fee for other cities
-  },
+  // Delivery fee: Amman, and all other cities.
+  DELIVERY: { amman: 2, other: 3 },
 };
+ORDER_CONFIG.PACKAGES.forEach((p) => { p.price = Math.round(p.market * (100 - ORDER_CONFIG.DISCOUNT)) / 100; });
+/** 18 -> "18", 25.2 -> "25.20" */
+const money = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+
+/** Price cards: old price crossed out, new price, discount badge. */
+function renderPriceCards(box, onPick, selected) {
+  const cur = t(ORDER_CONFIG.currency);
+  box.innerHTML = "";
+  ORDER_CONFIG.PACKAGES.forEach((p) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "pkg-card" + (p.id === selected ? " active" : "");
+    card.dataset.pkg = p.id;
+    card.innerHTML = `
+      <span class="pkg-badge">-${ORDER_CONFIG.DISCOUNT}%</span>
+      ${p.tag ? `<span class="pkg-tag">${escapeHtml(t(p.tag))}</span>` : ""}
+      <span class="pkg-emoji">${p.emoji}</span>
+      <span class="pkg-name">${escapeHtml(t(p.name))}</span>
+      <span class="pkg-note">${escapeHtml(t(p.note))}</span>
+      <span class="pkg-prices"><s class="pkg-old" data-no-i18n>${money(p.market)} ${cur}</s><b class="pkg-new" data-no-i18n>${money(p.price)} ${cur}</b></span>
+      <span class="pkg-save">${escapeHtml(t("You save"))} <span data-no-i18n>${money(Math.round((p.market - p.price) * 100) / 100)} ${cur}</span></span>`;
+    card.onclick = () => {
+      box.querySelectorAll(".pkg-card").forEach((c) => c.classList.toggle("active", c === card));
+      onPick(p.id);
+    };
+    box.appendChild(card);
+  });
+}
 const ORDER_CITIES = ["Amman", "Zarqa", "Irbid", "Balqa", "Madaba", "Mafraq", "Jerash", "Ajloun", "Karak", "Tafilah", "Ma'an", "Aqaba"];
 
 const ORDER_CONTACT_KEY = "toonari-order-contact";
@@ -104,16 +130,8 @@ async function renderOrderPage() {
     list.appendChild(el);
   });
 
-  const pk = $("#order-package");
-  pk.innerHTML = "";
-  ORDER_CONFIG.PACKAGES.forEach((p) => {
-    const o = document.createElement("option");
-    o.value = p.id;
-    o.textContent = `${p.emoji} ${t(p.name)} - ${p.price} ${t(ORDER_CONFIG.currency)}`;
-    pk.appendChild(o);
-  });
-  pk.value = orderOpts.pkg;
-  pk.onchange = () => { orderOpts.pkg = pk.value; updateOrderSummary(); };
+  if (sessionStorage.getItem("toonari-pkg")) { orderOpts.pkg = sessionStorage.getItem("toonari-pkg"); sessionStorage.removeItem("toonari-pkg"); }
+  renderPriceCards($("#order-packages"), (id) => { orderOpts.pkg = id; updateOrderSummary(); }, orderOpts.pkg);
   const city = $("#order-city");
   if (!city.options.length) {
     const first = document.createElement("option");
@@ -164,14 +182,16 @@ function orderTotals() {
 function updateOrderSummary() {
   const T = orderTotals();
   const cur = t(ORDER_CONFIG.currency);
+  const save = Math.round((orderPackage().market - orderPackage().price) * orderOpts.copies * 100) / 100;
   const lines = [
-    `${t("Items")}: ${T.items} ${cur}`,
-    `${t("Delivery")}: ${T.delivery == null ? t("pick your city") : T.delivery + " " + cur}`,
-    `${t("Total")}: ${T.total} ${cur}`,
+    `${t("Items")}: ${money(T.items)} ${cur}`,
+    `${t("You save")}: ${money(save)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`,
+    `${t("Delivery")}: ${T.delivery == null ? t("pick your city") : money(T.delivery) + " " + cur}`,
+    `${t("Total")}: ${money(T.total)} ${cur}`,
   ];
   const box = $("#order-price");
-  box.innerHTML = "<div></div><div></div><div></div>";
-  box.querySelectorAll("div").forEach((d, i) => { d.textContent = lines[i]; if (i === 2) d.style.fontWeight = "800"; });
+  box.innerHTML = "<div></div><div class=\"order-save\"></div><div></div><div></div>";
+  box.querySelectorAll("div").forEach((d, i) => { d.textContent = lines[i]; if (i === 3) d.style.fontWeight = "800"; });
   $("#order-cliq-note").classList.toggle("hidden", orderOpts.pay !== "cliq");
 }
 
@@ -206,9 +226,9 @@ function buildOrderMessage() {
     `${M.pkg}: ${pk.emoji} ${tr(pk.name)}`,
     `${M.copies}: ${orderOpts.copies}`,
     `${M.pay}: ${orderOpts.pay === "cliq" ? M.cliq : M.cod}`,
-    `${M.items}: ${T.items} ${cur}`,
+    `${M.items}: ${money(T.items)} ${cur} (-${ORDER_CONFIG.DISCOUNT}%)`,
     `${M.delivery}: ${T.delivery == null ? "-" : T.delivery} ${cur}`,
-    `${M.total}: ${T.total} ${cur}`,
+    `${M.total}: ${money(T.total)} ${cur}`,
     "", `${M.name}: ${f.name}`, `${M.phone}: ${f.phone}`
   );
   if (f.city) lines.push(`${M.city}: ${tr(f.city)}`);
