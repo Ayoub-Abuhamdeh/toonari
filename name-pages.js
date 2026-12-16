@@ -6,7 +6,7 @@
    ========================================================= */
 COLOR_CATS.push(["name", "✍️ My Name"]);
 const KIDNAME_KEY = "toonari-kidname";
-let kidName = localStorage.getItem(KIDNAME_KEY) || "";
+let kidName = TStore.getItem(KIDNAME_KEY) || "";
 let namePagesFor = null;
 
 const isArabic = (s) => /[؀-ۿ]/.test(s);
@@ -83,7 +83,7 @@ renderColoring = function () {
     clearTimeout(timer);
     timer = setTimeout(() => {
       kidName = input.value.slice(0, 14);
-      localStorage.setItem(KIDNAME_KEY, kidName);
+      TStore.setItem(KIDNAME_KEY, kidName);
       renderColoring();
     }, 400);
   };

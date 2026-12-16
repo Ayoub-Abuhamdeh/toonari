@@ -13,6 +13,29 @@ const AR = {
   // header / nav
   "Home": "الرئيسية", "Book Maker": "صانع القصص", "Notebook Maker": "صانع الدفاتر", "Coloring": "التلوين",
   "My Shelf": "رفّي", "Order": "اطلب", "Language": "اللغة", "Dark / light": "داكن / فاتح",
+  // sign-in (auth-gate.js)
+  "Account": "الحساب", "Sign in": "تسجيل الدخول", "Sign out": "تسجيل الخروج", "One moment": "لحظة…",
+  "Getting your books": "نُحضر كتبك…", "Sign in to start making": "سجّل الدخول لتبدأ الصنع",
+  "Create your Toonari account": "أنشئ حساب تونآري",
+  "Your books, coloring and pictures are saved to your account, on every device": "كتبك وتلوينك وصورك تُحفظ في حسابك، على كل جهاز.",
+  "Continue with Google": "المتابعة باستخدام Google", "or": "أو", "Name": "الاسم", "Email": "البريد الإلكتروني",
+  "Password": "كلمة المرور", "Create account": "إنشاء حساب", "Forgot password": "نسيت كلمة المرور؟",
+  "New here? Create an account": "جديد هنا؟ أنشئ حسابًا", "Have an account? Sign in": "لديك حساب؟ سجّل الدخول",
+  "For parents: kids use Toonari with a grown-up": "للأهل: يستخدم الأطفال تونآري مع شخص كبير.",
+  "Wrong email or password": "البريد أو كلمة المرور غير صحيحة.",
+  "This email already has an account. Sign in instead": "هذا البريد له حساب. سجّل الدخول بدلًا من ذلك.",
+  "Password needs at least 6 characters": "كلمة المرور تحتاج 6 أحرف على الأقل.",
+  "Please check the email address": "تحقّق من البريد الإلكتروني.",
+  "Type your email first, then tap Forgot password": "اكتب بريدك أولًا، ثم اضغط نسيت كلمة المرور.",
+  "Too many tries. Wait a bit and try again": "محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.",
+  "No internet. Check your connection": "لا يوجد إنترنت. تحقّق من الاتصال.",
+  "This sign-in way is not turned on yet": "طريقة الدخول هذه غير مفعّلة بعد.",
+  "Sign-in was closed": "أُغلقت نافذة الدخول.",
+  "Sign-in is not available right now. Please try again later": "تسجيل الدخول غير متاح الآن. حاول لاحقًا.",
+  "Something went wrong. Please try again": "حدث خطأ. حاول مرة أخرى.",
+  "Reset link sent. Check your email": "أرسلنا رابط إعادة التعيين. تفقّد بريدك.",
+  "Your books are now saved in your account": "كتبك محفوظة الآن في حسابك.",
+  "Sign out? Your books stay safe in your account": "تسجيل الخروج؟ كتبك تبقى محفوظة في حسابك.",
   // home
   "Make your": "اصنع", "very own": "كتابك", "book": "الخاص!",
   "Draw pictures, write stories, add stickers, and design your own notebooks. Then print them out and hold them in your hands":
@@ -47,7 +70,7 @@ const AR = {
   "Brush size": "حجم الفرشاة", "Undo (Ctrl+Z": "تراجع (Ctrl+Z", "Undo": "تراجع", "Clear": "امسح",
   "My Book": "كتابي", "by Me": "بقلمي", "The End": "النهاية", "Edit": "تعديل",
   "No books yet": "لا توجد كتب بعد!", "Make your first book": "اصنع كتابك الأول",
-  "Books you saved live here (only on this computer": "الكتب التي حفظتها تعيش هنا (على هذا الجهاز فقط)",
+  "Books you saved live here, safe in your account on every device": "الكتب التي حفظتها تعيش هنا، محفوظة في حسابك على كل جهاز",
   "Close": "إغلاق",
   // notebook maker
   "Print Notebook": "اطبع الدفتر", "Name on cover": "الاسم على الغلاف", "Sara's Notebook": "دفتر سارة",
@@ -170,7 +193,7 @@ Object.assign(AR, {
   "Print at home and staple it, or order a real printed copy": "اطبعه في البيت وثبّته، أو اطلب نسخة مطبوعة حقيقية.",
   "Your kid is the hero": "طفلك هو البطل",
   "Seeing their own name and face in a story makes kids want to read it again and again": "رؤية اسمه ووجهه في القصة تجعل الطفل يريد قراءتها مرة بعد مرة.",
-  "Private by design": "خصوصية من الأساس", "No sign-up and no ads. Books and photos are saved only on this device": "لا تسجيل ولا إعلانات. تُحفظ الكتب والصور على هذا الجهاز فقط.",
+  "Private by design": "خصوصية من الأساس", "No ads. Your books and pictures are saved to your own account, and only you can see them": "بلا إعلانات. تُحفظ كتبك وصورك في حسابك الخاص، ولا يراها أحد غيرك.",
   "English and Arabic": "عربي وإنجليزي", "Every page works in both languages, with Arabic letters and numbers too": "كل صفحة تعمل باللغتين، مع الحروف والأرقام العربية أيضًا.",
   "Questions from grown-ups": "أسئلة الكبار",
   "Is it free": "هل هو مجاني؟", "Yes. Making, coloring and printing at home is free. You only pay if you order a printed copy": "نعم. الصنع والتلوين والطباعة في البيت مجانية. تدفع فقط إذا طلبت نسخة مطبوعة.",
@@ -227,6 +250,17 @@ Object.assign(AR, {
 Object.assign(AR, {
   "Links": "روابطنا",
   "Privacy": "الخصوصية",
+});
+
+// == ART STRINGS ==
+Object.assign(AR, {
+  "One kid, many styles": "طفل واحد وأشكال كثيرة",
+  "See your hero as a 3D cartoon, an anime character, a classic storybook drawing, or a coloring page": "شاهد بطلك كرتونًا ثلاثي الأبعاد، أو شخصية أنمي، أو رسمة قصص كلاسيكية، أو صفحة تلوين.",
+  "3D cartoon": "كرتون ثلاثي الأبعاد",
+  "Anime": "أنمي",
+  "Classic": "كلاسيكي",
+  "Coloring page": "صفحة تلوين",
+  "These are sample characters drawn for this site": "هذه شخصيات تجريبية رُسمت لهذا الموقع",
 });
 
 // texts with numbers or names inside

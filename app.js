@@ -132,8 +132,18 @@ function route() {
     name = "home";
   }
   const views = ["home", "book", "notebook", "coloring", "mybooks", "order", "cartoon"];
-  const view = views.includes(name) ? name : "home";
-  views.forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== view));
+  const gate = window.Toonari && Toonari.gate;
+  if (name === "login" && gate && gate.state === "in") { history.replaceState(null, "", "#mybooks"); name = "mybooks"; }
+  const view = views.includes(name) ? name : name === "login" ? "login" : "home";
+  // sign-in gate: everything except home needs an account (see auth-gate.js)
+  if (view === "login" || (gate && !gate.allow(view))) {
+    if (view === "login") gate.allow("login");
+    ["login", ...views].forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== "login"));
+    $$("nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
+    window.scrollTo(0, 0);
+    return;
+  }
+  ["login", ...views].forEach((v) => $("#view-" + v).classList.toggle("hidden", v !== view));
   $$("nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === view));
   if (view === "mybooks") renderShelf();
   if (view === "book") renderBookEditor();
@@ -151,12 +161,12 @@ window.addEventListener("hashchange", route);
    STORAGE
    ========================================================= */
 function loadBooks() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  try { return JSON.parse(TStore.getItem(STORAGE_KEY)) || []; }
   catch { return []; }
 }
 function saveBooks(list) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    TStore.setItem(STORAGE_KEY, JSON.stringify(list));
     return true;
   } catch (e) {
     toast("😮 Shelf is full! Delete an old book first.");
@@ -185,14 +195,14 @@ const DRAFT_KEY = "toonari-draft";
 
 function loadDraft() {
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    const d = JSON.parse(TStore.getItem(DRAFT_KEY));
     return d && Array.isArray(d.pages) && d.pages.length ? d : null;
   } catch { return null; }
 }
 
 let draftTimer = null;
 function saveDraft() {
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(book)); }
+  try { TStore.setItem(DRAFT_KEY, JSON.stringify(book)); }
   catch { /* storage full – draft skipped, shelf save will warn */ }
 }
 function markDirty() {
@@ -639,7 +649,7 @@ function stopReading() {
   if (!reading) return;
   reading = false;
   speechSynthesis.cancel();
-  $("#preview-read").textContent = t("🔊 Read to me");
+  $("#preview-read").textContent = t("Read to me");
 }
 if ("speechSynthesis" in window) {
   $("#preview-read").onclick = () => {

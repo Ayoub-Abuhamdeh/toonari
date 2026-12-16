@@ -7,6 +7,11 @@ Kids make printable story books, notebooks, coloring pages. Static, no build, va
 - `app.js` — story book maker (core). `home.js` — home screen. `i18n.js` — strings (EN/AR).
 - `coloring.js`, `photo-coloring.js` (photo → cartoon coloring, in-browser), `cartoon-me.js`.
 - `book-library.js`, `letter-icons.js`, `practice-pages.js`, `name-pages.js`, `stories.js`, `order.js`.
+- `backend/` — backend door. `backend.js` = contract (auth, db, analytics, errors); `adapters/firebase.js` + `adapters/local.js`; `config.js` picks one; `store.js` = `TStore` (sync localStorage/IDB cache ⇄ cloud, chunked). Features never import Firebase.
+- `auth-gate.js` — login view + guard. All views except home need sign-in; `route()` asks `Toonari.gate.allow(view)`.
+- Saved data: use `TStore.getItem/setItem` for keys in `TStore.keys`, never raw localStorage.
+- Firebase project `toonari-kids`: `firestore.rules`, `firebase.json` (auth providers, hosting). Deploy: `npx firebase-tools deploy --only firestore,auth`.
+- Dev without Firebase: `?backend=local` (back: `?backend=firebase`).
 - Files 100–900 lines: grep first, read by range.
 
 ## Run

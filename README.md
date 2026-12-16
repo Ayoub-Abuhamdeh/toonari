@@ -50,3 +50,12 @@ Then open http://localhost:5173.
 ## Landing page and practice pages
 - `home.js` – landing page life: tilted book pages, waving cartoon kid, word ribbon, peek-inside grid, scroll reveals, parallax, first-visit intro, night-sky stars in dark mode.
 - `practice-pages.js` – 🧩 Practice set in Coloring: trace shapes and lines, dot-to-dot, three mazes, count and color, finish the pattern, big and small. Link: `#practice`.
+
+## Accounts and backend
+- Home is open; every other page needs sign-in (Google or email + password). Built in `auth-gate.js`.
+- All backend calls go through `Toonari.backend` (`backend/backend.js`). Firebase lives only in `backend/adapters/firebase.js`. To move to another backend, write a new adapter with the same methods and set `backend` in `backend/config.js`.
+- Saved books, drafts, coloring, names and My Pictures sync to the account (`backend/store.js`); the browser keeps a fast offline copy. Books made before accounts existed move into the account on first sign-in. Signing out clears them from the device.
+- Orders are also saved to Firestore `orders` (with the WhatsApp text). Client errors go to Firestore `errors` and to Analytics as `exception` (web has no Crashlytics).
+- Firebase project: `toonari-kids`. Rules: `firestore.rules`. Deploy: `npx firebase-tools deploy --only firestore,auth`.
+- Local dev without Firebase: open `/?backend=local` (fake accounts in this browser). `/?backend=firebase` to go back.
+- New site domain? Add it in Firebase console → Authentication → Settings → Authorized domains, or sign-in fails there.

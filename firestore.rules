@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+
+    // Profile + all private data (books, drafts, coloring, pictures) live under the user.
+    match /users/{uid} {
+      allow read, write: if isOwner(uid) || isAdmin();
+      match /{path=**} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // Orders: owner creates and reads own; only admin sees all / updates status.
+    match /orders/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Client error reports (web has no Crashlytics). Write-only, small docs.
+    match /errors/{id} {
+      allow create: if request.resource.data.size() < 20
+                    && request.resource.data.message is string && request.resource.data.message.size() < 2000
+                    && (!('stack' in request.resource.data) || request.resource.data.stack.size() < 5000);
+      allow read, delete: if isAdmin();
+    }
+  }
+}

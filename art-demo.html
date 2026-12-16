@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toonari art review</title>
+<style>
+  body { margin: 0; font-family: system-ui, Segoe UI, Arial, sans-serif; background: #f6f3ff; color: #24324b; }
+  h1, h2 { margin: 24px 24px 8px; }
+  .grid { display: grid; gap: 14px; padding: 12px 24px 24px; }
+  .icons { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .kids { grid-template-columns: 70px repeat(4, minmax(150px, 1fr)); align-items: center; }
+  .card { background: #fff; border-radius: 18px; padding: 10px; text-align: center; box-shadow: 0 4px 14px rgba(36,50,75,.08); font-size: 12px; }
+  .card .ic { width: 96px; height: 96px; margin: 0 auto 4px; }
+  .card .kd { width: 100%; max-width: 200px; aspect-ratio: 200/240; margin: 0 auto; }
+  .ic svg, .kd svg { width: 100%; height: 100%; display: block; }
+  .head { font-weight: 700; text-align: center; }
+  .ta-wave { animation: wave 1.4s ease-in-out infinite; }
+  @keyframes wave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
+</style>
+</head>
+<body>
+<h1>Toonari art review</h1>
+<h2>Icons</h2>
+<div class="grid icons" id="icons"></div>
+<h2>Preset kids (all styles)</h2>
+<div class="grid kids" id="kids"></div>
+<h2>Poses (preset 0 and 3)</h2>
+<div class="grid kids" id="poses"></div>
+<script src="art.js"></script>
+<script>
+  var ic = document.getElementById('icons');
+  ToonArt.ICONS.forEach(function (n) {
+    ic.insertAdjacentHTML('beforeend', '<div class="card"><div class="ic">' + ToonArt.icon(n) + '</div>' + n + '</div>');
+  });
+  var styles = ToonArt.STYLES, kg = document.getElementById('kids');
+  kg.insertAdjacentHTML('beforeend', '<div></div>' + styles.map(function (s) { return '<div class="head">' + s + '</div>'; }).join(''));
+  ToonArt.KIDS.forEach(function (k, i) {
+    kg.insertAdjacentHTML('beforeend', '<div class="head">#' + i + '</div>' + styles.map(function (s) {
+      return '<div class="card"><div class="kd" data-art="kid:' + i + ':' + s + '"></div></div>';
+    }).join(''));
+  });
+  var pg = document.getElementById('poses');
+  pg.insertAdjacentHTML('beforeend', '<div></div><div class="head">wave</div><div class="head">happy</div><div class="head">read</div><div></div>');
+  [0, 3].forEach(function (i) {
+    pg.insertAdjacentHTML('beforeend', '<div class="head">#' + i + '</div>' + ['wave', 'happy', 'read'].map(function (p) {
+      return '<div class="card"><div class="kd">' + ToonArt.kid(Object.assign({}, ToonArt.KIDS[i], { style: i ? 'anime' : '3d', pose: p })) + '</div></div>';
+    }).join('') + '<div></div>');
+  });
+  ToonArt.render();
+</script>
+</body>
+</html>

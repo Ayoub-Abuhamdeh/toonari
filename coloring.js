@@ -356,12 +356,12 @@ for (let n = 0; n <= 10; n++) {
 /* ---------------- state ---------------- */
 const COLORING_KEY = "toonari-coloring";
 let coloringSaved = {};
-try { coloringSaved = JSON.parse(localStorage.getItem(COLORING_KEY)) || {}; } catch { coloringSaved = {}; }
+try { coloringSaved = JSON.parse(TStore.getItem(COLORING_KEY)) || {}; } catch { coloringSaved = {}; }
 // P pages changed from pig to penguin: old colors no longer fit the shapes
 if (!coloringSaved._penguin) {
   delete coloringSaved["up-P"]; delete coloringSaved["lo-p"];
   coloringSaved._penguin = 1;
-  try { localStorage.setItem(COLORING_KEY, JSON.stringify(coloringSaved)); } catch { /* ignore */ }
+  try { TStore.setItem(COLORING_KEY, JSON.stringify(coloringSaved)); } catch { /* ignore */ }
 }
 
 const COLORING_PALETTE = ["#ff5a5a", "#ff9f43", "#ffd23f", "#3ddc84", "#1abc9c", "#3fa9ff", "#2f5bd3", "#9b6bff", "#ff5fa2", "#ffc0cb", "#a0522d", "#f5deb3", "#8e8e8e", "#2d2a4a", "#ffffff"];
@@ -370,7 +370,7 @@ let activePage = null;
 let activeCustom = null; // a photo coloring page (see photo-coloring.js)
 
 function saveColoring() {
-  try { localStorage.setItem(COLORING_KEY, JSON.stringify(coloringSaved)); } catch { /* ignore */ }
+  try { TStore.setItem(COLORING_KEY, JSON.stringify(coloringSaved)); } catch { /* ignore */ }
 }
 
 /** Build an SVG element for a coloring page, with saved colors (or blank). */

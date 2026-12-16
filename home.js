@@ -9,43 +9,15 @@
   const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const AR_UI = LANG === "ar";
 
-  /* ---------- cartoon kid (our own drawing) ---------- */
-  const KID_LOOKS = {
-    girl: { skin: "#F2C19B", hair: "#6B3E26", shirt: "#FF6B8B", girl: true },
-    boy: { skin: "#C98E64", hair: "#2B1B12", shirt: "#5B8CFF", girl: false },
-  };
-  function kidShapes(k, wave) {
-    const s = [];
-    if (k.girl) s.push(`<circle data-c="hair" cx="30" cy="70" r="16"/>`, `<circle data-c="hair" cx="130" cy="70" r="16"/>`);
-    s.push(`<path data-c="shirt" d="M38 196 Q40 140 80 136 Q120 140 122 196 Z"/>`);
-    s.push(`<g class="${wave ? "kid-wave" : ""}"><path data-c="shirt" d="M112 150 Q132 132 140 104 L152 110 Q146 146 120 166 Z"/><circle data-c="skin" cx="146" cy="100" r="11"/></g>`);
-    s.push(`<path data-c="shirt" d="M48 150 Q34 164 36 190 L48 190 Q48 170 58 160 Z"/>`);
-    s.push(`<rect data-c="skin" x="71" y="118" width="18" height="20" rx="6"/>`);
-    s.push(`<circle data-c="skin" cx="80" cy="78" r="46"/>`);
-    s.push(k.girl
-      ? `<path data-c="hair" d="M34 80 Q30 28 80 28 Q130 28 126 80 Q118 52 96 50 Q80 64 52 58 Q40 64 34 80 Z"/>`
-      : `<path data-c="hair" d="M36 72 Q34 30 80 30 Q126 30 124 72 Q112 50 92 52 Q84 44 70 52 Q50 50 36 72 Z"/>`);
-    s.push(`<ellipse data-c="white" cx="64" cy="82" rx="8" ry="9"/>`, `<ellipse data-c="white" cx="96" cy="82" rx="8" ry="9"/>`);
-    s.push(`<g class="kid-eyes"><circle data-c="ink" cx="64" cy="83" r="4.5"/><circle data-c="ink" cx="96" cy="83" r="4.5"/></g>`);
-    s.push(`<circle data-c="cheek" cx="54" cy="100" r="6"/>`, `<circle data-c="cheek" cx="106" cy="100" r="6"/>`);
-    s.push(`<path data-c="none" d="M68 104 Q80 116 92 104"/>`);
-    return s.join("");
-  }
-  function kidSVG(look, { wave = true, outline = false } = {}) {
-    const k = KID_LOOKS[look];
-    const fills = { hair: k.hair, skin: k.skin, shirt: k.shirt, white: "#fff", ink: "#24324b", cheek: "#ff9db1", none: "none" };
+  /* ---------- cartoon kid (ToonArt) ---------- */
+  // look: 0 = boy preset, 1 = girl preset (see ToonArt.KIDS)
+  function kidSVG(idx, style = "3d", pose) {
+    const k = ToonArt.KIDS[idx % ToonArt.KIDS.length];
     const wrap = document.createElement("div");
-    wrap.innerHTML = `<svg viewBox="0 0 160 200" class="kid-svg"><g stroke="#24324b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${kidShapes(k, wave)}</g></svg>`;
-    const svg = wrap.firstElementChild;
-    svg.querySelectorAll("[data-c]").forEach((el) => {
-      if (outline) {
-        el.setAttribute("fill", el.dataset.c === "ink" ? "#24324b" : "none");
-        el.setAttribute("pathLength", "1");
-        el.classList.add(el.dataset.c === "ink" ? "draw-eyes" : "draw-path");
-      } else el.setAttribute("fill", fills[el.dataset.c]);
-    });
-    return svg;
+    wrap.innerHTML = ToonArt.kid(Object.assign({}, k, { style, pose: pose || k.pose })).replace('class="ta-kid', 'class="kid-svg ta-kid');
+    return wrap.firstElementChild;
   }
+  ToonArt.render();
 
   /* ---------- hero: two book pages + kid ---------- */
   const PASTEL = ["#ffc53d", "#ff6b8b", "#3ccb7f", "#9b6bff", "#ffd9a8", "#5b8cff", "#bfe3ff", "#ff9f43"];
@@ -92,22 +64,51 @@
     });
     color.appendChild(dots);
 
-    $("#hm-kid").appendChild(kidSVG("girl"));
+    $("#hm-kid").appendChild(kidSVG(1, "3d", "wave"));
   }
 
   /* ---------- photo → cartoon: lines draw, then color fills ---------- */
   function drawnKid() {
     const box = $("#hm-drawn");
-    const out = kidSVG("boy", { outline: true, wave: false });
-    const col = kidSVG("boy", { wave: true });
+    const out = kidSVG(0, "line", "happy");
+    const col = kidSVG(0, "3d", "wave");
     out.classList.add("drawn-out");
     col.classList.add("drawn-color");
     box.append(out, col);
-    const paths = [...out.querySelectorAll(".draw-path")];
-    paths.forEach((p, i) => p.style.setProperty("--i", i));
-    const done = (paths.length - 1) * 0.11 + 0.9;
-    box.style.setProperty("--eyes-at", `${done - 0.2}s`);
-    box.style.setProperty("--color-at", `${done + 0.1}s`);
+    box.style.setProperty("--color-at", "1.1s");
+  }
+
+  /* ---------- pick a style: 6 kids, crossfading styles ---------- */
+  function stylePicker() {
+    const row = $("#hm-style-row");
+    if (!row) return;
+    const STYLES = ["3d", "anime", "classic", "line"];
+    const POSES = ["wave", "happy", "read", "happy", "wave", "read"];
+    const cells = ToonArt.KIDS.map((k, i) => {
+      const cell = document.createElement("div");
+      cell.className = "hm-style-kid";
+      STYLES.forEach((s) => {
+        const layer = document.createElement("div");
+        layer.className = "hm-style-layer";
+        layer.dataset.style = s;
+        layer.appendChild(kidSVG(i, s, POSES[i]));
+        cell.appendChild(layer);
+      });
+      row.appendChild(cell);
+      return cell;
+    });
+    const tabs = $$(".hm-style-tabs .chip");
+    let cur = 0, timer = 0;
+    const show = (n) => {
+      cur = n;
+      const s = STYLES[n];
+      row.dataset.style = s;
+      cells.forEach((c) => c.querySelectorAll(".hm-style-layer").forEach((l) => l.classList.toggle("on", l.dataset.style === s)));
+      tabs.forEach((t, i) => { t.classList.toggle("active", i === n); t.setAttribute("aria-selected", i === n); });
+    };
+    tabs.forEach((t, i) => t.addEventListener("click", () => { clearInterval(timer); show(i); }));
+    show(0);
+    if (!CALM) timer = setInterval(() => { if (!document.hidden) show((cur + 1) % STYLES.length); }, 4000);
   }
 
   /* ---------- word ribbon ---------- */
@@ -320,6 +321,7 @@
   intro();
   heroPages();
   drawnKid();
+  stylePicker();
   marquee();
   peek();
   reveals();
@@ -327,13 +329,14 @@
   lookingEyes();
   magnetic();
   nightSky();
+  ToonArt.render();
   // waving kid in empty spots on other pages
-  const mascot = (look) => { const d = document.createElement("div"); d.className = "pg-mascot"; d.appendChild(kidSVG(look)); return d; };
+  const mascot = (look) => { const d = document.createElement("div"); d.className = "pg-mascot"; d.appendChild(kidSVG(look, "3d", "wave")); return d; };
   const ctEmpty = $("#ct-empty");
-  if (ctEmpty && ctEmpty.firstElementChild) ctEmpty.firstElementChild.replaceWith(mascot("boy"));
+  if (ctEmpty && ctEmpty.firstElementChild) ctEmpty.firstElementChild.replaceWith(mascot(0));
   const shelfKid = () => {
     const empty = $(".empty-shelf");
-    if (empty && !empty.querySelector(".pg-mascot")) empty.prepend(mascot("girl"));
+    if (empty && !empty.querySelector(".pg-mascot")) empty.prepend(mascot(1));
   };
   shelfKid();
   document.addEventListener("toonari:view", (e) => { if (e.detail === "mybooks") shelfKid(); });

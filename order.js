@@ -14,12 +14,12 @@ const ORDER_CONFIG = {
   // market = usual price for this kind of product in Jordan (Dec 2026 check).
   // The customer price is worked out from it: market minus DISCOUNT %.
   PACKAGES: [
-    { id: "story-soft", emoji: "📖", name: "Story book soft cover", market: 20, note: "A printed story where your kid is the hero" },
-    { id: "story-hard", emoji: "📕", name: "Story book hard cover", market: 30, note: "Strong hard cover, a keepsake to keep" },
-    { id: "coloring",   emoji: "🖍️", name: "Coloring book",         market: 10, note: "Coloring and practice pages with your kid's name" },
-    { id: "notebook",   emoji: "📓", name: "Notebook",              market: 7,  note: "Your kid's name on the cover, lined or grid pages" },
-    { id: "bundle",     emoji: "📚", name: "Bundle (story + coloring)", market: 28, note: "Soft-cover story book and a coloring book", tag: "Best value" },
-    { id: "gift",       emoji: "🎁", name: "Gift box",              market: 40, note: "Hard-cover story, coloring book, notebook and gift wrap", tag: "Perfect gift" },
+    { id: "story-soft", art: "book", emoji: "📖", name: "Story book soft cover", market: 20, note: "A printed story where your kid is the hero" },
+    { id: "story-hard", art: "storybook-open", emoji: "📕", name: "Story book hard cover", market: 30, note: "Strong hard cover, a keepsake to keep" },
+    { id: "coloring",   art: "crayons", emoji: "🖍️", name: "Coloring book",         market: 10, note: "Coloring and practice pages with your kid's name" },
+    { id: "notebook",   art: "notebook", emoji: "📓", name: "Notebook",              market: 7,  note: "Your kid's name on the cover, lined or grid pages" },
+    { id: "bundle",     art: "puzzle", emoji: "📚", name: "Bundle (story + coloring)", market: 28, note: "Soft-cover story book and a coloring book", tag: "Best value" },
+    { id: "gift",       art: "gift", emoji: "🎁", name: "Gift box",              market: 40, note: "Hard-cover story, coloring book, notebook and gift wrap", tag: "Perfect gift" },
   ],
   // Delivery fee: Amman, and all other cities.
   DELIVERY: { amman: 2, other: 3 },
@@ -40,7 +40,7 @@ function renderPriceCards(box, onPick, selected) {
     card.innerHTML = `
       <span class="pkg-badge">-${ORDER_CONFIG.DISCOUNT}%</span>
       ${p.tag ? `<span class="pkg-tag">${escapeHtml(t(p.tag))}</span>` : ""}
-      <span class="pkg-emoji">${p.emoji}</span>
+      <span class="pkg-emoji"><span class="art-ic" data-art="icon:${p.art}"></span></span>
       <span class="pkg-name">${escapeHtml(t(p.name))}</span>
       <span class="pkg-note">${escapeHtml(t(p.note))}</span>
       <span class="pkg-prices"><s class="pkg-old" data-no-i18n>${money(p.market)} ${cur}</s><b class="pkg-new" data-no-i18n>${money(p.price)} ${cur}</b></span>
@@ -51,6 +51,7 @@ function renderPriceCards(box, onPick, selected) {
     };
     box.appendChild(card);
   });
+  if (window.ToonArt) ToonArt.render(box);
 }
 const ORDER_CITIES = ["Amman", "Zarqa", "Irbid", "Balqa", "Madaba", "Mafraq", "Jerash", "Ajloun", "Karak", "Tafilah", "Ma'an", "Aqaba"];
 
@@ -151,7 +152,7 @@ async function renderOrderPage() {
 
   // remember the parent's details on this device only
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(ORDER_CONTACT_KEY)) || {}; } catch { saved = {}; }
+  try { saved = JSON.parse(TStore.getItem(ORDER_CONTACT_KEY)) || {}; } catch { saved = {}; }
   for (const f of ["name", "phone", "city", "area"]) {
     const input = $("#order-" + f);
     if (!input.value && saved[f]) input.value = saved[f];
@@ -238,12 +239,30 @@ function buildOrderMessage() {
   return lines.join("\n");
 }
 
+// keep a copy of each sent order in the backend (shop owner reads them in Firestore)
+function recordOrder(via) {
+  const B = window.Toonari && Toonari.backend;
+  if (!B || !B.auth.user) return;
+  const item = orderItems.find((it) => it.key === orderSel);
+  const f = orderForm(), tot = orderTotals(), pk = orderPackage();
+  B.db.add("orders", {
+    uid: B.auth.user.uid,
+    item: item ? { key: item.key, name: String(item.name || ""), pages: item.pages || 0 } : null,
+    pkg: pk ? String(pk.name || "") : "",
+    copies: orderOpts.copies, pay: orderOpts.pay,
+    total: tot.total, currency: ORDER_CONFIG.currency,
+    contact: { name: f.name, phone: f.phone, city: f.city || "", area: f.area || "", notes: f.notes || "" },
+    message: buildOrderMessage(), via, status: "new", lang: LANG, at: Date.now(),
+  }).catch((e) => B.errors.report(e, "order save"));
+  B.analytics.track("order_sent", { via, value: tot.total, currency: ORDER_CONFIG.currency });
+}
+
 function validateOrder() {
   if (!orderSel) { toast(t("Pick something to print first")); return false; }
   const f = orderForm();
   if (!f.name || !f.phone) { toast(t("Please add your name and phone")); return false; }
   if (!f.city) { toast(t("Please choose your city")); return false; }
-  localStorage.setItem(ORDER_CONTACT_KEY, JSON.stringify({ name: f.name, phone: f.phone, city: f.city, area: f.area }));
+  TStore.setItem(ORDER_CONTACT_KEY, JSON.stringify({ name: f.name, phone: f.phone, city: f.city, area: f.area }));
   return true;
 }
 
@@ -270,10 +289,12 @@ function setupOrder() {
   };
   $("#order-wa").onclick = () => {
     if (!ORDER_CONFIG.whatsapp || !validateOrder()) return;
+    recordOrder("whatsapp");
     window.open(`https://wa.me/${ORDER_CONFIG.whatsapp}?text=${encodeURIComponent(buildOrderMessage())}`, "_blank", "noopener");
   };
   $("#order-copy").onclick = async () => {
     if (!validateOrder()) return;
+    recordOrder("copy");
     try {
       await navigator.clipboard.writeText(buildOrderMessage());
       toast(t("Order text copied!"));

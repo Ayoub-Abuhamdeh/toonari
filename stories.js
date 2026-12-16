@@ -36,7 +36,7 @@ function storyScene({ icons = [], kid = null, stars = [] }, girl) {
 
 const STORIES = [
   {
-    id: "space", emoji: "🚀", color: "#3fa9ff", sticker: "🚀",
+    id: "space", art: "rocket", emoji: "🚀", color: "#3fa9ff", sticker: "🚀",
     title: { en: "{n} and the Space Rocket", ar: "{n} وصاروخ الفضاء" },
     pages: [
       { scene: { icons: [["moon", 320, 70, 80], ["tree", 75, 150, 130]], kid: [205], stars: [[200, 40, 12], [250, 80, 9]] },
@@ -60,7 +60,7 @@ const STORIES = [
     ],
   },
   {
-    id: "sea", emoji: "🐠", color: "#1abc9c", sticker: "🐳",
+    id: "sea", art: "fish", emoji: "🐠", color: "#1abc9c", sticker: "🐳",
     title: { en: "{n} and the Sea Treasure", ar: "{n} وكنز البحر" },
     pages: [
       { scene: { icons: [["sun", 330, 65, 85], ["umbrella", 110, 165, 130]], kid: [235] },
@@ -84,7 +84,7 @@ const STORIES = [
     ],
   },
   {
-    id: "lion", emoji: "🦁", color: "#ff9f43", sticker: "🦁",
+    id: "lion", art: "lion", emoji: "🦁", color: "#ff9f43", sticker: "🦁",
     title: { en: "{n} and the Little Lion", ar: "{n} والأسد الصغير" },
     pages: [
       { scene: { icons: [["lion", 210, 145, 190]] },
@@ -108,7 +108,7 @@ const STORIES = [
     ],
   },
   {
-    id: "castle", emoji: "🏰", color: "#9b6bff", sticker: "👑",
+    id: "castle", art: "castle", emoji: "🏰", color: "#9b6bff", sticker: "👑",
     title: { en: "{n} in the Magic Castle", ar: "{n} في القلعة السحرية" },
     pages: [
       { pic: "castle",
@@ -132,7 +132,7 @@ const STORIES = [
     ],
   },
   {
-    id: "petra", emoji: "🏛️", color: "#e07a8a", sticker: "🐪",
+    id: "petra", art: "petra", emoji: "🏛️", color: "#e07a8a", sticker: "🐪",
     title: { en: "{n} in the Pink City of Petra", ar: "{n} في مدينة البتراء الوردية" },
     pages: [
       { scene: { icons: [["sun", 330, 60, 80]], kid: [150] },
@@ -156,7 +156,7 @@ const STORIES = [
     ],
   },
   {
-    id: "wadirum", emoji: "🏜️", color: "#d9822b", sticker: "🐪",
+    id: "wadirum", art: "desert-stars", emoji: "🏜️", color: "#d9822b", sticker: "🐪",
     title: { en: "{n} and the Wadi Rum Stars", ar: "{n} ونجوم وادي رم" },
     pages: [
       { scene: { icons: [["sun", 60, 55, 70]], kid: [200] },
@@ -180,7 +180,7 @@ const STORIES = [
     ],
   },
   {
-    id: "ramadan", emoji: "🏮", color: "#f4b400", sticker: "🌙",
+    id: "ramadan", art: "lantern", emoji: "🏮", color: "#f4b400", sticker: "🌙",
     title: { en: "{n} and the Ramadan Lantern", ar: "{n} وفانوس رمضان" },
     pages: [
       { scene: { icons: [["moon", 320, 70, 85]], kid: [180], stars: [[90, 60, 14], [230, 45, 10]] },
@@ -204,7 +204,7 @@ const STORIES = [
     ],
   },
   {
-    id: "school", emoji: "🎒", color: "#4caf50", sticker: "📚",
+    id: "school", art: "school", emoji: "🎒", color: "#4caf50", sticker: "📚",
     title: { en: "{n}'s First Day at School", ar: "أول يوم مدرسة لـ{n}" },
     pages: [
       { scene: { icons: [["sun", 330, 60, 80]], kid: [170] },
@@ -247,11 +247,12 @@ function renderStoryList() {
     b.style.setProperty("--st-color", s.color);
     b.dataset.noI18n = "";
     b.dir = st.lang === "ar" ? "rtl" : "ltr";
-    b.innerHTML = `<span class="story-emoji">${s.emoji}</span><b></b>`;
+    b.innerHTML = `<span class="story-emoji"><span class="art-ic" data-art="icon:${s.art}"></span></span><b></b>`;
     b.querySelector("b").textContent = storyText(s.title[st.lang], storyName(), st.hero === "girl");
     b.onclick = () => { st.story = s.id; renderStoryList(); };
     list.appendChild(b);
   }
+  if (window.ToonArt) ToonArt.render(list);
 }
 
 function openStories() {
@@ -259,11 +260,11 @@ function openStories() {
   makeChips($("#st-hero"), [["boy", t("👦 Boy")], ["girl", t("👧 Girl")]], st.hero, (v) => { st.hero = v; renderStoryList(); });
   makeChips($("#st-lang"), [["en", "English"], ["ar", "العربية"]], st.lang, (v) => { st.lang = v; renderStoryList(); });
   let cartoon = null;
-  try { cartoon = localStorage.getItem(CARTOON_LAST_KEY); } catch { /* ignore */ }
+  try { cartoon = TStore.getItem(CARTOON_LAST_KEY); } catch { /* ignore */ }
   $("#st-cartoon-wrap").classList.toggle("hidden", !cartoon);
   renderStoryList();
   $("#st-make").disabled = false;
-  $("#st-make").textContent = t("✨ Make my book");
+  $("#st-make").textContent = t("Make my book");
   $("#story-modal").classList.remove("hidden");
 }
 function closeStories() { $("#story-modal").classList.add("hidden"); }
@@ -283,7 +284,7 @@ async function makeStoryBook() {
   nb2.color = s.color;
   nb2.sticker = s.sticker;
   const cartoon = !$("#st-cartoon-wrap").classList.contains("hidden") && $("#st-cartoon").checked
-    ? localStorage.getItem(CARTOON_LAST_KEY) : null;
+    ? TStore.getItem(CARTOON_LAST_KEY) : null;
   if (cartoon) { nb2.coverImg = cartoon; nb2.coverFit = "frame"; }
   nb2.pages = [];
   for (let i = 0; i < s.pages.length; i++) {

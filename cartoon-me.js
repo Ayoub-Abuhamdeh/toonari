@@ -416,7 +416,7 @@ function ctRun() {
     try {
       ct.result = cartoonize(ct.img, ct.style, ct.detail);
       $("#ct-after").src = ct.result;
-      try { localStorage.setItem(CARTOON_LAST_KEY, ct.result); } catch { /* storage full: skip */ }
+      try { TStore.setItem(CARTOON_LAST_KEY, ct.result); } catch { /* storage full: skip */ }
     } catch {
       toast("😮 Could not open that picture (try JPG or PNG)");
     }

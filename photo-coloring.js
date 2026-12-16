@@ -36,7 +36,7 @@ async function idbPut(rec) {
   return new Promise((res, rej) => {
     const t = db.transaction(IDB_STORE, "readwrite");
     t.objectStore(IDB_STORE).put(rec);
-    t.oncomplete = () => res();
+    t.oncomplete = () => { res(); if (window.TStore) TStore.putRecord("pictures", rec); };
     t.onerror = () => rej(t.error);
   });
 }
@@ -45,7 +45,7 @@ async function idbDel(id) {
   return new Promise((res, rej) => {
     const t = db.transaction(IDB_STORE, "readwrite");
     t.objectStore(IDB_STORE).delete(id);
-    t.oncomplete = () => res();
+    t.oncomplete = () => { res(); if (window.TStore) TStore.delRecord("pictures", id); };
     t.onerror = () => rej(t.error);
   });
 }

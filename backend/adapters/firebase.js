@@ -1,0 +1,90 @@
+/* =========================================================
+   Toonari – Firebase adapter (Auth + Firestore + Analytics).
+   SDK is loaded from Google's CDN on demand (no build step).
+   Only this file knows about Firebase.
+   ========================================================= */
+Toonari.registerAdapter("firebase", async (cfg) => {
+  const base = `https://www.gstatic.com/firebasejs/${cfg.firebaseSdkVersion || "13.5.1"}/`;
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(base + "firebase-app.js"),
+    import(base + "firebase-auth.js"),
+    import(base + "firebase-firestore.js"),
+  ]);
+  const app = initializeApp(cfg.firebase);
+  const auth = A.getAuth(app);
+  auth.languageCode = document.documentElement.lang || "en";
+
+  let db;
+  try {
+    // offline cache: works without internet, syncs when back online
+    db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  } catch {
+    db = F.getFirestore(app);
+  }
+
+  // analytics only when a measurement id is set and the browser allows it
+  let ga = null, GA = null;
+  if (cfg.firebase.measurementId) {
+    try {
+      GA = await import(base + "firebase-analytics.js");
+      if (await GA.isSupported()) ga = GA.getAnalytics(app);
+    } catch { ga = null; }
+  }
+
+  const toUser = (u) => u && {
+    uid: u.uid,
+    email: u.email || "",
+    name: u.displayName || "",
+    photo: u.photoURL || "",
+    provider: (u.providerData[0] && u.providerData[0].providerId) || "password",
+  };
+  const wrap = (fn) => async (...a) => {
+    try { return await fn(...a); }
+    catch (e) {
+      const err = new Error(e.message);
+      err.code = String(e.code || "unknown").replace(/^(auth|firestore)\//, "");
+      throw err;
+    }
+  };
+
+  return {
+    auth: {
+      onChange: (cb) => A.onAuthStateChanged(auth, (u) => cb(toUser(u))),
+      signInGoogle: wrap(async () => {
+        const p = new A.GoogleAuthProvider();
+        p.setCustomParameters({ prompt: "select_account" });
+        try { await A.signInWithPopup(auth, p); }
+        catch (e) {
+          if (e.code === "auth/popup-blocked") return A.signInWithRedirect(auth, p);
+          throw e;
+        }
+      }),
+      signInEmail: wrap((email, pass) => A.signInWithEmailAndPassword(auth, email, pass)),
+      signUpEmail: wrap(async (email, pass, name) => {
+        const c = await A.createUserWithEmailAndPassword(auth, email, pass);
+        if (name) await A.updateProfile(c.user, { displayName: name });
+      }),
+      resetPassword: wrap((email) => A.sendPasswordResetEmail(auth, email)),
+      signOut: wrap(() => A.signOut(auth)),
+    },
+
+    db: {
+      get: wrap(async (path) => {
+        const s = await F.getDoc(F.doc(db, path));
+        return s.exists() ? s.data() : null;
+      }),
+      set: wrap((path, data, opts) => F.setDoc(F.doc(db, path), data, { merge: !!opts.merge })),
+      del: wrap((path) => F.deleteDoc(F.doc(db, path))),
+      list: wrap(async (path) => {
+        const q = await F.getDocs(F.collection(db, path));
+        return q.docs.map((d) => ({ id: d.id, ...d.data() }));
+      }),
+      add: wrap(async (path, data) => (await F.addDoc(F.collection(db, path), data)).id),
+    },
+
+    analytics: {
+      track(name, params) { if (ga) GA.logEvent(ga, name, params); },
+      setUser(uid) { if (ga) GA.setUserId(ga, uid); },
+    },
+  };
+});
