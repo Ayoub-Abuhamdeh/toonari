@@ -1,0 +1,42 @@
+/* Toonari – growth: hero note, digital book banner, share card + dialog. Dark + RTL safe. */
+.hm-cta-note { margin: 16px 0 0; font-size: 17px; color: var(--muted); }
+.hm-cta-note a { color: var(--link); font-weight: 700; }
+html[data-theme="dark"] .hm-cta-note a { color: var(--sky); }
+
+/* digital book banner */
+.hm-digital {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  margin: 28px auto 0; max-width: 900px; padding: 20px 24px;
+  border-radius: var(--radius); text-decoration: none; color: var(--ink);
+  background: color-mix(in srgb, var(--grape) 14%, var(--panel));
+  border: 2px dashed color-mix(in srgb, var(--grape) 55%, transparent);
+  box-shadow: var(--shadow);
+}
+.hm-digital:hover { filter: brightness(1.03); }
+.hm-digital-ic { font-size: 44px; line-height: 1; }
+.hm-digital-txt { flex: 1 1 280px; display: grid; gap: 4px; text-align: start; }
+.hm-digital-txt b { font-size: 20px; line-height: 1.3; }
+.hm-digital-txt small { font-size: 16px; color: var(--muted); }
+.hm-digital-go { pointer-events: none; white-space: nowrap; }
+
+/* share card */
+.hm-share {
+  text-align: center; padding: 36px 24px; border-radius: 2.5rem;
+  background: color-mix(in srgb, var(--sun) 18%, var(--panel)); box-shadow: var(--shadow);
+}
+.hm-share-ic { font-size: 52px; display: block; line-height: 1; margin-bottom: 8px; }
+.hm-share .hm-h2 { margin-top: 0; }
+.hm-share-links { margin-top: 18px; }
+
+.share-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+.share-row .cbtn { height: 52px; padding: 0 20px; font-size: 18px; }
+.share-wa { background: #1fa855; --sh: #168040; color: #fff; }
+.share-fb { background: #1877f2; --sh: #0f5bc0; color: #fff; }
+
+/* share dialog */
+.share-box { width: min(480px, 100%); text-align: center; }
+.share-box h2 { margin: 4px 0 6px; }
+.share-modal .modal-close { right: auto; inset-inline-end: 14px; }
+
+/* account menu: buttons fill the width like the links */
+#account-share { width: 100%; }
