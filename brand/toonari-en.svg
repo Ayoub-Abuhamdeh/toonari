@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180" width="600" height="180">
+  <style>@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@700&amp;display=swap");</style>
+  <!-- Toonari wordmark: Fredoka 700, brand purple, yellow star after the "i" -->
+  <text x="20" y="140" font-family="Fredoka, 'Baloo 2', sans-serif" font-weight="700" font-size="150" fill="#6C3DDB" letter-spacing="-2">Toonari<tspan fill="#FFC312" font-size="64" dy="-70">★</tspan></text>
+</svg>

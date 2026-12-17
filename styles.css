@@ -69,7 +69,10 @@ html { scroll-padding-top: 5rem; }
 .topbar.tucked { transform: translateY(-110%); }
 .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
 .logo-text { font-size: 28px; font-weight: 800; letter-spacing: -0.3px; }
-.logo-text span { color: var(--sky-dark); }
+.logo-text { color: #6c3ddb; font-family: "Fredoka", var(--font-play); }
+.logo-text::after { content: "★"; color: #ffc312; font-size: .55em; vertical-align: super; margin-inline-start: 1px; }
+.logo-icon { inline-size: 40px; block-size: 40px; border-radius: 50%; flex: none; }
+html[data-theme="dark"] .logo-text { color: #b89cff; }
 nav { display: flex; gap: 4px 18px; flex-wrap: wrap; }
 nav a {
   text-decoration: none; color: color-mix(in srgb, var(--ink) 80%, transparent); font-weight: 600; font-size: 17px;

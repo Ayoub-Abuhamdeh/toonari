@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 220" width="520" height="220">
+  <style>@import url("https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@800&amp;display=swap");</style>
+  <!-- تونآري wordmark: Baloo Bhaijaan 2 800, brand purple, yellow star at the start (top right) -->
+  <text x="30" y="160" direction="rtl" text-anchor="end" font-family="'Baloo Bhaijaan 2', sans-serif" font-weight="800" font-size="150" fill="#6C3DDB">تونآري<tspan fill="#FFC312" font-size="64" dy="-70">★</tspan></text>
+</svg>
