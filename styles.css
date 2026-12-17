@@ -988,6 +988,9 @@ html[data-theme="dark"] .pkg-save { color: var(--leaf); }
 .auth-card .pg-lead { margin: 0 auto 18px; font-size: 16px; }
 .auth-card .pg-icon { margin: 0 auto; }
 .auth-checking { padding: 40px 0; font-size: 20px; font-weight: 700; }
+.auth-checking { display: grid; justify-items: center; gap: 14px; }
+.auth-logo { inline-size: 96px; block-size: 96px; border-radius: 50%; box-shadow: 0 8px 24px rgba(108,61,219,.35); animation: auth-bounce 1.2s ease-in-out infinite; }
+@keyframes auth-bounce { 50% { transform: translateY(-10px) scale(1.04); } }
 .auth-spin { display: inline-block; animation: auth-spin 1.4s linear infinite; }
 @keyframes auth-spin { to { rotate: 360deg; } }
 .auth-google { width: 100%; justify-content: center; gap: 10px; }

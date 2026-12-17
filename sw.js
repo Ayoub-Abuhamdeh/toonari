@@ -6,7 +6,7 @@
    - Firestore / sign-in traffic is never touched.
    Bump VERSION to drop old saved files.
    ========================================================= */
-const VERSION = "toonari-v3";
+const VERSION = "toonari-v4";
 const CDN = ["www.gstatic.com", "fonts.gstatic.com", "fonts.googleapis.com"];
 
 self.addEventListener("install", () => self.skipWaiting());
