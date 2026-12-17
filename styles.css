@@ -615,11 +615,16 @@ html[data-theme="dark"] .night-sky { display: block; }
 html[data-intro="1"] body { overflow: hidden; }
 html[data-intro="1"] body::before { content: ""; position: fixed; inset: 0; z-index: 99; background: var(--sky); animation: intro-failsafe .6s 4s forwards; }
 @keyframes intro-failsafe { to { opacity: 0; visibility: hidden; } }
-.intro { display: none; position: fixed; inset: 0; z-index: 100; place-items: center; background: var(--sky); color: #fff; clip-path: inset(0 0 0 0); cursor: pointer; }
+.intro { display: none; position: fixed; inset: 0; z-index: 100; place-items: center; background: #6c3ddb; color: #fff; clip-path: inset(0 0 0 0); cursor: pointer; }
 .intro.show { display: grid; }
 .intro.out { clip-path: inset(0 0 100% 0); transition: clip-path 1.1s var(--ease-expo); }
 .intro-in { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.intro svg { animation: intro-pop .9s var(--ease-expo) both; }
+.intro svg, .intro-logo { animation: intro-pop .9s var(--ease-expo) both; }
+.intro-logo { inline-size: 120px; block-size: 120px; border-radius: 50%; box-shadow: 0 0 0 6px rgba(255,255,255,.18), 0 14px 40px rgba(0,0,0,.25); }
+.intro-name { display: flex !important; align-items: flex-start; gap: 2px; }
+.intro-name span { font-family: "Fredoka", "Baloo Bhaijaan 2", var(--font-play); }
+html[lang="ar"] .intro-name span { font-family: "Baloo Bhaijaan 2", var(--font-play); }
+.intro-star { font-style: normal; color: #ffc312; font-size: 20px; animation: intro-rise 1s var(--ease-expo) .35s both; }
 .intro-l, .intro-r { transform-origin: 20px 20px; transform-box: view-box; animation: intro-open .7s var(--ease-expo) both; }
 .intro-l { animation-delay: .2s; } .intro-r { animation-delay: .3s; }
 .intro-name { overflow: clip; display: block; }
