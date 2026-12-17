@@ -40,3 +40,17 @@
   .st-sheet { inline-size: 140px; }
   .studio .panel { padding: 14px; }
 }
+.st-drops { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.st-drop-sheet { border-color: color-mix(in srgb, var(--sun) 70%, transparent); background: color-mix(in srgb, var(--sun) 8%, transparent); }
+.st-drop.busy { opacity: .6; pointer-events: none; }
+.st-drop.busy b::after { content: " …"; }
+.st-is-pose .st-thumb { background: repeating-conic-gradient(#f3f0ea 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.st-is-pose .st-thumb img { object-fit: contain; }
+.st-own textarea { min-block-size: 180px; font-size: 16px; line-height: 1.5; }
+.st-story-count { margin-block: 6px; }
+.st-layouts .chip { font-size: 14px; }
+.st-layout-pick { display: flex; align-items: center; gap: 8px; margin-block: 6px; font-weight: 600; }
+.st-layout-pick select { flex: 1; min-inline-size: 0; padding: 6px 10px; border-radius: 12px; }
+.st-is-text .st-thumb { display: grid; place-items: center; background: color-mix(in srgb, var(--sun) 14%, #fff); }
+.st-is-text .st-thumb img { display: none; }
+.st-is-text .st-thumb::after { content: "📝"; font-size: 56px; }
