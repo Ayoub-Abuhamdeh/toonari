@@ -83,7 +83,8 @@
 
   /** Draw centered wrapped text; returns the y below the last line. */
   function drawText(cx, text, cxMid, y, maxW, font, size, color, lineH) {
-    cx.font = `${size}px ${font}`;
+    const wm = /^(\d{3})\s+(.+)$/.exec(font); // optional weight in front: "700 Family"
+    cx.font = wm ? `${wm[1]} ${size}px ${wm[2]}` : `${size}px ${font}`;
     cx.fillStyle = color;
     cx.textAlign = "center";
     cx.textBaseline = "top";

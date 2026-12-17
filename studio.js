@@ -13,8 +13,31 @@
 (function () {
   const SAVE_KEY = "toonari-studio-last";
   const MAX_PHOTOS = 30, MIN_PHOTOS = 3;
-  const TITLE_FONT = '"Fredoka", "Baloo Bhaijaan 2", sans-serif';
-  const BODY_FONT = '"Baloo Bhaijaan 2", "Fredoka", sans-serif';
+  /** book fonts: a Latin + an Arabic family per set, one weight for both (so Arabic letters never get a fake bold) */
+  const FONT_SETS = {
+    toonari: { name: "✨ Toonari", title: ["Fredoka", "Baloo Bhaijaan 2", 700], body: ["Baloo 2", "Baloo Bhaijaan 2", 500] },
+    reading: { name: "📖 Easy to read", title: ["Grandstander", "Changa", 800], body: ["Andika", "Harmattan", 400] },
+    round: { name: "🫧 Soft and round", title: ["Nunito", "Tajawal", 900], body: ["Nunito", "Tajawal", 600] },
+    comic: { name: "💥 Comic", title: ["Luckiest Guy", "Lalezar", 400], body: ["Comic Neue", "Cairo", 700] },
+    hand: { name: "✍️ Handwritten", title: ["Kalam", "El Messiri", 700], body: ["Kalam", "El Messiri", 400] },
+    classic: { name: "📚 Classic storybook", title: ["Fraunces", "Amiri", 700], body: ["Literata", "Amiri", 400] },
+  };
+  const FONTS_CSS = "https://fonts.googleapis.com/css2?family=Grandstander:wght@800&family=Changa:wght@800&family=Andika&family=Harmattan&family=Nunito:wght@600;900&family=Tajawal:wght@500;700;900&family=Luckiest+Guy&family=Lalezar&family=Comic+Neue:wght@700&family=Cairo:wght@700&family=Kalam:wght@400;700&family=El+Messiri:wght@400;700&family=Fraunces:wght@700&family=Literata&family=Amiri:wght@400;700&display=swap";
+  const stack = ([lat, ar, w]) => `${w} "${lat}", "${ar}", sans-serif`;
+  /** "weight family" + size → a canvas font */
+  const fz = (font, size) => { const m = /^(\d{3})\s+(.+)$/.exec(font); return m ? `${m[1]} ${size}px ${m[2]}` : `${size}px ${font}`; };
+  let TITLE_FONT = stack(FONT_SETS.toonari.title), BODY_FONT = stack(FONT_SETS.toonari.body);
+  function useFont() {
+    const f = FONT_SETS[S.font] || FONT_SETS.toonari;
+    TITLE_FONT = stack(f.title); BODY_FONT = stack(f.body);
+  }
+  /** the chosen fonts are downloaded before any page is drawn (Arabic letters too) */
+  async function fontsReady() {
+    useFont();
+    if (!document.fonts || !document.fonts.load) return;
+    const load = Promise.all([TITLE_FONT, BODY_FONT].map((f) => document.fonts.load(fz(f, 40), "Aa ابت"))).catch(() => {});
+    await Promise.race([load, new Promise((r) => setTimeout(r, 4000))]);
+  }
   const SIZES = { a4: { w: 1240, h: 1754, label: "A4" }, a5: { w: 874, h: 1240, label: "A5" }, a4l: { w: 1754, h: 1240, label: "A4 landscape" } };
   const STYLES = [["cartoon", "🎨 Cartoon"], ["pastel", "🌸 Pastel"], ["comic", "💥 Comic"], ["coloring", "🖍️ Coloring"], ["photo", "🖼️ As is"]];
   // picture styles for the AI picture prompts
@@ -112,10 +135,13 @@
     projectId: "",    // book saved on this device (IndexedDB)
     sel: null,        // selected page id (paste goes there)
     sheetCut: true, // character sheet poses: true = background cut out, false = keep sheet paper
+    font: "toonari", // FONT_SETS key
+    col: "", ink: "", // own main color / words color ("" = theme colors)
   };
   let built = false;
 
   const arUI = () => document.documentElement.lang === "ar"; // screen language (not the book language)
+  const T = (en, ar) => (arUI() ? ar : en);
   const newPageId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const kid = () => bookName() || (S.lang === "ar" ? "آدم" : "Adam");
   /** the name used inside the book: the Arabic spelling in Arabic books */
@@ -145,13 +171,19 @@
   }
   function refreshTexts(force) {
     const L = S.storyMode === "own" ? paragraphs() : linesFor(S.pages.length);
-    if (S.storyMode === "own") S.pages.forEach((p, i) => { p.text = L[i] || ""; p.custom = false; });
+    if (S.storyMode === "own") {
+      // the story box skips pages without words (see syncStory), so paragraphs go to the pages that
+      // have words first, in order; empty pages keep waiting (only 📄 Make pages maps them one by one)
+      const hasWords = (p) => String(p.text || "").trim() !== "";
+      const order = force ? S.pages : S.pages.filter(hasWords).concat(S.pages.filter((p) => !hasWords(p)));
+      order.forEach((p, i) => { p.text = L[i] || ""; p.custom = false; });
+    }
     else
     S.pages.forEach((p, i) => { if (force || !p.custom) { p.text = fill(L[i]); p.custom = false; } });
     paintStoryCount();
     if (force || !S.titleCustom) { S.title = fill(bookTitle()); S.titleCustom = false; }
     const th = $("#st-theme");
-    if (th) { th.disabled = S.storyMode === "own"; th.title = th.disabled ? "Your own story is used (empty the story box to use a theme)" : ""; }
+    if (th) { th.disabled = false; th.title = S.storyMode === "own" ? T("Your own story is used: the theme only picks the colors and decorations", "قصتك الخاصة مستخدمة: الموضوع يختار الألوان والزينة فقط") : ""; }
     if (force || !S.dedCustom) { S.ded = fill(BOOK[S.lang].ded); S.dedCustom = false; }
   }
 
@@ -164,7 +196,7 @@
     paintStoryCount();
   }
 
-  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut"];
+  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut", "font", "col", "ink"];
   function save() {
     const keep = {};
     KEEP.forEach((k) => (keep[k] = S[k]));
@@ -177,6 +209,7 @@
     if (!BOOK[S.lang]) S.lang = "en";
     if (S.storyMode !== "own") S.storyMode = "theme";
     if (!ART_STYLES[S.artStyle]) S.artStyle = "3d";
+    if (!FONT_SETS[S.font]) S.font = "toonari";
   }
 
   /* ---------------- owner gate + header link ---------------- */
@@ -228,14 +261,14 @@
     <div class="st-row"><span class="field-label">Hero</span><div class="chip-row" id="st-girl"></div></div>
     <div class="st-row"><span class="field-label">Book language</span><div class="chip-row" id="st-lang"></div></div>
     <div class="st-row st-proj"><span class="field-label">📂 My books on this device</span>
-      <div class="st-proj-row"><select id="st-projects" aria-label="My books" data-no-i18n></select>
+      <div class="st-proj-row"><select id="st-projects" aria-label="${T("My books", "كتبي")}" data-no-i18n></select>
       <button type="button" class="icon-btn" id="st-proj-del" title="Delete this book">🗑️</button></div></div>
     <button type="button" class="cbtn cbtn-white st-small" id="st-new">✨ New book</button>
   </section>
 
   <section class="panel st-step">
     <h3><span class="st-n">2</span> <span>Story</span></h3>
-    <label>Paste the story. Each paragraph = one page.<textarea id="st-story" rows="9" dir="auto" placeholder="Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…"></textarea></label>
+    <label>Paste the story. Each paragraph = one page.<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-grape" id="st-make-pages">📄 Make pages</button>
     </div>
@@ -270,14 +303,14 @@
         <div class="st-char">
           <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
           <div class="st-char-side">
-            <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Prompt for a pose sheet (all pages)</button>
+            <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Prompt for a pose sheet (next pages without a picture)</button>
             <p class="muted">or 📋 Prompt on one page for that page only.</p>
             <button type="button" class="cbtn cbtn-white st-small hidden" id="st-char-copy">📋 Copy character picture</button>
           </div>
         </div>
         <details class="st-more"><summary>Style and look</summary>
           <div class="chip-row" id="st-art"></div>
-          <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights"></textarea></label>
+          <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="${T("e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights", "مثلًا: شعر بني طويل مموّج، فيونكة سوداء كبيرة، فستان أحمر مطرّز بتنورة بيضاء، جوارب سوداء")}"></textarea></label>
         </details>
         <input type="file" id="st-char-file" accept="image/*" hidden />
       </div>
@@ -302,6 +335,11 @@
     <label>Cover title<input type="text" id="st-title" maxlength="60" dir="auto" data-no-i18n /></label>
     <p class="muted">⭐ on a page puts its picture on the cover.</p>
     <div class="st-row"><span class="field-label">Paper size</span><div class="chip-row" id="st-size"></div></div>
+    <div class="st-row"><span class="field-label">Book font</span><div class="chip-row st-fonts" id="st-font"></div></div>
+    <div class="st-row st-colors"><span class="field-label">Colors</span>
+      <label class="st-color"><input type="color" id="st-col" /> Main color</label>
+      <label class="st-color"><input type="color" id="st-ink" /> Words color</label>
+      <button type="button" class="chip" id="st-col-reset">↺ Theme colors</button></div>
     <details class="st-more"><summary>More: dedication, page layout</summary>
       <label>Dedication page<textarea id="st-ded" rows="3" dir="auto"></textarea></label>
       <div class="st-row"><span class="field-label">Page layout (all pages)</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
@@ -347,7 +385,7 @@
   </dialog>
   <dialog class="st-fix" id="st-poses">
     <h3>🔄 Pick the pose for this page</h3>
-    <p class="muted">Faded = already on another page.</p>
+    <p class="muted">Faded = already on another page (picking it swaps the two pages).</p>
     <div class="st-pose-grid" id="st-poses-grid"></div>
     <div class="st-actions"><button type="button" class="cbtn cbtn-white st-small" id="st-poses-close">Cancel</button></div>
   </dialog>
@@ -393,6 +431,14 @@
     makeChips($("#st-lang"), [["en", "English"], ["ar", "العربية"]], S.lang, (v) => { S.lang = v; S.msgCustom = false; $(".st-name-ar").classList.toggle("hidden", v !== "ar"); changed(); });
     $("#st-lang").dataset.noI18n = "";
     makeChips($("#st-size"), [["a5", "A5 (small book)"], ["a4", "A4"], ["a4l", "A4 landscape"]], S.size, (v) => { S.size = v; save(); paintMsg(); livePreview(); });
+    // 🔤 book font: each chip is written in its own font
+    if (!document.getElementById("st-fonts-css")) { const l = document.createElement("link"); l.id = "st-fonts-css"; l.rel = "stylesheet"; l.href = FONTS_CSS; document.head.appendChild(l); }
+    makeChips($("#st-font"), Object.entries(FONT_SETS).map(([k, v]) => [k, v.name]), S.font, (v) => { S.font = v; save(); fontsReady().then(livePreview); });
+    [...$("#st-font").children].forEach((b, i) => { const f = Object.values(FONT_SETS)[i].title; b.style.fontFamily = `"${f[0]}", "${f[1]}", sans-serif`; b.style.fontWeight = f[2]; });
+    // 🎨 own colors (empty = the theme colors)
+    $("#st-col").oninput = (e) => { S.col = e.target.value; save(); livePreview(); };
+    $("#st-ink").oninput = (e) => { S.ink = e.target.value; save(); livePreview(); };
+    $("#st-col-reset").onclick = () => { S.col = ""; S.ink = ""; paintWords(); save(); livePreview(); };
     $("#st-new").onclick = newOrder;
 
     // photos
@@ -420,9 +466,20 @@
     // story: own story when the box has words, else the theme story
     $("#st-story").value = S.story;
     $("#st-story").oninput = (e) => {
+      const wasOwn = S.storyMode === "own", before = { story: S.story, texts: new Map(S.pages.map((p) => [p, p.text])) };
       S.story = e.target.value;
       S.storyMode = S.story.trim() ? "own" : "theme";
-      refreshTexts(false); paintPageTexts(); save(); livePreview();
+      refreshTexts(false); paintPageTexts(); paintMsg(); save(); livePreview();
+      // the box was emptied: theme words replaced the story, so offer to bring it back
+      if (wasOwn && S.storyMode === "theme" && before.story.trim()) {
+        undoBar(T("Story box emptied: theme words used", "صندوق القصة فارغ: استخدمنا كلمات الموضوع"), () => {
+          if ($("#st-story").value.trim()) return; // a new story was typed in the meantime: keep it
+          S.story = before.story; S.storyMode = "own";
+          S.pages.forEach((p) => { if (before.texts.has(p)) p.text = before.texts.get(p); });
+          $("#st-story").value = S.story;
+          refreshTexts(false); paintPageTexts(); paintMsg(); save(); livePreview();
+        });
+      }
     };
     $("#st-make-pages").onclick = makePages;
     // AI prompts
@@ -439,11 +496,15 @@
     makeChips($("#st-art"), Object.entries(ART_STYLES).map(([k, v]) => [k, v[0]]), S.artStyle, (v) => { S.artStyle = v; save(); });
     $("#st-copy-sheet").onclick = () => {
       if (!S.pages.length) return toast("Make the pages first 📄");
-      const pages = sheetPages(), a = S.pages.indexOf(pages[0]) + 1, b = S.pages.indexOf(pages[pages.length - 1]) + 1;
+      const pages = sheetPages(), nos = pages.map((p) => S.pages.indexOf(p) + 1);
+      const run = nos.every((x, i) => !i || x === nos[i - 1] + 1);
+      const which = nos.length === 1 ? T(`page ${nos[0]}`, `الصفحة ${nos[0]}`)
+        : run ? T(`pages ${nos[0]}–${nos[nos.length - 1]}`, `الصفحات ${nos[0]}–${nos[nos.length - 1]}`)
+        : T(`pages ${nos.join(", ")}`, `الصفحات ${nos.join("، ")}`);
       const more = S.pages.filter((p) => p.style === "text").length > pages.length;
       copy(sheetPrompt(pages), arUI()
-        ? `🧍 نسخنا الأمر للصفحات ${a}–${b}!` + (more ? " ارفع الورقة، ثم اضغط مرة أخرى للصفحات التالية." : "")
-        : `🧍 Prompt for pages ${a}–${b} copied!` + (more ? " Upload that sheet, then press again for the next pages." : ""));
+        ? `🧍 نسخنا الأمر (${which})!` + (more ? " ارفع الورقة، ثم اضغط مرة أخرى للصفحات التالية." : "")
+        : `🧍 Prompt for ${which} copied!` + (more ? " Upload that sheet, then press again for the next pages." : ""));
     };
     if (charPic) paintCharacter();
     // one hidden picker for "🖼️ add picture to this page"
@@ -489,7 +550,11 @@
     $("#st-flip-close").onclick = () => $("#st-flip").close();
     $("#st-flip-next").onclick = () => turn(S.lang === "ar" ? -1 : 1);
     $("#st-flip-prev").onclick = () => turn(S.lang === "ar" ? 1 : -1);
-    $("#st-flip").onkeydown = (e) => { if (e.key === "ArrowRight") turn(S.lang === "ar" ? -1 : 1); if (e.key === "ArrowLeft") turn(S.lang === "ar" ? 1 : -1); };
+    $("#st-flip").onkeydown = (e) => {
+      const go = { ArrowRight: S.lang === "ar" ? -1 : 1, ArrowLeft: S.lang === "ar" ? 1 : -1, PageDown: 1, PageUp: -1, " ": 1 }[e.key];
+      if (go) { e.preventDefault(); turn(go); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); if (!flip.busy) { flip.i = e.key === "Home" ? 0 : flip.pages.length - 1; paintFlip(); } }
+    };
     $("#st-video").onclick = (e) => flipVideo(e.currentTarget);
     $("#st-wa").value = S.wa || "";
     $("#st-wa").oninput = (e) => { S.wa = e.target.value.trim(); save(); };
@@ -593,7 +658,7 @@
       `STYLE: ${st[1]}. Kid-friendly, joyful, colorful, high quality, sharp details, print quality.`,
       "",
       `MAIN CHARACTER: ${n}, ${who}. ${girl ? "She" : "He"} is the hero of this book.`,
-      `Use the attached reference picture of ${n}: keep exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories, so ${n} looks like the same kid on every page.${S.charNotes.trim() ? ` Look: ${S.charNotes.trim()}.` : ""}`,
+      `${charPic ? `Use the attached reference picture of ${n}: keep` : `If a reference picture of ${n} is attached, copy it: keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories, so ${n} looks like the same kid on every page.${S.charNotes.trim() ? ` Look: ${S.charNotes.trim()}.` : ""}`,
       "",
       `SCENE (what happens on this page): ${scene}`,
       ...(prev ? [`(Page before, for continuity only, do not draw it: ${short(prev)})`] : []),
@@ -620,26 +685,28 @@
     const N = pages.length;
     const rows = N <= 4 ? 1 : 2, cols = Math.ceil(N / rows);
     const short = (t) => (t.length > 220 ? t.slice(0, 217).replace(/\s+\S*$/, "") + "…" : t);
-    const list = pages.map((p, i) => `Pose ${i + 1}: ${short((p.text || "").trim()) || `${n} smiling happily.`}`);
+    const list = pages.map((p, i) => `${N === 1 ? "The moment" : `Pose ${i + 1}`}: ${short((p.text || "").trim()) || `${n} smiling happily.`}`);
+    const shape = N === 1 ? "tall, aspect ratio 2:3 (portrait)" : N === 2 ? "aspect ratio 4:3" : `wide, aspect ratio ${cols >= rows * 2 ? "16:9" : "3:2"}`;
     return [
       `Create ONE character sheet picture of ${n}, ${who}, the hero of a children's picture book${S.title ? ` called "${S.title}"` : ""}.`,
       "",
       `STYLE: ${st[1]}. Kid-friendly, joyful, high quality, sharp details, print quality.`,
       "",
-      `CHARACTER: use the attached reference picture of ${n}. Keep exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories in every pose.${S.charNotes.trim() ? ` Look: ${S.charNotes.trim()}.` : ""}`,
+      `CHARACTER: ${charPic ? `use the attached reference picture of ${n}. Keep` : `if a reference picture of ${n} is attached, copy it. Keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories in every pose.${S.charNotes.trim() ? ` Look: ${S.charNotes.trim()}.` : ""}`,
       "",
-      `Draw ${N} poses of ${n}, one for each moment of the story below, in this exact order: ${rows > 1 ? `${rows} rows of ${cols} poses, ` : `one row of ${N} poses, `}read left to right, top row first.`,
-      `For each pose, choose the body pose, action and facial expression that best show that moment (walking, running, jumping, reading, surprised, laughing, sleepy…). If a moment tells more than one thing, show the most important one.`,
+      N === 1 ? `Draw 1 pose of ${n}, in the middle of the picture, for this moment of the story:`
+        : `Draw ${N} poses of ${n}, one for each moment of the story below, in this exact order: ${rows > 1 ? `${rows} rows of ${cols} poses, ` : `one row of ${N} poses, `}read left to right, top row first.`,
+      `${N === 1 ? "Choose" : "For each pose, choose"} the body pose, action and facial expression that best show ${N === 1 ? "it" : "that moment"} (walking, running, jumping, reading, surprised, laughing, sleepy…). If a moment tells more than one thing, show the most important one.`,
       "",
       ...list,
       "",
       "LAYOUT RULES (very important):",
       "- Plain flat white background behind everything. No scenery, no floor, no sky, no background objects.",
-      `- Every pose is full body, about the same size, with clear empty white space around it. Poses must not touch or overlap.`,
-      `- ${n} is the star of every pose. If a moment needs a friend, an animal or a thing (a dragon, a cat, a book, a ball), draw it right next to ${n}, touching ${n}, so they make one group. Keep it small enough that ${n} stays the biggest.`,
+      N === 1 ? "- Full body, with clear empty white space around it." : "- Every pose is full body, about the same size, with clear empty white space around it. Poses must not touch or overlap.",
+      `- ${n} is the star${N === 1 ? "" : " of every pose"}. If a moment needs a friend, an animal or a thing (a dragon, a cat, a book, a ball), draw it right next to ${n}, touching ${n}, so they make one group. Keep it small enough that ${n} stays the biggest.`,
       "- Soft small shadow under the feet is OK.",
       "- No text, no numbers, no labels, no letters, no frames, no borders, no grid lines.",
-      `- Picture shape: wide, aspect ratio ${cols >= rows * 2 ? "16:9" : "3:2"}. Make it as big and sharp as you can (highest resolution), each pose large.`,
+      `- Picture shape: ${shape}. Make it as big and sharp as you can (highest resolution)${N === 1 ? "" : ", each pose large"}.`,
     ].join("\n");
   }
   let pickFor = null;
@@ -669,6 +736,7 @@
   function paintWords() {
     if ($("#st-title") !== document.activeElement) $("#st-title").value = S.title;
     if ($("#st-ded") !== document.activeElement) $("#st-ded").value = S.ded;
+    if ($("#st-col")) { $("#st-col").value = S.col || themeOf(S.theme).color; $("#st-ink").value = S.ink || INK; }
     $("#st-filename").textContent = "📄 " + fileName(false);
   }
 
@@ -683,7 +751,7 @@
     S.pages.forEach((p) => p.url && p.url.startsWith("blob:") && URL.revokeObjectURL(p.url));
     jobs.length = 0;
     for (const k in sheets) delete sheets[k];
-    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", nameAr: "", wa: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
+    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", storyMode: "theme", nameAr: "", wa: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
     if (charPic) { URL.revokeObjectURL(charPic.url); charPic = null; }
     $("#st-char-pic").innerHTML = "<span>🧒 Upload character</span>"; $("#st-char-pic").classList.remove("has-pic");
     $("#st-char-copy").classList.add("hidden"); $("#st-char-notes").value = "";
@@ -1030,6 +1098,22 @@
   /* ---------------- theme decorations (vector, so they print sharp) ---------------- */
   const MOTIF = { birthday: "party", sibling: "love", eid: "eid", ramadan: "eid", bedtime: "night", space: "space", sea: "sea", petra: "desert", wadirum: "desert" };
   const motif = () => MOTIF[S.theme] || "sky";
+  /** night / space cover with the theme colors (an own main color wins) */
+  const darkSky = () => !S.col && (motif() === "night" || motif() === "space");
+  const INK = "#2b2b40"; // words color unless the owner picks one
+  /** three little pictures under "The End", one set per motif */
+  const endEmoji = () => ({ party: ["🎉", "🎂", "🎈"], eid: ["🌙", "⭐", "🏮"], night: ["🌙", "⭐", "💤"], space: ["🚀", "⭐", "🪐"], sea: ["🐠", "🐚", "🌊"], desert: ["🐪", "☀️", "⭐"], love: ["💖", "🍼", "⭐"] })[motif()] || ["🎉", "⭐", "🎈"];
+  /** night / space books: dark sky colors (cover and scenes match) */
+  const SKY = { night: ["#4b4f9e", "#8a8fd6"], space: ["#2f3470", "#6b5cc8"], sea: ["#bfeaff", "#5cc2e8"], undersea: ["#8fdcf7", "#2f8fc9"], desert: ["#ffe9c7", "#ffc98a"] };
+  const GROUND = { sea: ["#ffe2a8", "#f5cf86"], undersea: ["#ffe2a8", "#f5cf86"], desert: ["#f4b46a", "#e89a4f"], night: ["#6f7ad0", "#5a64b8"], space: ["#8a7be0", "#7464cf"] };
+  /** sea book page whose words happen under the water */
+  const underwater = (p) => motif() === "sea" && /under\s*(?:the\s*)?(?:water|sea|ocean)|underwater|div(?:e|ed|ing)|swim|fish|coral|تحت\s*(?:الماء|البحر)|غاص|يسبح|تسبح|سمك|مرجان/i.test((p && p.text) || "");
+  function seaweedAt(cx, x, y, h, u, color) {
+    cx.save(); cx.strokeStyle = color; cx.lineWidth = Math.max(4, 12 * u); cx.lineCap = "round";
+    cx.beginPath(); cx.moveTo(x, y);
+    for (let k = 1; k <= 4; k++) cx.quadraticCurveTo(x + (k % 2 ? 1 : -1) * h * 0.12, y - h * (k - 0.5) / 4, x, y - h * k / 4);
+    cx.stroke(); cx.restore();
+  }
   const PARTY = ["#ff6b8b", "#ffb84d", "#5bc0ff", "#8e7bff", "#4cd3a0"];
   function seeded(seed) { let r = (seed * 7919 + 13) % 233280 || 7; return () => ((r = (r * 9301 + 49297) % 233280) / 233280); }
   function starAt(cx, x, y, s, color) {
@@ -1088,9 +1172,9 @@
     }
   }
   /** soft story scene behind a cut-out pose: sky, theme things, hills */
-  function sceneBg(cx, x, y, w, h, col, u, seed) {
-    const m = motif(), rnd = seeded(seed || 1), s = Math.min(w, h);
-    const sky = { night: ["#4b4f9e", "#8a8fd6"], space: ["#2f3470", "#6b5cc8"], sea: ["#bfeaff", "#5cc2e8"], desert: ["#ffe9c7", "#ffc98a"], eid: ["#fff3d6", tint(col, 0.7)] }[m] || [tint(col, 0.9), tint(col, 0.68)];
+  function sceneBg(cx, x, y, w, h, col, u, seed, under) {
+    const m = under ? "undersea" : motif(), rnd = seeded(seed || 1), s = Math.min(w, h);
+    const sky = SKY[m] || (m === "eid" ? ["#fff3d6", tint(col, 0.7)] : [tint(col, 0.9), tint(col, 0.68)]);
     const g = cx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
     cx.fillStyle = g; cx.fillRect(x, y, w, h);
     cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.clip();
@@ -1099,6 +1183,12 @@
       for (let i = 0; i < 22; i++) starAt(cx, x + rnd() * w, y + rnd() * h * 0.7, (5 + rnd() * 9) * u * s / 900, "rgba(255,240,180,.9)");
       if (m === "night") { moonAt(cx, x + w * 0.8, y + h * 0.16, s * 0.08, "#fff1b8"); cloudAt(cx, x + w * 0.2, y + h * 0.3, s * 0.12, "rgba(255,255,255,.25)"); }
       else { planetAt(cx, x + w * 0.82, y + h * 0.18, s * 0.06, "#ffb84d"); planetAt(cx, x + w * 0.14, y + h * 0.4, s * 0.035, "#4cd3a0"); }
+    } else if (m === "undersea") {
+      // under the water: light rays, bubbles, seaweed, no sun
+      cx.fillStyle = "rgba(255,255,255,.12)";
+      for (let i = 0; i < 4; i++) { const rx = x + w * (0.1 + i * 0.25); cx.beginPath(); cx.moveTo(rx, y); cx.lineTo(rx + w * 0.08, y); cx.lineTo(rx + w * 0.2, y + h); cx.lineTo(rx + w * 0.06, y + h); cx.fill(); }
+      for (let i = 0; i < 18; i++) bubbleAt(cx, x + rnd() * w, y + rnd() * h * 0.85, (8 + rnd() * 22) * u * s / 900, u);
+      [[0.08, 0.3], [0.15, 0.22], [0.86, 0.28], [0.93, 0.2]].forEach(([fx, fh], i) => seaweedAt(cx, x + w * fx, y + h * 0.97, h * fh, u * s / 900, i % 2 ? "#2fa37a" : "#3cc48f"));
     } else if (m === "sea") {
       for (let i = 0; i < 12; i++) bubbleAt(cx, x + rnd() * w, y + rnd() * h * 0.75, (8 + rnd() * 22) * u * s / 900, u);
       sunAt(cx, x + w * 0.85, y + h * 0.12, s * 0.05, "rgba(255,230,120,.9)");
@@ -1120,7 +1210,7 @@
     }
     cx.globalAlpha = 1;
     // ground
-    const gc = { sea: ["#ffe2a8", "#f5cf86"], desert: ["#f4b46a", "#e89a4f"], night: ["#6f7ad0", "#5a64b8"], space: ["#8a7be0", "#7464cf"] }[m] || [tint(col, 0.5), tint(col, 0.35)];
+    const gc = GROUND[m] || [tint(col, 0.5), tint(col, 0.35)];
     ellipse(cx, x + w * 0.15, y + h * 1.04, w * 0.6, h * 0.14, gc[0]);
     ellipse(cx, x + w * 0.85, y + h * 1.05, w * 0.6, h * 0.13, gc[1]);
     cx.restore();
@@ -1132,7 +1222,7 @@
   /** little theme things in the corners of cover, dedication and end pages */
   function cornerDecor(cx, W, H, u, seed, bottomOnly) {
     const m = motif(), rnd = seeded(seed), s = Math.min(W, H);
-    const spots = bottomOnly ? [[0.08, 0.8], [0.92, 0.8]] : [[0.09, 0.1], [0.91, 0.1], [0.08, 0.83], [0.92, 0.83]];
+    const spots = bottomOnly === "top" ? [[0.12, 0.08], [0.88, 0.08]] : bottomOnly ? [[0.08, 0.8], [0.92, 0.8]] : [[0.09, 0.1], [0.91, 0.1], [0.08, 0.83], [0.92, 0.83]];
     spots.forEach(([fx, fy], i) => {
       const x = W * fx, y = H * fy, r = s * 0.045;
       if (m === "party") { balloonAt(cx, x - r * 0.6, y, r, PARTY[i % 5], u); balloonAt(cx, x + r * 0.7, y - r * 0.5, r * 0.85, PARTY[(i + 2) % 5], u); }
@@ -1143,7 +1233,7 @@
       else if (m === "love") heartAt(cx, x, y, r * 0.7, "#ff8fab");
       else { starAt(cx, x, y, r * 0.6, "#ffd447"); starAt(cx, x + r * 0.9, y + r * 0.7, r * 0.3, "#ffffff"); }
     });
-    if (m === "party") confetti(cx, 0, 0, W, H, u, rnd, 30);
+    if (m === "party" && bottomOnly !== "top") confetti(cx, 0, 0, W, H, u, rnd, 30);
   }
   /** a row of small theme things along the bottom strip of story pages */
   function bottomDecor(cx, W, H, u, col, no) {
@@ -1166,7 +1256,7 @@
       drawContainImg(cx, p.artImg, x + m, y + m, w - m * 2, h * figBottom / 0.92 - m * 2);
       return;
     }
-    sceneBg(cx, x, y, w, h, col, u, S.pages.indexOf(p) + 3);
+    sceneBg(cx, x, y, w, h, col, u, S.pages.indexOf(p) + 3, underwater(p));
     const fb = figBottom / 0.92; // < 1 when a words box covers the bottom of the picture
     if (p.sheet.bust) { drawPoseFigure(cx, p.artImg, x + w * 0.18, y + h * 0.2 * fb, w * 0.64, h * 0.8 * fb, u); return; }
     const f = drawPoseFigure(cx, p.artImg, x + w * 0.08, y + h * 0.05, w * 0.84, h * (figBottom - 0.05), u);
@@ -1184,22 +1274,24 @@
     const rg = cx.createRadialGradient(W / 2, gy, 0, W / 2, gy, W * 0.52);
     rg.addColorStop(0, "rgba(255,255,255,.85)"); rg.addColorStop(0.6, "rgba(255,255,255,.35)"); rg.addColorStop(1, "rgba(255,255,255,0)");
     cx.fillStyle = rg; cx.fillRect(0, 0, W, H);
-    ellipse(cx, W * 0.2, H * 1.0, W * 0.55, H * 0.11, tint(col, 0.35));
-    ellipse(cx, W * 0.5, H * 0.99, W * 0.75, H * 0.1, tint(col, 0.55));
+    const gr = darkSky() ? GROUND[motif()] : [tint(col, 0.35), tint(col, 0.55)];
+    ellipse(cx, W * 0.2, H * 1.0, W * 0.55, H * 0.11, gr[0]);
+    ellipse(cx, W * 0.5, H * 0.99, W * 0.75, H * 0.1, gr[1]);
     const f = drawPoseFigure(cx, p.artImg, W * 0.08, top, W * 0.84, bot - top, u);
     ellipse(cx, W / 2, bot - 4 * u, f.w * 0.3, 16 * u, "rgba(0,0,0,.14)");
-    cx.font = `600 ${30 * u}px ${TITLE_FONT}`; cx.fillStyle = col; cx.textAlign = "center"; cx.textBaseline = "bottom";
+    cx.font = fz(TITLE_FONT, 30 * u); cx.fillStyle = col; cx.textAlign = "center"; cx.textBaseline = "bottom";
     cx.fillText("✨ Toonari", W / 2, H - 34 * u);
   }
 
   /** the "A Toonari story starring …" line in a white pill, under the cover title; returns bottom y */
   function subPill(cx, text, midX, y, W, u, col) {
     const fs = 54 * u;
-    cx.font = `600 ${fs}px ${BODY_FONT}`;
+    cx.font = fz(BODY_FONT, fs);
     const tw = Math.min(cx.measureText(text).width, W * 0.8), ph = fs * 1.6, pw = tw + fs * 1.6;
     cx.save(); cx.shadowColor = "rgba(0,0,0,.2)"; cx.shadowBlur = 16 * u; cx.shadowOffsetY = 5 * u;
     rr(cx, midX - pw / 2, y, pw, ph, ph / 2); cx.fillStyle = "rgba(255,255,255,.95)"; cx.fill(); cx.restore();
-    cx.fillStyle = col; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.fillStyle = darkSky() ? SKY[motif()][0] : col; // light theme colors are hard to read on a night sky
+    cx.textAlign = "center"; cx.textBaseline = "middle";
     cx.fillText(text, midX, y + ph / 2 + 2 * u, W * 0.8);
     return y + ph;
   }
@@ -1208,7 +1300,7 @@
     const P = ToonariPDF;
     let s = size;
     for (; s > size * 0.5; s -= 2) {
-      cx.font = `${s}px ${font}`;
+      cx.font = fz(font, s);
       if (P.wrap(cx, text, maxW).length * s * 1.42 <= maxH) break;
     }
     return P.drawText(cx, text, midX, y, maxW, font, s, color, s * 1.42);
@@ -1233,14 +1325,15 @@
     const c = document.createElement("canvas");
     c.width = W; c.height = H;
     const cx = c.getContext("2d");
-    const u = Math.sqrt((W * H) / (1240 * 1754)), B = BOOK[S.lang], th = themeOf(S.theme), col = th.color;
+    useFont();
+    const u = Math.sqrt((W * H) / (1240 * 1754)), B = BOOK[S.lang], th = themeOf(S.theme), col = S.col || th.color;
     cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H);
 
     if (sheet.kind === "cover") {
-      const g = cx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, tint(col, 0.15)); g.addColorStop(1, col);
+      const g = cx.createLinearGradient(0, 0, 0, H), dark = darkSky();
+      g.addColorStop(0, dark ? SKY[motif()][0] : tint(col, 0.15)); g.addColorStop(1, dark ? SKY[motif()][1] : col);
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-      stars(cx, W, H, "rgba(255,255,255,.35)", 11);
+      stars(cx, W, H, dark ? "rgba(255,240,180,.7)" : "rgba(255,255,255,.35)", 11);
       const cp = S.pages[S.cover];
       if (!(isCutPose(cp) && !cp.sheet.bust)) cornerDecor(cx, W, H, u, 21, true);
       if (isCutPose(cp) && !cp.sheet.bust) { heroCover(cx, cp, W, H, u, col, B); return c; }
@@ -1251,13 +1344,13 @@
       cx.fillStyle = tint(col, 0.8); cx.fillRect(fx, fy, fw, fh);
       if (isPose(cp)) drawPoseBox(cx, cp, fx, fy, fw, fh, col, u);
       else if (cp && cp.artImg) drawCoverImg(cx, cp.artImg, fx, fy, fw, fh);
-      else { cx.font = `${300 * u}px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000"; cx.fillText(th.emoji, W / 2, fy + fh / 2); }
+      else { cx.font = fz(TITLE_FONT, 300 * u); cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000"; cx.fillText(th.emoji, W / 2, fy + fh / 2); }
       cx.restore();
       cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 14 * u; cx.shadowOffsetY = 4 * u;
       const y = fitText(cx, S.title || fill(bookTitle()), W / 2, fy + fh + 60 * u, W * 0.86, H * 0.2, TITLE_FONT, 150 * u, "#fff");
       cx.restore();
       subPill(cx, fill(B.sub), W / 2, Math.min(y + 18 * u, H * 0.86), W, u, col);
-      cx.font = `600 ${30 * u}px ${TITLE_FONT}`; cx.fillStyle = "rgba(255,255,255,.85)"; cx.textAlign = "center"; cx.textBaseline = "bottom";
+      cx.font = fz(TITLE_FONT, 30 * u); cx.fillStyle = "rgba(255,255,255,.85)"; cx.textAlign = "center"; cx.textBaseline = "bottom";
       cx.fillText("✨ Toonari", W / 2, H - 40 * u);
     } else if (sheet.kind === "ded") {
       cx.fillStyle = tint(col, 0.92); cx.fillRect(0, 0, W, H);
@@ -1265,10 +1358,10 @@
       cornerDecor(cx, W, H, u, 5);
       cx.strokeStyle = tint(col, 0.45); cx.lineWidth = 8 * u;
       rr(cx, 60 * u, 60 * u, W - 120 * u, H - 120 * u, 50 * u); cx.stroke();
-      cx.font = `${170 * u}px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#e2476a";
+      cx.font = fz(TITLE_FONT, 170 * u); cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#e2476a";
       cx.fillText("❤️", W / 2, H * 0.3);
       const y = ToonariPDF.drawText(cx, fill(B.forN), W / 2, H * 0.4, W * 0.76, TITLE_FONT, 88 * u, col);
-      fitText(cx, S.ded || fill(B.ded), W / 2, y + 40 * u, W * 0.74, H * 0.4, BODY_FONT, 54 * u, "#3a3a4f");
+      fitText(cx, S.ded || fill(B.ded), W / 2, y + 40 * u, W * 0.74, H * 0.4, BODY_FONT, 54 * u, S.ink || "#3a3a4f");
     } else if (sheet.kind === "story") {
       drawStoryPage(cx, sheet.page, sheet.no, W, H, u, col);
     } else if (sheet.kind === "end") {
@@ -1286,12 +1379,12 @@
         cx.restore();
         cx.strokeStyle = "#fff"; cx.lineWidth = 16 * u; cx.beginPath(); cx.arc(W / 2, ccy, r, 0, Math.PI * 2); cx.stroke();
       } else {
-        cx.font = `${260 * u}px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000";
-        cx.fillText("🎉", W / 2, ccy);
+        cx.font = fz(TITLE_FONT, 260 * u); cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000";
+        cx.fillText(endEmoji()[0], W / 2, ccy);
       }
       const y = ToonariPDF.drawText(cx, B.end, W / 2, ccy + r + 70 * u, W * 0.8, TITLE_FONT, 140 * u, col);
-      cx.font = `${90 * u}px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "top"; cx.fillStyle = "#000";
-      cx.fillText("🎉 ⭐ 🎈", W / 2, y + 20 * u);
+      cx.font = fz(TITLE_FONT, 90 * u); cx.textAlign = "center"; cx.textBaseline = "top"; cx.fillStyle = "#000";
+      cx.fillText(endEmoji().join(" "), W / 2, y + 20 * u);
       ToonariPDF.drawText(cx, B.endSub, W / 2, H - 150 * u, W * 0.8, BODY_FONT, 40 * u, "#4a4a60");
     }
     return c;
@@ -1317,7 +1410,7 @@
     if (!text) return;
     let s = size, n = 1;
     for (; s > size * 0.4; s -= 2) {
-      cx.font = `${s}px ${BODY_FONT}`;
+      cx.font = fz(BODY_FONT, s);
       n = ToonariPDF.wrap(cx, text, w).length;
       if (n * s * 1.42 <= h) break;
     }
@@ -1325,7 +1418,7 @@
   }
   /** height the words need at a size (for the words box on full pictures) */
   function textHeight(cx, text, w, size) {
-    cx.font = `${size}px ${BODY_FONT}`;
+    cx.font = fz(BODY_FONT, size);
     return ToonariPDF.wrap(cx, String(text || "").trim(), w).length * size * 1.42;
   }
   /** picture in a rounded frame */
@@ -1345,11 +1438,11 @@
     const y = H - 80 * u;
     if (onPic) { cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(W / 2, y, 42 * u, 0, Math.PI * 2); cx.fill(); }
     cx.fillStyle = col; cx.beginPath(); cx.arc(W / 2, y, 34 * u, 0, Math.PI * 2); cx.fill();
-    cx.font = `700 ${34 * u}px ${TITLE_FONT}`; cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.font = fz(TITLE_FONT, 34 * u); cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.textBaseline = "middle";
     cx.fillText(String(no), W / 2, y + 2 * u);
   }
   function drawStoryPage(cx, p, no, W, H, u, col) {
-    const L = layoutOf(p, no), m = 70 * u, ink = "#2b2b40", fs = 72 * u;
+    const L = layoutOf(p, no), m = 70 * u, ink = S.ink || INK, fs = 72 * u;
     const text = (p.text || "").trim();
     const top = m, bottom = H - 140 * u, CW = W - m * 2, CH = bottom - top, gap = 44 * u;
 
@@ -1379,6 +1472,7 @@
       stars(cx, W, H, tint(col, 0.65), 13 + no);
       cx.strokeStyle = tint(col, 0.45); cx.lineWidth = 8 * u;
       rr(cx, 50 * u, 50 * u, W - 100 * u, H - 190 * u, 46 * u); cx.stroke();
+      cornerDecor(cx, W, H, u, 31 + no, "top");
       let ty = top + 40 * u;
       if (p.artImg) {
         const r = Math.min(W, H) * 0.15, ccy = top + 40 * u + r;
@@ -1389,8 +1483,8 @@
         cx.strokeStyle = col; cx.lineWidth = 10 * u; cx.beginPath(); cx.arc(W / 2, ccy, r, 0, Math.PI * 2); cx.stroke();
         ty = ccy + r + 40 * u;
       } else {
-        cx.font = `${110 * u}px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000";
-        cx.fillText("✨", W / 2, top + 110 * u);
+        cx.font = fz(TITLE_FONT, 110 * u); cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000";
+        cx.fillText(endEmoji()[1], W / 2, top + 110 * u);
         ty = top + 200 * u;
       }
       textIn(cx, text, m + 50 * u, ty, CW - 100 * u, bottom - ty - 30 * u, fs * 1.12, ink);
@@ -1424,7 +1518,7 @@
     const cx = c.getContext("2d"), W = c.width, H = c.height;
     cx.save();
     cx.translate(W / 2, H / 2); cx.rotate(-Math.PI / 5.5);
-    cx.font = `700 ${Math.round(W * 0.17)}px ${TITLE_FONT}`;
+    cx.font = fz(TITLE_FONT, Math.round(W * 0.17));
     cx.textAlign = "center"; cx.textBaseline = "middle";
     cx.lineWidth = W * 0.004; cx.strokeStyle = "rgba(255,255,255,.55)"; cx.fillStyle = "rgba(226,40,90,.30)";
     for (let k = -4; k <= 4; k++) { cx.fillText("PREVIEW", 0, k * H * 0.17); cx.strokeText("PREVIEW", 0, k * H * 0.17); }
@@ -1450,7 +1544,7 @@
   async function paintSheets(quiet) {
     const box = $("#st-sheets");
     if (!S.pages.length) { if (!quiet) toast("Add the photos first 📷"); return; }
-    await ToonariPDF.ready();
+    await ToonariPDF.ready(); await fontsReady();
     const { w, h } = SIZES[S.size];
     const tw = w > h ? 440 : 320, thh = Math.round(tw * h / w);
     const imgs = [];
@@ -1473,7 +1567,7 @@
   const flip = { pages: [], i: 0, busy: false };
   async function openFlip() {
     if (!pagesReady(true)) return;
-    await ToonariPDF.ready();
+    await ToonariPDF.ready(); await fontsReady();
     const { w, h } = SIZES[S.size], tw = Math.min(900, w > h ? 900 : 640), th = Math.round(tw * h / w);
     flip.pages = [];
     for (const sh of sheetList(false)) { flip.pages.push(drawSheet(sh, tw, th).toDataURL("image/jpeg", 0.85)); await new Promise((r) => setTimeout(r, 0)); }
@@ -1488,6 +1582,9 @@
     $("#st-flip-top").src = flip.pages[flip.i];
     $("#st-flip-top").className = "";
     $("#st-flip-count").textContent = `${flip.i + 1} / ${flip.pages.length}`;
+    // no arrow where there is no page to turn to (in Arabic books the left side goes forward)
+    const fwd = S.lang === "ar" ? $("#st-flip-prev") : $("#st-flip-next"), back = S.lang === "ar" ? $("#st-flip-next") : $("#st-flip-prev");
+    fwd.disabled = flip.i >= flip.pages.length - 1; back.disabled = flip.i <= 0;
   }
   function turn(d) {
     const j = flip.i + d;
@@ -1505,7 +1602,7 @@
     const label = btn.textContent;
     btn.disabled = true;
     try {
-      await ToonariPDF.ready();
+      await ToonariPDF.ready(); await fontsReady();
       const { w, h } = SIZES[S.size], VW = 720, VH = Math.round(VW * h / w) & ~1;
       const list = sheetList(false).slice(0, 5).map((sh) => { const c = drawSheet(sh, VW, VH); watermark(c); return c; });
       const c = document.createElement("canvas"); c.width = VW; c.height = VH;
@@ -1559,6 +1656,7 @@
     let d = String(S.wa || "").replace(/\D/g, "");
     if (d.startsWith("00")) d = d.slice(2);
     if (/^07\d{8}$/.test(d)) d = "962" + d.slice(1);
+    else if (/^7\d{8}$/.test(d)) d = "962" + d; // Jordan mobile typed without the 0
     return d;
   }
   function openWhatsApp(preview) {
@@ -1588,7 +1686,7 @@
     btn.disabled = true;
     btn.classList.add("st-progress");
     try {
-      await ToonariPDF.ready();
+      await ToonariPDF.ready(); await fontsReady();
       const { w, h } = SIZES[S.size];
       const W = preview ? Math.round(w * 0.6) : w, H = preview ? Math.round(h * 0.6) : h;
       const list = sheetList(preview), out = [];
@@ -1770,7 +1868,10 @@
     const ar = document.documentElement.lang === "ar";
     const day = (t) => new Date(t).toLocaleDateString(ar ? "ar" : undefined, { day: "numeric", month: "short" });
     const opts = list.map((m) => `<option value="${esc(m.id)}">${esc(m.name || (ar ? "بدون اسم" : "No name"))}${m.order ? " #" + esc(m.order) : ""} · ${m.count} ${ar ? "صفحات" : "pages"} · ${day(m.updated)}</option>`);
-    if (!list.some((m) => m.id === S.projectId) && (S.name.trim() || S.pages.length || String(S.story || "").trim())) opts.unshift(`<option value="${esc(S.projectId)}">✨ ${esc(S.name.trim() || "New book")} (not saved yet)</option>`);
+    if (!list.some((m) => m.id === S.projectId)) {
+      const has = S.name.trim() || S.pages.length || String(S.story || "").trim();
+      opts.unshift(`<option value="${esc(S.projectId)}">✨ ${has ? `${esc(S.name.trim() || T("New book", "كتاب جديد"))} ${T("(not saved yet)", "(لم يُحفظ بعد)")}` : T("New book", "كتاب جديد")}</option>`);
+    }
     sel.innerHTML = opts.join("");
     sel.value = S.projectId;
   }
@@ -1855,45 +1956,45 @@
     const out = [];
     const stop = (msg, go) => out.push({ stop: true, msg, go }), warn = (msg, go) => out.push({ msg, go });
     const n = S.pages.length;
-    if (!S.name.trim()) stop("The kid's name is missing", "#st-kid");
-    if (!n) stop("The book has no pages yet", "#st-drop");
-    if (S.pages.some((p) => p.busy)) stop("Pictures are still painting: wait a moment", null);
-    if (n && n < MIN_PHOTOS) stop(`Only ${n} pages: a book needs at least ${MIN_PHOTOS}`, "#st-drop");
+    if (!S.name.trim()) stop(T("The kid's name is missing", "اسم الطفل ناقص"), "#st-kid");
+    if (!n) stop(T("The book has no pages yet", "الكتاب بلا صفحات بعد"), "#st-drop");
+    if (S.pages.some((p) => p.busy)) stop(T("Pictures are still painting: wait a moment", "ما زلنا نرسم الصور: انتظر لحظة"), null);
+    if (n && n < MIN_PHOTOS) stop(T(`Only ${n} pages: a book needs at least ${MIN_PHOTOS}`, `${n} صفحات فقط: الكتاب يحتاج ${MIN_PHOTOS} صفحات على الأقل`), "#st-drop");
     const { w, h } = SIZES[S.size];
     const soft = [];
     S.pages.forEach((p, i) => {
       const no = i + 1, t = (p.text || "").trim(), L = layoutOf(p, no);
-      if (p.style === "text" && p.layout !== "text") warn(`Page ${no} has no picture yet (or pick "📝 Words page" for it)`, p.id);
-      if (!t && L === "text" && p.layout === "text") warn(`Page ${no} has no words and no picture`, p.id);
-      if (t.length > 450) warn(`Page ${no} has a lot of words: the letters will be small`, p.id);
+      if (p.style === "text" && p.layout !== "text") warn(T(`Page ${no} has no picture yet (or pick "📝 Words page" for it)`, `الصفحة ${no} بلا صورة بعد (أو اختر لها «📝 صفحة كلمات»)`), p.id);
+      if (!t && L === "text" && p.layout === "text") warn(T(`Page ${no} has no words and no picture`, `الصفحة ${no} بلا كلمات وبلا صورة`), p.id);
+      if (t.length > 450) warn(T(`Page ${no} has a lot of words: the letters will be small`, `الصفحة ${no} فيها كلمات كثيرة: ستكون الحروف صغيرة`), p.id);
       if (p.artImg && L !== "text") {
         const iw = p.artImg.naturalWidth || p.artImg.width, ih = p.artImg.naturalHeight || p.artImg.height;
         const sc = L === "full" ? Math.max(w / iw, h / ih) : L === "left" || L === "right" ? Math.min((w * 0.5) / iw, (h * 0.8) / ih) : Math.min((w * 0.88) / iw, (h * 0.5) / ih);
         if (sc > 2.2) soft.push(p);
       }
     });
-    if (soft.length === 1) warn(`Page ${S.pages.indexOf(soft[0]) + 1} picture is small: it may print soft`, soft[0].id);
-    else if (soft.length) warn(`${soft.length} pictures are small and may print soft (pages ${soft.map((p) => S.pages.indexOf(p) + 1).join(", ")}). Bigger pictures or a bigger sheet print sharper`, soft[0].id);
+    if (soft.length === 1) warn(T(`Page ${S.pages.indexOf(soft[0]) + 1} picture is small: it may print soft`, `صورة الصفحة ${S.pages.indexOf(soft[0]) + 1} صغيرة: قد تُطبع غير واضحة`), soft[0].id);
+    else if (soft.length) warn(T(`${soft.length} pictures are small and may print soft (pages ${soft.map((p) => S.pages.indexOf(p) + 1).join(", ")}). Bigger pictures or a bigger sheet print sharper`, `${soft.length} صور صغيرة وقد تُطبع غير واضحة (الصفحات ${soft.map((p) => S.pages.indexOf(p) + 1).join("، ")}). الصور الأكبر أو الورقة الأكبر تُطبع أوضح`), soft[0].id);
     if (S.storyMode === "own") {
       const k = paragraphs().length;
-      if (!k) warn("Your story box is empty", "#st-story");
-      else if (k !== n) warn(`The story has ${k} parts but the book has ${n} pages`, "#st-story");
+      if (!k) warn(T("Your story box is empty", "صندوق القصة فارغ"), "#st-story");
+      else if (k !== n) warn(T(`The story has ${k} parts but the book has ${n} pages`, `القصة فيها ${k} أجزاء لكن الكتاب فيه ${n} صفحات`), "#st-story");
     }
     const cp = S.pages[S.cover];
-    if (n && !(cp && cp.artImg)) warn("The cover has no picture: tap ⭐ on a page", null);
+    if (n && !(cp && cp.artImg)) warn(T("The cover has no picture: tap ⭐ on a page", "الغلاف بلا صورة: اضغط ⭐ على صفحة"), null);
     return out;
   }
   function paintCheck(list) {
     const box = $("#st-check");
     if (!box) return;
-    if (!list.length) { box.innerHTML = `<p class="st-ok">✅ All good! The book is ready.</p>`; return; }
+    if (!list.length) { box.innerHTML = `<p class="st-ok">✅ ${T("All good! The book is ready.", "كل شيء جاهز! الكتاب جاهز.")}</p>`; return; }
     box.innerHTML = "";
     const ul = document.createElement("ul");
     list.forEach((x) => {
       const li = document.createElement("li");
       li.className = x.stop ? "st-stop" : "st-warn-item";
       li.innerHTML = `<span>${x.stop ? "⛔" : "⚠️"} ${esc(x.msg)}</span>`;
-      if (x.go) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = "Go ➜"; b.onclick = () => goTo(x.go); li.appendChild(b); }
+      if (x.go) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = T("Go ➜", "اذهب ⬅"); b.onclick = () => goTo(x.go); li.appendChild(b); }
       ul.appendChild(li);
     });
     box.appendChild(ul);
@@ -1925,14 +2026,25 @@
     const dlg = $("#st-poses"), grid = $("#st-poses-grid");
     const used = new Set(S.pages.filter((q) => q.sheet && q.sheet.sid === sid).map((q) => q.sheet.cut));
     grid.innerHTML = "";
+    const cuts = list.map(({ ps }) => ps.cut.toDataURL("image/png"));
     list.forEach(({ ps, bg }, i) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "st-pose-pick";
-      const cut = ps.cut.toDataURL("image/png");
+      const cut = cuts[i];
       if (cut === p.sheet.cut) b.classList.add("on");
       else if (used.has(cut)) b.classList.add("used");
       b.innerHTML = `<img alt="" src="${cut}"><span>${i + 1}</span>`;
-      b.onclick = async () => { Object.assign(p, await posePic(ps, bg, sid)); dlg.close(); paintPages(); livePreview(); save(); };
+      b.onclick = async () => {
+        // a pose already on another page: the two pages swap poses (no pose twice in the book)
+        const other = S.pages.find((q) => q !== p && q.sheet && q.sheet.sid === sid && q.sheet.cut === cut);
+        const mine = cuts.indexOf(p.sheet.cut);
+        Object.assign(p, await posePic(ps, bg, sid));
+        if (other && mine >= 0) {
+          Object.assign(other, await posePic(list[mine].ps, list[mine].bg, sid));
+          toast(T(`🔄 Swapped with page ${S.pages.indexOf(other) + 1}`, `🔄 بدّلنا مع الصفحة ${S.pages.indexOf(other) + 1}`));
+        }
+        dlg.close(); paintPages(); livePreview(); save();
+      };
       grid.appendChild(b);
     });
     dlg.showModal();
@@ -1942,7 +2054,8 @@
     if (!sh) return toast("The sheet picture is gone: add the sheet again");
     const url = URL.createObjectURL(sh.blob), img = await loadImage(url);
     URL.revokeObjectURL(url);
-    fix = { sid, img, spread: (sh.opts && sh.opts.spread) || 1, join: [], drop: [], sel: [] };
+    const o = sh.opts || {};
+    fix = { sid, img, spread: o.spread || 1, join: (o.join || []).map((g) => [...g]), drop: [...(o.drop || [])], sel: [] };
     $("#st-fix-spread").value = fix.spread;
     $("#st-fix").showModal();
     runFix();
@@ -1967,7 +2080,7 @@
       cx.fillStyle = "#fff"; cx.font = "bold 16px sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
       cx.fillText(String(i + 1), x + 15, y + 13);
     });
-    $("#st-fix-count").textContent = `${fix.res.poses.length} poses found` + (fix.sel.length ? " · 1 selected: tap another box to join, or 🗑️" : "");
+    $("#st-fix-count").textContent = T(`${fix.res.poses.length} poses found`, `وجدنا ${fix.res.poses.length} وضعيات`) + (fix.sel.length ? T(" · 1 selected: tap another box to join, or 🗑️", " · اخترت واحدًا: اضغط مربعًا آخر للدمج، أو 🗑️") : "");
   }
   function fixTap(e) {
     const c = e.currentTarget, r = c.getBoundingClientRect();
@@ -1990,7 +2103,7 @@
   async function applyFix() {
     const { sid, res } = fix, poses = res.poses;
     if (!poses.length) return toast("No poses left");
-    sheets[sid].opts = { spread: fix.spread };
+    sheets[sid].opts = { spread: fix.spread, join: fix.join, drop: fix.drop }; // kept with the book, so a reload splits the same way
     sheets[sid].poses = poses.map((ps) => ({ ps, bg: res.bg }));
     // the same pages get the new poses in order; the book never grows here
     const own = S.pages.filter((p) => p.sheet && p.sheet.sid === sid);
