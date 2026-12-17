@@ -451,7 +451,7 @@ function wireOwnerCard(card) {
   };
   // open the Book Studio with a new book for this order (studio.js reads it once)
   card.querySelector(".own-studio").onclick = () => {
-    sessionStorage.setItem("toonari-studio-order", JSON.stringify({ order: String(o.id).slice(0, 6), lang: o.lang === "ar" ? "ar" : "en", parent: (o.contact || {}).name || "" }));
+    sessionStorage.setItem("toonari-studio-order", JSON.stringify({ order: String(o.id).slice(0, 6), lang: o.lang === "ar" ? "ar" : "en", parent: (o.contact || {}).name || "", wa: ownerCustomerWa(o) || "" }));
     location.hash = "#studio";
   };
   card.querySelector(".own-copy").onclick = async () => {

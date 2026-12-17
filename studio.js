@@ -164,7 +164,7 @@
     paintStoryCount();
   }
 
-  const KEEP = ["name", "nameAr", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut"];
+  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut"];
   function save() {
     const keep = {};
     KEEP.forEach((k) => (keep[k] = S[k]));
@@ -309,6 +309,7 @@
     </details>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-white" id="st-preview">👀 Show all pages</button>
+      <button type="button" class="cbtn cbtn-grape" id="st-flip-btn">📖 Flip-book</button>
       <button type="button" class="cbtn cbtn-white" id="st-check-btn">✅ Check the book</button>
     </div>
     <div class="st-check" id="st-check"></div>
@@ -320,17 +321,30 @@
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-sun" id="st-pdf-preview">🔒 Make preview (2 pages, watermarked)</button>
       <button type="button" class="cbtn cbtn-grape" id="st-pdf">📕 Make book PDF</button>
+      <button type="button" class="cbtn cbtn-white" id="st-video">🎬 Preview video (watermarked)</button>
     </div>
     <p class="muted st-file" id="st-filename" data-no-i18n></p>
+    <label>Customer WhatsApp (optional)<input type="tel" id="st-wa" maxlength="20" autocomplete="off" placeholder="079…" dir="ltr" data-no-i18n /></label>
     <details class="st-more"><summary>💬 WhatsApp message and discount code</summary>
       <label>Discount code for next book (optional)<input type="text" id="st-code" maxlength="20" autocomplete="off" placeholder="CODE" /></label>
       <label>WhatsApp message<textarea id="st-msg" rows="9" dir="auto"></textarea></label>
     </details>
     <div class="st-actions">
-      <button type="button" class="cbtn cbtn-white" id="st-copy">💬 Copy WhatsApp delivery message</button>
+      <button type="button" class="cbtn cbtn-sun" id="st-wa-book">📲 WhatsApp: book is ready</button>
+      <button type="button" class="cbtn cbtn-white" id="st-wa-pre">📲 WhatsApp: preview</button>
+      <button type="button" class="cbtn cbtn-white" id="st-copy">💬 Copy delivery message</button>
       <button type="button" class="cbtn cbtn-white" id="st-copy-pre">💬 Copy preview message</button>
     </div>
   </section>
+  <dialog class="st-flip" id="st-flip">
+    <div class="st-flip-book" id="st-flip-book">
+      <img id="st-flip-under" alt="" /><img id="st-flip-top" alt="" />
+      <button type="button" class="st-flip-side st-flip-prev" id="st-flip-prev" aria-label="Back">‹</button>
+      <button type="button" class="st-flip-side st-flip-next" id="st-flip-next" aria-label="Next">›</button>
+    </div>
+    <div class="st-actions"><span class="muted" id="st-flip-count" data-no-i18n></span>
+      <button type="button" class="cbtn cbtn-white st-small" id="st-flip-close">✖ Close</button></div>
+  </dialog>
   <dialog class="st-fix" id="st-poses">
     <h3>🔄 Pick the pose for this page</h3>
     <p class="muted">Faded = already on another page.</p>
@@ -470,6 +484,17 @@
     $("#st-fix-cancel").onclick = () => { $("#st-fix").close(); fix = null; };
     $("#st-fix-ok").onclick = applyFix;
     $("#st-poses-close").onclick = () => $("#st-poses").close();
+    // flip-book + video + WhatsApp
+    $("#st-flip-btn").onclick = openFlip;
+    $("#st-flip-close").onclick = () => $("#st-flip").close();
+    $("#st-flip-next").onclick = () => turn(S.lang === "ar" ? -1 : 1);
+    $("#st-flip-prev").onclick = () => turn(S.lang === "ar" ? 1 : -1);
+    $("#st-flip").onkeydown = (e) => { if (e.key === "ArrowRight") turn(S.lang === "ar" ? -1 : 1); if (e.key === "ArrowLeft") turn(S.lang === "ar" ? 1 : -1); };
+    $("#st-video").onclick = (e) => flipVideo(e.currentTarget);
+    $("#st-wa").value = S.wa || "";
+    $("#st-wa").oninput = (e) => { S.wa = e.target.value.trim(); save(); };
+    $("#st-wa-book").onclick = () => openWhatsApp(false);
+    $("#st-wa-pre").onclick = () => openWhatsApp(true);
 
     refreshTexts(false);
     paintWords();
@@ -658,7 +683,7 @@
     S.pages.forEach((p) => p.url && p.url.startsWith("blob:") && URL.revokeObjectURL(p.url));
     jobs.length = 0;
     for (const k in sheets) delete sheets[k];
-    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", nameAr: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
+    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", nameAr: "", wa: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
     if (charPic) { URL.revokeObjectURL(charPic.url); charPic = null; }
     $("#st-char-pic").innerHTML = "<span>🧒 Upload character</span>"; $("#st-char-pic").classList.remove("has-pic");
     $("#st-char-copy").classList.add("hidden"); $("#st-char-notes").value = "";
@@ -1002,6 +1027,137 @@
     drawFootImg(cx, im, x, y, w, h); cx.restore();
     return r;
   }
+  /* ---------------- theme decorations (vector, so they print sharp) ---------------- */
+  const MOTIF = { birthday: "party", sibling: "love", eid: "eid", ramadan: "eid", bedtime: "night", space: "space", sea: "sea", petra: "desert", wadirum: "desert" };
+  const motif = () => MOTIF[S.theme] || "sky";
+  const PARTY = ["#ff6b8b", "#ffb84d", "#5bc0ff", "#8e7bff", "#4cd3a0"];
+  function seeded(seed) { let r = (seed * 7919 + 13) % 233280 || 7; return () => ((r = (r * 9301 + 49297) % 233280) / 233280); }
+  function starAt(cx, x, y, s, color) {
+    cx.fillStyle = color; cx.beginPath();
+    for (let k = 0; k < 10; k++) { const a = Math.PI / 5 * k - Math.PI / 2, q = k % 2 ? s * 0.45 : s; cx[k ? "lineTo" : "moveTo"](x + Math.cos(a) * q, y + Math.sin(a) * q); }
+    cx.closePath(); cx.fill();
+  }
+  function heartAt(cx, x, y, s, color) {
+    cx.fillStyle = color; cx.beginPath(); cx.moveTo(x, y + s * 0.9);
+    cx.bezierCurveTo(x - s * 1.2, y + s * 0.1, x - s * 0.6, y - s * 0.8, x, y - s * 0.2);
+    cx.bezierCurveTo(x + s * 0.6, y - s * 0.8, x + s * 1.2, y + s * 0.1, x, y + s * 0.9); cx.fill();
+  }
+  function cloudAt(cx, x, y, s, color) {
+    cx.fillStyle = color; cx.beginPath();
+    [[0, 0, 0.5], [0.45, -0.18, 0.42], [0.85, 0.02, 0.36], [-0.4, 0.08, 0.34]].forEach(([dx, dy, r]) => { cx.moveTo(x + dx * s + r * s, y + dy * s); cx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); });
+    cx.fill();
+  }
+  function sunAt(cx, x, y, r, color) {
+    cx.strokeStyle = color; cx.lineWidth = r * 0.14; cx.lineCap = "round";
+    for (let k = 0; k < 12; k++) { const a = Math.PI / 6 * k; cx.beginPath(); cx.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); cx.lineTo(x + Math.cos(a) * r * 1.65, y + Math.sin(a) * r * 1.65); cx.stroke(); }
+    ellipse(cx, x, y, r, r, color);
+  }
+  function moonAt(cx, x, y, r, color) {
+    cx.save(); const p = new Path2D(); p.rect(x - r * 2, y - r * 2, r * 4, r * 4); p.arc(x + r * 0.45, y - r * 0.25, r * 0.85, 0, Math.PI * 2);
+    cx.clip(p, "evenodd"); ellipse(cx, x, y, r, r, color); cx.restore();
+  }
+  function balloonAt(cx, x, y, r, color, u) {
+    cx.strokeStyle = "rgba(80,80,100,.45)"; cx.lineWidth = 3 * u; cx.beginPath(); cx.moveTo(x, y + r * 1.1);
+    cx.bezierCurveTo(x - r * 0.4, y + r * 1.8, x + r * 0.4, y + r * 2.4, x, y + r * 3.2); cx.stroke();
+    cx.fillStyle = color; cx.beginPath(); cx.ellipse(x, y, r * 0.85, r, 0, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.moveTo(x, y + r * 0.95); cx.lineTo(x - r * 0.14, y + r * 1.15); cx.lineTo(x + r * 0.14, y + r * 1.15); cx.fill();
+    ellipse(cx, x - r * 0.32, y - r * 0.38, r * 0.16, r * 0.26, "rgba(255,255,255,.55)");
+  }
+  function lanternAt(cx, x, y, s, color, u) {
+    cx.strokeStyle = "rgba(90,70,40,.5)"; cx.lineWidth = 3 * u; cx.beginPath(); cx.moveTo(x, y - s * 2.2); cx.lineTo(x, y - s * 0.9); cx.stroke();
+    const g = cx.createRadialGradient(x, y, 0, x, y, s * 1.6); g.addColorStop(0, "rgba(255,220,120,.55)"); g.addColorStop(1, "rgba(255,220,120,0)");
+    cx.fillStyle = g; cx.fillRect(x - s * 1.6, y - s * 1.6, s * 3.2, s * 3.2);
+    cx.fillStyle = color; rr(cx, x - s * 0.5, y - s * 0.7, s, s * 1.4, s * 0.35); cx.fill();
+    cx.fillStyle = "#ffe08a"; rr(cx, x - s * 0.28, y - s * 0.45, s * 0.56, s * 0.9, s * 0.2); cx.fill();
+    cx.fillStyle = color; cx.beginPath(); cx.moveTo(x - s * 0.45, y - s * 0.7); cx.lineTo(x, y - s * 1.0); cx.lineTo(x + s * 0.45, y - s * 0.7); cx.fill();
+    cx.fillRect(x - s * 0.35, y + s * 0.7, s * 0.7, s * 0.12);
+  }
+  function planetAt(cx, x, y, r, color) {
+    ellipse(cx, x, y, r, r, color);
+    cx.save(); cx.translate(x, y); cx.rotate(-0.35); cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = r * 0.16;
+    cx.beginPath(); cx.ellipse(0, 0, r * 1.6, r * 0.42, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
+  }
+  function bubbleAt(cx, x, y, r, u) {
+    cx.strokeStyle = "rgba(255,255,255,.8)"; cx.lineWidth = 4 * u; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.stroke();
+    ellipse(cx, x - r * 0.35, y - r * 0.35, r * 0.18, r * 0.18, "rgba(255,255,255,.85)");
+  }
+  function confetti(cx, x, y, w, h, u, rnd, n) {
+    for (let i = 0; i < n; i++) {
+      cx.save(); cx.translate(x + rnd() * w, y + rnd() * h); cx.rotate(rnd() * Math.PI);
+      cx.fillStyle = PARTY[i % PARTY.length]; cx.fillRect(-7 * u, -3 * u, 14 * u, 6 * u); cx.restore();
+    }
+  }
+  /** soft story scene behind a cut-out pose: sky, theme things, hills */
+  function sceneBg(cx, x, y, w, h, col, u, seed) {
+    const m = motif(), rnd = seeded(seed || 1), s = Math.min(w, h);
+    const sky = { night: ["#4b4f9e", "#8a8fd6"], space: ["#2f3470", "#6b5cc8"], sea: ["#bfeaff", "#5cc2e8"], desert: ["#ffe9c7", "#ffc98a"], eid: ["#fff3d6", tint(col, 0.7)] }[m] || [tint(col, 0.9), tint(col, 0.68)];
+    const g = cx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
+    cx.fillStyle = g; cx.fillRect(x, y, w, h);
+    cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.clip();
+    cx.globalAlpha = 0.85;
+    if (m === "night" || m === "space") {
+      for (let i = 0; i < 22; i++) starAt(cx, x + rnd() * w, y + rnd() * h * 0.7, (5 + rnd() * 9) * u * s / 900, "rgba(255,240,180,.9)");
+      if (m === "night") { moonAt(cx, x + w * 0.8, y + h * 0.16, s * 0.08, "#fff1b8"); cloudAt(cx, x + w * 0.2, y + h * 0.3, s * 0.12, "rgba(255,255,255,.25)"); }
+      else { planetAt(cx, x + w * 0.82, y + h * 0.18, s * 0.06, "#ffb84d"); planetAt(cx, x + w * 0.14, y + h * 0.4, s * 0.035, "#4cd3a0"); }
+    } else if (m === "sea") {
+      for (let i = 0; i < 12; i++) bubbleAt(cx, x + rnd() * w, y + rnd() * h * 0.75, (8 + rnd() * 22) * u * s / 900, u);
+      sunAt(cx, x + w * 0.85, y + h * 0.12, s * 0.05, "rgba(255,230,120,.9)");
+    } else if (m === "party" || m === "love") {
+      if (m === "party") {
+        balloonAt(cx, x + w * 0.1, y + h * 0.2, s * 0.06, PARTY[0], u); balloonAt(cx, x + w * 0.2, y + h * 0.12, s * 0.05, PARTY[2], u);
+        balloonAt(cx, x + w * 0.88, y + h * 0.18, s * 0.06, PARTY[1], u); balloonAt(cx, x + w * 0.79, y + h * 0.1, s * 0.045, PARTY[3], u);
+        confetti(cx, x, y, w, h * 0.6, u * s / 900, rnd, 26);
+      } else for (let i = 0; i < 10; i++) heartAt(cx, x + rnd() * w, y + rnd() * h * 0.6, (12 + rnd() * 16) * u * s / 900, ["#ff8fab", "#ffb3c6", "#ffffff"][i % 3]);
+      cloudAt(cx, x + w * 0.5, y + h * 0.1, s * 0.07, "rgba(255,255,255,.7)");
+    } else if (m === "eid") {
+      lanternAt(cx, x + w * 0.12, y + h * 0.2, s * 0.05, "#e2476a", u); lanternAt(cx, x + w * 0.88, y + h * 0.24, s * 0.05, "#5b8cff", u);
+      moonAt(cx, x + w * 0.5, y + h * 0.1, s * 0.05, "#ffc93c");
+      for (let i = 0; i < 10; i++) starAt(cx, x + rnd() * w, y + rnd() * h * 0.5, (5 + rnd() * 7) * u * s / 900, "#ffc93c");
+    } else {
+      sunAt(cx, x + w * 0.84, y + h * 0.14, s * 0.06, m === "desert" ? "#ff9f43" : "#ffd447");
+      cloudAt(cx, x + w * 0.18, y + h * 0.16, s * 0.09, "rgba(255,255,255,.85)");
+      cloudAt(cx, x + w * 0.58, y + h * 0.28, s * 0.06, "rgba(255,255,255,.65)");
+    }
+    cx.globalAlpha = 1;
+    // ground
+    const gc = { sea: ["#ffe2a8", "#f5cf86"], desert: ["#f4b46a", "#e89a4f"], night: ["#6f7ad0", "#5a64b8"], space: ["#8a7be0", "#7464cf"] }[m] || [tint(col, 0.5), tint(col, 0.35)];
+    ellipse(cx, x + w * 0.15, y + h * 1.04, w * 0.6, h * 0.14, gc[0]);
+    ellipse(cx, x + w * 0.85, y + h * 1.05, w * 0.6, h * 0.13, gc[1]);
+    cx.restore();
+    // soft light behind the kid
+    const rg = cx.createRadialGradient(x + w / 2, y + h * 0.5, 0, x + w / 2, y + h * 0.5, s * 0.5);
+    rg.addColorStop(0, "rgba(255,255,255,.75)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+    cx.fillStyle = rg; cx.fillRect(x, y, w, h);
+  }
+  /** little theme things in the corners of cover, dedication and end pages */
+  function cornerDecor(cx, W, H, u, seed, bottomOnly) {
+    const m = motif(), rnd = seeded(seed), s = Math.min(W, H);
+    const spots = bottomOnly ? [[0.08, 0.8], [0.92, 0.8]] : [[0.09, 0.1], [0.91, 0.1], [0.08, 0.83], [0.92, 0.83]];
+    spots.forEach(([fx, fy], i) => {
+      const x = W * fx, y = H * fy, r = s * 0.045;
+      if (m === "party") { balloonAt(cx, x - r * 0.6, y, r, PARTY[i % 5], u); balloonAt(cx, x + r * 0.7, y - r * 0.5, r * 0.85, PARTY[(i + 2) % 5], u); }
+      else if (m === "eid") lanternAt(cx, x, y + r, r * 0.9, i % 2 ? "#5b8cff" : "#e2476a", u);
+      else if (m === "night") { moonAt(cx, x, y, r * 0.8, "#ffe9a8"); starAt(cx, x + r * 1.2, y + r * 0.8, r * 0.3, "#fff3c4"); }
+      else if (m === "space") planetAt(cx, x, y, r * 0.6, PARTY[i % 5]);
+      else if (m === "sea") { bubbleAt(cx, x, y, r * 0.6, u); bubbleAt(cx, x + r, y + r * 0.8, r * 0.35, u); }
+      else if (m === "love") heartAt(cx, x, y, r * 0.7, "#ff8fab");
+      else { starAt(cx, x, y, r * 0.6, "#ffd447"); starAt(cx, x + r * 0.9, y + r * 0.7, r * 0.3, "#ffffff"); }
+    });
+    if (m === "party") confetti(cx, 0, 0, W, H, u, rnd, 30);
+  }
+  /** a row of small theme things along the bottom strip of story pages */
+  function bottomDecor(cx, W, H, u, col, no) {
+    const m = motif(), y = H - 70 * u, r = 20 * u;
+    [0.12, 0.26, 0.74, 0.88].forEach((fx, i) => {
+      const x = W * fx;
+      if (m === "party") balloonAt(cx, x, y - r, r, PARTY[(i + no) % 5], u * 0.6);
+      else if (m === "eid") starAt(cx, x, y, r, "#ffc93c");
+      else if (m === "night" || m === "space") starAt(cx, x, y, r, tint(col, 0.35));
+      else if (m === "sea") bubbleAt(cx, x, y, r * 0.8, u);
+      else if (m === "love") heartAt(cx, x, y, r * 0.9, "#ff8fab");
+      else starAt(cx, x, y, r * 0.9, tint(col, 0.4));
+    });
+  }
   /** a pose inside a box: story scene behind a cut-out pose, or the sheet paper */
   function drawPoseBox(cx, p, x, y, w, h, col, u, figBottom = 0.92) {
     if (!isCutPose(p)) {
@@ -1010,25 +1166,20 @@
       drawContainImg(cx, p.artImg, x + m, y + m, w - m * 2, h * figBottom / 0.92 - m * 2);
       return;
     }
-    const g = cx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, tint(col, 0.92)); g.addColorStop(1, tint(col, 0.66));
-    cx.fillStyle = g; cx.fillRect(x, y, w, h);
-    const rg = cx.createRadialGradient(x + w / 2, y + h * 0.45, 0, x + w / 2, y + h * 0.45, Math.min(w, h) * 0.55);
-    rg.addColorStop(0, "rgba(255,255,255,.9)"); rg.addColorStop(1, "rgba(255,255,255,0)");
-    cx.fillStyle = rg; cx.fillRect(x, y, w, h);
+    sceneBg(cx, x, y, w, h, col, u, S.pages.indexOf(p) + 3);
     const fb = figBottom / 0.92; // < 1 when a words box covers the bottom of the picture
     if (p.sheet.bust) { drawPoseFigure(cx, p.artImg, x + w * 0.18, y + h * 0.2 * fb, w * 0.64, h * 0.8 * fb, u); return; }
-    ellipse(cx, x + w / 2, y + h * 1.02, w * 0.7, h * 0.16, tint(col, 0.45));
     const f = drawPoseFigure(cx, p.artImg, x + w * 0.08, y + h * 0.05, w * 0.84, h * (figBottom - 0.05), u);
     ellipse(cx, f.x + f.w / 2, y + h * figBottom, f.w * 0.32, h * 0.018, "rgba(0,0,0,.12)");
   }
   /** cover with a big cut-out pose standing on a hill under the title */
   function heroCover(cx, p, W, H, u, col, B) {
     cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 14 * u; cx.shadowOffsetY = 4 * u;
-    const y = fitText(cx, S.title || fill(B.title), W / 2, H * 0.05, W * 0.86, H * 0.17, TITLE_FONT, 120 * u, "#fff");
+    const y = fitText(cx, S.title || fill(bookTitle()), W / 2, H * 0.045, W * 0.86, H * 0.22, TITLE_FONT, 160 * u, "#fff");
     cx.restore();
-    const y2 = ToonariPDF.drawText(cx, fill(B.sub), W / 2, y + 6 * u, W * 0.84, BODY_FONT, 44 * u, "rgba(255,255,255,.95)");
-    const top = y2 + 30 * u, bot = H * 0.885;
+    const y2 = subPill(cx, fill(B.sub), W / 2, y + 14 * u, W, u, col);
+    cornerDecor(cx, W, H, u, 21, true);
+    const top = y2 + 24 * u, bot = H * 0.885;
     const gy = top + (bot - top) * 0.45;
     const rg = cx.createRadialGradient(W / 2, gy, 0, W / 2, gy, W * 0.52);
     rg.addColorStop(0, "rgba(255,255,255,.85)"); rg.addColorStop(0.6, "rgba(255,255,255,.35)"); rg.addColorStop(1, "rgba(255,255,255,0)");
@@ -1041,6 +1192,17 @@
     cx.fillText("✨ Toonari", W / 2, H - 34 * u);
   }
 
+  /** the "A Toonari story starring …" line in a white pill, under the cover title; returns bottom y */
+  function subPill(cx, text, midX, y, W, u, col) {
+    const fs = 54 * u;
+    cx.font = `600 ${fs}px ${BODY_FONT}`;
+    const tw = Math.min(cx.measureText(text).width, W * 0.8), ph = fs * 1.6, pw = tw + fs * 1.6;
+    cx.save(); cx.shadowColor = "rgba(0,0,0,.2)"; cx.shadowBlur = 16 * u; cx.shadowOffsetY = 5 * u;
+    rr(cx, midX - pw / 2, y, pw, ph, ph / 2); cx.fillStyle = "rgba(255,255,255,.95)"; cx.fill(); cx.restore();
+    cx.fillStyle = col; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.fillText(text, midX, y + ph / 2 + 2 * u, W * 0.8);
+    return y + ph;
+  }
   /** wrapped text that shrinks until it fits maxH; returns bottom y */
   function fitText(cx, text, midX, y, maxW, maxH, font, size, color) {
     const P = ToonariPDF;
@@ -1080,6 +1242,7 @@
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
       stars(cx, W, H, "rgba(255,255,255,.35)", 11);
       const cp = S.pages[S.cover];
+      if (!(isCutPose(cp) && !cp.sheet.bust)) cornerDecor(cx, W, H, u, 21, true);
       if (isCutPose(cp) && !cp.sheet.bust) { heroCover(cx, cp, W, H, u, col, B); return c; }
       const fw = W * 0.78, fh = H * 0.5, fx = (W - fw) / 2, fy = H * 0.09;
       cx.save(); cx.shadowColor = "rgba(0,0,0,.25)"; cx.shadowBlur = 30 * u; cx.shadowOffsetY = 10 * u;
@@ -1091,14 +1254,15 @@
       else { cx.font = `${300 * u}px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000"; cx.fillText(th.emoji, W / 2, fy + fh / 2); }
       cx.restore();
       cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 14 * u; cx.shadowOffsetY = 4 * u;
-      const y = fitText(cx, S.title || fill(B.title), W / 2, fy + fh + 80 * u, W * 0.84, H * 0.22, TITLE_FONT, 118 * u, "#fff");
+      const y = fitText(cx, S.title || fill(bookTitle()), W / 2, fy + fh + 60 * u, W * 0.86, H * 0.2, TITLE_FONT, 150 * u, "#fff");
       cx.restore();
-      ToonariPDF.drawText(cx, fill(B.sub), W / 2, Math.min(y + 20 * u, H * 0.9), W * 0.84, BODY_FONT, 46 * u, "rgba(255,255,255,.95)");
+      subPill(cx, fill(B.sub), W / 2, Math.min(y + 18 * u, H * 0.86), W, u, col);
       cx.font = `600 ${30 * u}px ${TITLE_FONT}`; cx.fillStyle = "rgba(255,255,255,.85)"; cx.textAlign = "center"; cx.textBaseline = "bottom";
       cx.fillText("✨ Toonari", W / 2, H - 40 * u);
     } else if (sheet.kind === "ded") {
       cx.fillStyle = tint(col, 0.92); cx.fillRect(0, 0, W, H);
       stars(cx, W, H, tint(col, 0.6), 3);
+      cornerDecor(cx, W, H, u, 5);
       cx.strokeStyle = tint(col, 0.45); cx.lineWidth = 8 * u;
       rr(cx, 60 * u, 60 * u, W - 120 * u, H - 120 * u, 50 * u); cx.stroke();
       cx.font = `${170 * u}px ${TITLE_FONT}`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#e2476a";
@@ -1112,6 +1276,7 @@
       g.addColorStop(0, "#fff"); g.addColorStop(1, tint(col, 0.6));
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
       stars(cx, W, H, tint(col, 0.3), 5);
+      cornerDecor(cx, W, H, u, 9);
       const last = S.pages[S.pages.length - 1];
       const r = Math.min(W, H) * 0.24, ccy = H * 0.33;
       if (last && last.artImg) {
@@ -1206,6 +1371,7 @@
 
     cx.fillStyle = "#fffdf7"; cx.fillRect(0, 0, W, H);
     cx.fillStyle = tint(col, 0.85); cx.fillRect(0, H - 26 * u, W, 26 * u);
+    bottomDecor(cx, W, H, u, col, no);
 
     if (L === "text") {
       // words page: a frame, stars, and a small round picture when there is one
@@ -1301,6 +1467,103 @@
     }
     box.replaceChildren(...imgs); // swap at once so the live preview does not flicker
     if (!quiet) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  /* ---------------- 📖 flip-book preview + 🎬 page-turn video ---------------- */
+  const flip = { pages: [], i: 0, busy: false };
+  async function openFlip() {
+    if (!pagesReady(true)) return;
+    await ToonariPDF.ready();
+    const { w, h } = SIZES[S.size], tw = Math.min(900, w > h ? 900 : 640), th = Math.round(tw * h / w);
+    flip.pages = [];
+    for (const sh of sheetList(false)) { flip.pages.push(drawSheet(sh, tw, th).toDataURL("image/jpeg", 0.85)); await new Promise((r) => setTimeout(r, 0)); }
+    flip.i = 0;
+    const dlg = $("#st-flip");
+    dlg.classList.toggle("rtl", S.lang === "ar");
+    $("#st-flip-book").style.aspectRatio = `${w} / ${h}`;
+    paintFlip();
+    dlg.showModal();
+  }
+  function paintFlip() {
+    $("#st-flip-top").src = flip.pages[flip.i];
+    $("#st-flip-top").className = "";
+    $("#st-flip-count").textContent = `${flip.i + 1} / ${flip.pages.length}`;
+  }
+  function turn(d) {
+    const j = flip.i + d;
+    if (flip.busy || j < 0 || j >= flip.pages.length) return;
+    flip.busy = true;
+    const top = $("#st-flip-top"), under = $("#st-flip-under");
+    if (d > 0) { under.src = flip.pages[j]; top.className = "turn"; }
+    else { under.src = flip.pages[flip.i]; top.src = flip.pages[j]; top.className = "turned"; void top.offsetWidth; top.className = "back"; }
+    setTimeout(() => { flip.i = j; paintFlip(); flip.busy = false; }, 620);
+  }
+  /** a short watermarked video: cover + first pages turning, to send before payment */
+  async function flipVideo(btn) {
+    if (!pagesReady(true)) return;
+    if (typeof MediaRecorder === "undefined") return toast("This browser can't make videos. Try Chrome.");
+    const label = btn.textContent;
+    btn.disabled = true;
+    try {
+      await ToonariPDF.ready();
+      const { w, h } = SIZES[S.size], VW = 720, VH = Math.round(VW * h / w) & ~1;
+      const list = sheetList(false).slice(0, 5).map((sh) => { const c = drawSheet(sh, VW, VH); watermark(c); return c; });
+      const c = document.createElement("canvas"); c.width = VW; c.height = VH;
+      const cx = c.getContext("2d");
+      const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 4e6 });
+      const chunks = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      const done = new Promise((r) => (rec.onstop = r));
+      const rtl = S.lang === "ar";
+      const frame = () => new Promise((r) => setTimeout(r, 33)); // not rAF: keeps going in a hidden tab
+      const hold = async (img, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { cx.drawImage(img, 0, 0); await frame(); } };
+      rec.start();
+      for (let k = 0; k < list.length; k++) {
+        btn.textContent = `🎬 ${k + 1} / ${list.length}`;
+        await hold(list[k], 1600);
+        if (k === list.length - 1) break;
+        const t0 = performance.now(), T = 700;
+        for (let t = 0; t < 1; t = (performance.now() - t0) / T) {
+          const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, sx = Math.cos(e * Math.PI / 2);
+          cx.drawImage(list[k + 1], 0, 0);
+          cx.save();
+          // the page folds toward the spine: left edge (or right edge in Arabic books)
+          cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 30; cx.shadowOffsetX = rtl ? -12 : 12;
+          if (rtl) cx.translate(VW * (1 - sx), 0);
+          cx.scale(Math.max(sx, 0.001), 1);
+          cx.drawImage(list[k], 0, 0);
+          cx.fillStyle = `rgba(0,0,0,${0.25 * e})`; cx.fillRect(0, 0, VW, VH);
+          cx.restore();
+          await frame();
+        }
+      }
+      await hold(list[list.length - 1], 400);
+      rec.stop(); await done;
+      const ext = type.includes("mp4") ? "mp4" : "webm";
+      const blob = new Blob(chunks, { type: type.split(";")[0] });
+      const name = fileName(true).replace(/\.pdf$/i, "") + "." + ext;
+      const file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: message(true) }); } catch { /* closed */ } }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      toast(ext === "mp4" ? "🎬 Video ready!" : "🎬 Video ready (WebM: if WhatsApp refuses it, send it as a file)");
+    } catch (e) {
+      console.error(e);
+      toast("Could not make the video");
+    }
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+  /** 📲 WhatsApp chat with the message ready (customer number when known) */
+  function waNumber() {
+    let d = String(S.wa || "").replace(/\D/g, "");
+    if (d.startsWith("00")) d = d.slice(2);
+    if (/^07\d{8}$/.test(d)) d = "962" + d.slice(1);
+    return d;
+  }
+  function openWhatsApp(preview) {
+    const text = preview ? message(true) : S.msgCustom ? $("#st-msg").value : message(false);
+    window.open(`https://wa.me/${waNumber()}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   }
 
   /* ---------------- PDF + message ---------------- */
@@ -1521,7 +1784,7 @@
     clearTimeout(persistT);
     await writeProject();
     resetBook();
-    Object.assign(S, { order: String(o.order || ""), lang: o.lang === "ar" ? "ar" : "en" });
+    Object.assign(S, { order: String(o.order || ""), lang: o.lang === "ar" ? "ar" : "en", wa: String(o.wa || "") });
     refreshTexts(true);
     save();
     built = false;

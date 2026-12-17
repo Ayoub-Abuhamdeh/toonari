@@ -157,3 +157,21 @@ html[dir="rtl"] .cbtn.st-progress { background: linear-gradient(270deg, color-mi
   .st-card .st-tools { grid-column: 1 / -1; gap: 4px; }
   .st-card .st-tools .icon-btn { inline-size: 36px; block-size: 36px; }
 }
+/* 📖 flip-book */
+.st-flip { border: 0; padding: 16px; border-radius: 22px; background: #2b2b40; color: #fff; max-inline-size: 96vw; }
+.st-flip::backdrop { background: rgb(10 8 30 / .75); }
+.st-flip .muted { color: #ddd; }
+.st-flip .st-actions { justify-content: space-between; align-items: center; margin-block-start: 10px; }
+.st-flip-book { position: relative; block-size: min(78vh, 900px); max-inline-size: 90vw; margin-inline: auto; perspective: 2200px; }
+.st-flip-book img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 30px rgb(0 0 0 / .4); background: #fff; transform-origin: left center; backface-visibility: hidden; }
+.st-flip.rtl .st-flip-book img { transform-origin: right center; }
+#st-flip-top.turn { animation: st-turn .6s ease-in forwards; }
+#st-flip-top.back { animation: st-turn .6s ease-out reverse forwards; }
+#st-flip-top.turned { transform: rotateY(-100deg); }
+.st-flip.rtl #st-flip-top.turned { transform: rotateY(100deg); }
+@keyframes st-turn { from { transform: rotateY(0); filter: brightness(1); } to { transform: rotateY(-100deg); filter: brightness(.6); } }
+.st-flip.rtl #st-flip-top.turn, .st-flip.rtl #st-flip-top.back { animation-name: st-turn-rtl; }
+@keyframes st-turn-rtl { from { transform: rotateY(0); filter: brightness(1); } to { transform: rotateY(100deg); filter: brightness(.6); } }
+.st-flip-side { position: absolute; inset-block: 0; inline-size: 50%; z-index: 2; background: none; border: 0; color: rgb(255 255 255 / 0); font-size: 64px; cursor: pointer; }
+.st-flip-side:hover { color: rgb(120 100 220 / .8); }
+.st-flip-prev { left: 0; text-align: left; } .st-flip-next { right: 0; text-align: right; }
