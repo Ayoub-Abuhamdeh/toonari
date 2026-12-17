@@ -372,6 +372,7 @@
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-sun" id="st-pdf-preview">🔒 Make preview (2 pages, watermarked)</button>
       <button type="button" class="cbtn cbtn-grape" id="st-pdf">📕 Make book PDF</button>
+      <button type="button" class="cbtn cbtn-white" id="st-pdf-shop" title="300 dpi, 3 mm bleed, pages in fours">🖨️ Print-shop PDF</button>
       <button type="button" class="cbtn cbtn-white" id="st-video">🎬 Preview video (watermarked)</button>
     </div>
     <p class="muted st-file" id="st-filename" data-no-i18n></p>
@@ -569,6 +570,7 @@
     $("#st-preview").onclick = () => showSheets(false);
     $("#st-pdf").onclick = (e) => exportPDF(false, e.currentTarget);
     $("#st-pdf-preview").onclick = (e) => exportPDF(true, e.currentTarget);
+    $("#st-pdf-shop").onclick = (e) => exportPDF(false, e.currentTarget, true);
     $("#st-msg").oninput = () => { S.msgCustom = true; };
     $("#st-copy").onclick = () => { if (S.msgCustom) copy($("#st-msg").value); else copy(message(false)); };
     $("#st-copy-pre").onclick = () => copy(message(true));
@@ -1855,7 +1857,20 @@
   }
   const toJpeg = (c, q) => new Promise((res, rej) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => res(new Uint8Array(a)), rej) : rej(new Error("toBlob"))), "image/jpeg", q));
 
-  async function exportPDF(preview, btn) {
+  /** print shop copy: 3 mm bleed around the page, filled by mirroring the edges */
+  function withBleed(c, b) {
+    const out = document.createElement("canvas");
+    const W = c.width, H = c.height;
+    out.width = W + b * 2; out.height = H + b * 2;
+    const x = out.getContext("2d");
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+      x.setTransform(dx ? -1 : 1, 0, 0, dy ? -1 : 1, dx === -1 ? b : dx === 1 ? b + 2 * W : b, dy === -1 ? b : dy === 1 ? b + 2 * H : b);
+      x.drawImage(c, 0, 0);
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    return out;
+  }
+  async function exportPDF(preview, btn, shop) {
     if (!preview) {
       const list = checkBook();
       paintCheck(list);
@@ -1869,20 +1884,27 @@
     try {
       await ToonariPDF.ready(); await fontsReady();
       const { w, h } = SIZES[S.size];
-      const W = preview ? Math.round(w * 0.6) : w, H = preview ? Math.round(h * 0.6) : h;
+      const k = shop ? 2 : preview ? 0.6 : 1; // print shop: 300 dpi
+      const W = Math.round(w * k), H = Math.round(h * k), bleed = shop ? Math.round(3 / 25.4 * 300) : 0;
       const list = sheetList(preview), out = [];
+      if (shop) while (list.length % 4) list.splice(list.length - 1, 0, { kind: "blank" }); // booklets need pages in fours
       for (let i = 0; i < list.length; i++) {
         btn.textContent = (document.documentElement.lang === "ar" ? `⏳ الصفحة ${i + 1} من ${list.length}` : `⏳ Page ${i + 1} of ${list.length}`);
         btn.style.setProperty("--p", Math.round((i / list.length) * 100) + "%");
         await new Promise((r) => setTimeout(r, 0));
-        const c = drawSheet(list[i], W, H);
+        let c;
+        if (list[i].kind === "blank") { c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); }
+        else c = drawSheet(list[i], W, H);
         if (preview) watermark(c);
-        out.push({ w: W, h: H, jpg: await toJpeg(c, preview ? 0.7 : 0.9) });
+        if (shop) c = withBleed(c, bleed);
+        out.push({ w: c.width, h: c.height, dpi: shop ? 300 : undefined, jpg: await toJpeg(c, preview ? 0.7 : shop ? 0.95 : 0.9) });
       }
       const blob = ToonariPDF.makePDF(out);
       if (!preview) lastBook = { blob, name: fileName(false), cover: coverThumb(list[0]) };
-      const how = await ToonariPDF.share(blob, fileName(preview), fileName(preview));
-      toast(how === "saved" ? T(`📄 PDF saved: ${fileName(preview)} (Downloads folder)`, `📄 حُفظ الملف: ${fileName(preview)} (مجلد التنزيلات)`) : T("PDF ready!", "الملف جاهز!"));
+      const name = shop ? fileName(false).replace(/\.pdf$/, "-print-shop.pdf") : fileName(preview);
+      const how = await ToonariPDF.share(blob, name, name);
+      if (shop) toast(T(`🖨️ Print-shop PDF: ${list.length} pages, ${SIZES[S.size].label} + 3 mm bleed, 300 dpi`, `🖨️ ملف المطبعة: ${list.length} صفحة، ${SIZES[S.size].label} + 3 مم زيادة قص، 300 dpi`));
+      else toast(how === "saved" ? T(`📄 PDF saved: ${fileName(preview)} (Downloads folder)`, `📄 حُفظ الملف: ${fileName(preview)} (مجلد التنزيلات)`) : T("PDF ready!", "الملف جاهز!"));
     } catch (err) {
       console.error(err);
       toast("Could not make the PDF");
@@ -2388,7 +2410,9 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden && booted) { clearTimeout(persistT); writeProject(); } });
 
   // for testing in the console
-  window.ToonariStudio = { state: S, addFiles, render, checkBook, incoming };
+  window.ToonariStudio = { state: S, addFiles, render, checkBook, incoming,
+    // every finished page as a canvas (used to make the home page sample book)
+    sheets: async (W, H) => { await fontsReady(); return sheetList(false).map((s) => drawSheet(s, W, H)); } };
   // first render last: everything above (consts too) must exist before build() runs
   if ((location.hash || "").slice(1) === "studio" && !$("#view-studio").classList.contains("hidden")) render();
 })();

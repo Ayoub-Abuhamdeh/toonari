@@ -30,7 +30,7 @@
     obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`);
     pages.forEach((p, i) => {
       const n = 3 + i * 3;
-      const wp = (p.w * 72 / DPI).toFixed(2), hp = (p.h * 72 / DPI).toFixed(2);
+      const dpi = p.dpi || DPI, wp = (p.w * 72 / dpi).toFixed(2), hp = (p.h * 72 / dpi).toFixed(2);
       obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wp} ${hp}] /Resources << /XObject << /Im0 ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`);
       const content = `q ${wp} 0 0 ${hp} 0 0 cm /Im0 Do Q`;
       obj(n + 1, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);

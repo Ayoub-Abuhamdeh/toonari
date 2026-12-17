@@ -185,6 +185,8 @@
   "Night": "ليل",
   "Make preview (2 pages, watermarked": "اصنع معاينة (صفحتان مع علامة مائية",
   "Make book PDF": "اصنع ملف الكتاب PDF",
+  "Print-shop PDF": "ملف للمطبعة PDF",
+  "300 dpi, 3 mm bleed, pages in fours": "300 dpi، زيادة قص 3 مم، عدد الصفحات من مضاعفات 4",
   "Discount code for next book (optional": "كود خصم للكتاب القادم (اختياري",
   "WhatsApp message": "رسالة واتساب",
   "Copy WhatsApp delivery message": "انسخ رسالة التسليم لواتساب",
