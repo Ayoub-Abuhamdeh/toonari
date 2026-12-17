@@ -191,3 +191,71 @@ html[dir="rtl"] .cbtn.st-progress { background: linear-gradient(270deg, color-mi
 /* pose sheet button glows after the character is uploaded */
 @keyframes st-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sun) 0%, transparent); } 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--sun) 55%, transparent); } }
 .st-glow { animation: st-glow 1s ease-in-out 4; }
+/* ---- cleaner layout ---- */
+.studio .st-step { scroll-margin-block-start: 70px; }
+.st-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; }
+.st-top-label { font-weight: 700; white-space: nowrap; }
+.st-top .st-proj-row { flex: 1 1 320px; }
+.st-top #st-new { margin: 0; white-space: nowrap; }
+/* step bar: always on top while scrolling */
+.st-nav { order: 0; position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; padding: 8px; border-radius: 16px; overflow-x: auto; scrollbar-width: none;
+  background: color-mix(in srgb, var(--bg, #1b1d33) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.st-nav a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; text-decoration: none; color: inherit; white-space: nowrap; }
+.st-nav a b { display: inline-grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%; background: color-mix(in srgb, var(--grape) 30%, transparent); font-size: 12px; }
+.st-nav a:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.st-nav a.on { background: var(--grape); color: #fff; }
+.st-nav a.on b { background: rgba(255,255,255,.25); }
+/* label | options in one straight line */
+.studio .st-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px 14px; margin-block: 12px; }
+.studio .st-row > .field-label { margin: 0; }
+.studio .st-row > .chip-row { margin: 0; }
+.studio .st-colors { grid-template-columns: 150px repeat(3, max-content); }
+.studio .st-colors .field-label { flex-basis: auto; }
+/* the 3 ways to add pictures: 3 even columns, or 1 under the other (no lonely card) */
+.st-ways { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+@media (max-width: 860px) { .st-ways { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .studio .st-row, .studio .st-colors { grid-template-columns: 1fr; }
+  .st-nav a { padding: 6px 9px; font-size: 13px; }
+}
+/* ---- step 5: cover and preview ---- */
+.st-cover-wrap { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 22px; align-items: start; }
+.st-cover-live { position: sticky; top: 190px; margin: 0; display: grid; justify-items: center; gap: 6px; }
+.st-cover-live canvas { display: block; inline-size: 260px; block-size: auto; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.35); cursor: zoom-in; background: #fff; }
+.st-cover-live figcaption { font-size: 13px; }
+.st-cover-set { display: grid; gap: 16px; min-inline-size: 0; }
+.st-cover-set > label { margin: 0; }
+.st-field { display: grid; gap: 8px; }
+.st-field > .field-label { margin: 0; }
+.st-tiles { display: grid; gap: 8px; }
+.st-tiles .chip { margin: 0; border-radius: 14px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 10px 8px; min-block-size: 64px; text-align: center; }
+.st-tiles .chip small { font-size: 12px; font-weight: 700; opacity: .85; line-height: 1.2; }
+/* paper size: a small page drawn in its shape */
+.st-size-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-paper { display: block; border: 2px solid currentColor; border-radius: 3px; opacity: .8; }
+.st-paper-a5 { inline-size: 18px; block-size: 25px; }
+.st-paper-a4 { inline-size: 22px; block-size: 31px; }
+.st-paper-a4l { inline-size: 31px; block-size: 22px; }
+/* fonts: big "Aa" sample, name under it */
+.st-font-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-aa { font-size: 24px; line-height: 1.1; }
+/* color sets: two dots (main + words) */
+.st-pal-tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.st-pal { grid-template-columns: auto auto; column-gap: 4px; }
+.st-pal i { inline-size: 22px; block-size: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.st-pal small { grid-column: 1 / -1; }
+.st-field .st-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0; grid-template-columns: none; }
+.st-own-col .st-colors { padding: 6px 10px; border-radius: 12px; outline: 2px solid var(--grape); }
+/* cover picture: strip of page pictures */
+.st-cover-pick { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
+.st-cpick { position: relative; flex: none; inline-size: 64px; block-size: 64px; padding: 0; border-radius: 12px; overflow: hidden; border: 3px solid transparent; background: #fff; cursor: pointer; }
+.st-cpick img { inline-size: 100%; block-size: 100%; object-fit: contain; display: block; }
+.st-cpick span { position: absolute; inset-block-end: 2px; inset-inline-start: 2px; min-inline-size: 18px; padding: 0 4px; border-radius: 9px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 700; }
+.st-cpick.active { border-color: var(--sun); box-shadow: 0 0 0 2px var(--grape); }
+.st-cpick.active::after { content: "⭐"; position: absolute; inset-block-start: 1px; inset-inline-end: 3px; font-size: 13px; }
+@media (max-width: 760px) {
+  .st-cover-wrap { grid-template-columns: 1fr; }
+  .st-cover-live { position: static; }
+  .st-cover-live canvas { inline-size: 200px !important; }
+  .st-font-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

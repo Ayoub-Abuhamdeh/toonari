@@ -249,6 +249,15 @@
     built = true;
     root.innerHTML = `
 <div class="studio">
+  <div class="panel st-top">
+    <span class="st-top-label">📂 My books on this device</span>
+    <div class="st-proj-row"><select id="st-projects" aria-label="${T("My books", "كتبي")}" data-no-i18n></select>
+      <button type="button" class="icon-btn" id="st-proj-del" title="Delete this book">🗑️</button>
+      <button type="button" class="cbtn cbtn-white st-small" id="st-new">✨ New book</button></div>
+  </div>
+  <nav class="st-nav" id="st-nav" aria-label="Steps">
+    <a href="#st-s1"><b>1</b> Customer</a><a href="#st-s2"><b>2</b> Story</a><a href="#st-s3"><b>3</b> Pictures</a><a href="#st-s4"><b>4</b> Pages</a><a href="#st-s5"><b>5</b> Cover</a><a href="#st-s6"><b>6</b> Send</a>
+  </nav>
   <section class="panel st-step">
     <h3><span class="st-n">1</span> <span>Customer</span></h3>
     <div class="st-grid">
@@ -260,10 +269,6 @@
     </div>
     <div class="st-row"><span class="field-label">Hero</span><div class="chip-row" id="st-girl"></div></div>
     <div class="st-row"><span class="field-label">Book language</span><div class="chip-row" id="st-lang"></div></div>
-    <div class="st-row st-proj"><span class="field-label">📂 My books on this device</span>
-      <div class="st-proj-row"><select id="st-projects" aria-label="${T("My books", "كتبي")}" data-no-i18n></select>
-      <button type="button" class="icon-btn" id="st-proj-del" title="Delete this book">🗑️</button></div></div>
-    <button type="button" class="cbtn cbtn-white st-small" id="st-new">✨ New book</button>
   </section>
 
   <section class="panel st-step">
@@ -334,14 +339,19 @@
 
   <section class="panel st-step">
     <h3><span class="st-n">5</span> <span>Cover and preview</span></h3>
-    <label>Cover title<input type="text" id="st-title" maxlength="60" dir="auto" data-no-i18n /></label>
-    <p class="muted">⭐ on a page puts its picture on the cover.</p>
-    <div class="st-row"><span class="field-label">Paper size</span><div class="chip-row" id="st-size"></div></div>
-    <div class="st-row"><span class="field-label">Book font</span><div class="chip-row st-fonts" id="st-font"></div></div>
-    <div class="st-row st-colors"><span class="field-label">Colors</span>
-      <label class="st-color"><input type="color" id="st-col" /> Main color</label>
-      <label class="st-color"><input type="color" id="st-ink" /> Words color</label>
-      <button type="button" class="chip" id="st-col-reset">↺ Theme colors</button></div>
+    <div class="st-cover-wrap">
+      <figure class="st-cover-live"><canvas id="st-cover-canvas" width="260" height="368" title="Open the flip-book"></canvas><figcaption class="muted">Live cover</figcaption></figure>
+      <div class="st-cover-set">
+        <label>Cover title<input type="text" id="st-title" maxlength="60" dir="auto" data-no-i18n /></label>
+        <div class="st-field"><span class="field-label">Cover picture</span><div class="st-cover-pick" id="st-cover-pick"></div></div>
+        <div class="st-field"><span class="field-label">Paper size</span><div class="st-tiles st-size-tiles" id="st-size"></div></div>
+        <div class="st-field"><span class="field-label">Book font</span><div class="st-tiles st-font-tiles" id="st-font"></div></div>
+        <div class="st-field"><span class="field-label">Colors</span><div class="st-tiles st-pal-tiles" id="st-palettes"></div>
+          <div class="st-colors"><label class="st-color"><input type="color" id="st-col" /> Main color</label>
+          <label class="st-color"><input type="color" id="st-ink" /> Words color</label>
+          <button type="button" class="chip hidden" id="st-col-reset">↺ Theme colors</button></div></div>
+      </div>
+    </div>
     <details class="st-more"><summary>More: dedication</summary>
       <label>Dedication page<textarea id="st-ded" rows="3" dir="auto"></textarea></label>
       <div class="st-row hidden" id="st-cut-row"><span class="field-label">Pose sheet background</span><div class="chip-row" id="st-cut"></div></div>
@@ -431,16 +441,38 @@
     makeChips($("#st-girl"), [[false, "👦 Boy"], [true, "👧 Girl"]], S.girl, (v) => { S.girl = v; changed(); });
     makeChips($("#st-lang"), [["en", "English"], ["ar", "العربية"]], S.lang, (v) => { S.lang = v; S.msgCustom = false; $(".st-name-ar").classList.toggle("hidden", v !== "ar"); changed(); });
     $("#st-lang").dataset.noI18n = "";
-    makeChips($("#st-size"), [["a5", "A5 (small book)"], ["a4", "A4"], ["a4l", "A4 landscape"]], S.size, (v) => { S.size = v; save(); paintMsg(); livePreview(); });
+    makeChips($("#st-size"), [["a5", "A5 · small book"], ["a4", "A4 · big book"], ["a4l", "A4 · landscape"]], S.size, (v) => { S.size = v; save(); paintMsg(); livePreview(); });
+    [...$("#st-size").children].forEach((b, i) => { const sh = document.createElement("span"); sh.className = "st-paper st-paper-" + ["a5", "a4", "a4l"][i]; b.prepend(sh); });
     // 🔤 book font: each chip is written in its own font
     if (!document.getElementById("st-fonts-css")) { const l = document.createElement("link"); l.id = "st-fonts-css"; l.rel = "stylesheet"; l.href = FONTS_CSS; document.head.appendChild(l); }
     makeChips($("#st-font"), Object.entries(FONT_SETS).map(([k, v]) => [k, v.name]), S.font, (v) => { S.font = v; save(); fontsReady().then(livePreview); });
-    [...$("#st-font").children].forEach((b, i) => { const f = Object.values(FONT_SETS)[i].title; b.style.fontFamily = `"${f[0]}", "${f[1]}", sans-serif`; b.style.fontWeight = f[2]; });
+    [...$("#st-font").children].forEach((b, i) => {
+      const f = Object.values(FONT_SETS)[i].title, name = b.textContent.replace(/^\S+\s/, "");
+      b.innerHTML = `<span class="st-aa" style="font-family:'${f[0]}','${f[1]}',sans-serif;font-weight:${f[2]}">Aa أب</span><small></small>`;
+      b.querySelector("small").textContent = name;
+    });
+    paintPalettes();
     // 🎨 own colors (empty = the theme colors)
-    $("#st-col").oninput = (e) => { S.col = e.target.value; save(); livePreview(); };
-    $("#st-ink").oninput = (e) => { S.ink = e.target.value; save(); livePreview(); };
-    $("#st-col-reset").onclick = () => { S.col = ""; S.ink = ""; paintWords(); save(); livePreview(); };
+    $("#st-col").oninput = (e) => { S.col = e.target.value; save(); paintPalettes(); livePreview(); };
+    $("#st-ink").oninput = (e) => { S.ink = e.target.value; save(); paintPalettes(); livePreview(); };
+    $("#st-col-reset").onclick = () => { S.col = ""; S.ink = ""; paintWords(); save(); paintPalettes(); livePreview(); };
+    $("#st-cover-canvas").onclick = () => openFlip();
     $("#st-new").onclick = newOrder;
+    // step bar: ids on the steps, smooth jump (the page uses #hash routing, so no real anchors), light the step in view
+    const steps = [...root.querySelectorAll(".st-step")], links = [...root.querySelectorAll("#st-nav a")];
+    steps.forEach((sec, i) => (sec.id = "st-s" + (i + 1)));
+    const nav = $("#st-nav"), hdr = document.querySelector("header");
+    const headH = () => (hdr && getComputedStyle(hdr).position === "sticky" ? hdr.offsetHeight : 0);
+    const placeNav = () => { nav.style.top = headH() + "px"; };
+    placeNav(); window.addEventListener("resize", placeNav);
+    links.forEach((a, i) => (a.onclick = (e) => {
+      e.preventDefault();
+      window.scrollTo({ top: steps[i].getBoundingClientRect().top + window.scrollY - headH() - nav.offsetHeight - 10, behavior: "smooth" });
+    }));
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) links.forEach((a, i) => { const on = steps[i] === en.target; a.classList.toggle("on", on); if (on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - 16, behavior: "smooth" }); }); }), { rootMargin: "-30% 0px -60% 0px" });
+      steps.forEach((sec) => io.observe(sec));
+    }
 
     // photos
     const drop = $("#st-drop"), input = $("#st-file");
@@ -582,7 +614,62 @@
 
   /** keep the page preview fresh while editing (only once it was opened) */
   let previewTimer = 0;
+  /* ---- step 5: live cover, cover picture, color sets ---- */
+  const PALETTES = [["", "", "🎨 Theme"], ["#e84a7f", "#3a2340", "🍓 Berry"], ["#1f8fd6", "#183247", "🌊 Ocean"], ["#2fa36b", "#1f3a2c", "🌿 Forest"], ["#f2994a", "#4a2a14", "🌅 Sunset"], ["#7b4fe0", "#2a2140", "🍇 Grape"], ["#2b3a67", "#1d2333", "🌙 Night"]];
+  function paintPalettes() {
+    const box = $("#st-palettes");
+    if (!box) return;
+    if (!box.children.length) {
+      PALETTES.forEach(([col, ink, name]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "chip st-pal";
+        const main = col || themeOf(S.theme).color;
+        b.innerHTML = `<i style="background:${main}"></i><i style="background:${ink || INK}"></i><small></small>`;
+        b.querySelector("small").textContent = name;
+        b.onclick = () => { S.col = col; S.ink = ink; paintWords(); save(); paintPalettes(); livePreview(); };
+        box.appendChild(b);
+      });
+    }
+    box.firstChild.querySelector("i").style.background = themeOf(S.theme).color;
+    let own = !!(S.col || S.ink);
+    [...box.children].forEach((b, i) => { const on = PALETTES[i][0] === (S.col || "") && PALETTES[i][1] === (S.ink || ""); b.classList.toggle("active", on); if (on) own = false; });
+    $("#st-col-reset").classList.toggle("hidden", !S.col && !S.ink);
+    box.parentElement.classList.toggle("st-own-col", own);
+  }
+  function paintCoverPick() {
+    const box = $("#st-cover-pick");
+    if (!box) return;
+    const withPic = S.pages.map((p, i) => [p, i]).filter(([p]) => p.art || p.url);
+    if (!withPic.length) { box.innerHTML = `<span class="muted">${T("Add pictures to the pages first", "أضف صورًا للصفحات أولًا")}</span>`; return; }
+    box.replaceChildren(...withPic.map(([p, i]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "st-cpick" + (i === S.cover ? " active" : "");
+      b.title = T(`Page ${i + 1}`, `الصفحة ${i + 1}`);
+      b.innerHTML = `<img alt="" src="${p.art || p.url}"><span>${i + 1}</span>`;
+      b.onclick = () => { S.cover = i; paintPages(); livePreview(); save(); };
+      return b;
+    }));
+  }
+  let coverTimer = 0;
+  function paintCover() {
+    clearTimeout(coverTimer);
+    coverTimer = setTimeout(async () => {
+      const cv = $("#st-cover-canvas");
+      if (!cv) return;
+      const { w, h } = SIZES[S.size], W = w > h ? 340 : 260, H = Math.round(W * h / w);
+      const fig = cv.parentElement;
+      fig.classList.toggle("hidden", !S.pages.length);
+      if (!S.pages.length) return;
+      try {
+        await ToonariPDF.ready(); await fontsReady();
+        const c = drawSheet(sheetList(false)[0], W * 2, H * 2);
+        cv.width = W * 2; cv.height = H * 2; cv.style.inlineSize = W + "px";
+        cv.getContext("2d").drawImage(c, 0, 0);
+      } catch (e) { console.warn(e); }
+    }, 250);
+  }
   function livePreview() {
+    paintCover();
     const box = $("#st-sheets");
     if (!box || !box.children.length) return;
     clearTimeout(previewTimer);
@@ -811,6 +898,7 @@
     if ($("#st-title") !== document.activeElement) $("#st-title").value = S.title;
     if ($("#st-ded") !== document.activeElement) $("#st-ded").value = S.ded;
     if ($("#st-col")) { $("#st-col").value = S.col || themeOf(S.theme).color; $("#st-ink").value = S.ink || INK; }
+    paintPalettes();
     $("#st-filename").textContent = "📄 " + fileName(false);
   }
 
@@ -966,6 +1054,7 @@
   function paintPages() {
     const list = $("#st-pages");
     if (!list) return;
+    paintCoverPick(); paintCover();
     list.innerHTML = "";
     if (S.cover >= S.pages.length) S.cover = 0;
     S.pages.forEach((p, i) => {
