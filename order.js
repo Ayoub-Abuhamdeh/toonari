@@ -738,6 +738,7 @@ function recordOrder(via) {
     addons: orderAddons().map((a) => a.id), addonsTotal: tot.addons || 0, giftMessage: orderGiftMessage(),
     delivery: tot.delivery == null ? 0 : tot.delivery, // fee in the order currency (0 = digital / not known yet)
     ref,
+    request: item && item.key === "story-request" && window.ToonariRequest ? ToonariRequest.get() : null, // kid details for the Studio
     message: msg, via, status: "new", lang: LANG, at: Date.now(),
   }).catch((e) => { orderLastSaved = ""; B.errors.report(e, "order save"); });
   B.analytics.track("order_sent", { via, value: tot.total, currency });

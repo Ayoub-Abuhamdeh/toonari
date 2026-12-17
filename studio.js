@@ -2100,12 +2100,24 @@
     await writeProject();
     resetBook();
     Object.assign(S, { order: String(o.order || ""), lang: o.lang === "ar" ? "ar" : "en", wa: String(o.wa || ""), uid: String(o.uid || ""), orderId: String(o.id || "") });
+    const r = o.req; // what the parent filled in on the story book order form
+    if (r && r.name) {
+      const name = String(r.name).slice(0, 30);
+      Object.assign(S, { name, girl: !!r.girl, age: String(r.age || ""), lang: r.lang === "ar" ? "ar" : "en" });
+      if (/[\u0600-\u06FF]/.test(name)) S.nameAr = name;
+      const idea = String(r.idea || "").trim();
+      if (r.theme === "own" && idea) Object.assign(S, { storyMode: "own", story: idea });
+      else {
+        if (THEME_ORDER.includes(r.theme)) S.theme = r.theme;
+        if (idea) S.charNotes = idea;
+      }
+    }
     refreshTexts(true);
     save();
     built = false;
     build($("#studio-root"));
-    $("#st-kid").focus();
-    toast(`🎨 New book for order #${S.order}${o.parent ? ` (${o.parent})` : ""}. Type the kid's name.`);
+    if (o.req && o.req.name) toast(T(`🎨 Book for ${S.name}: details filled from order #${S.order}`, `🎨 كتاب ${S.name}: التفاصيل من الطلب #${S.order}`));
+    else { $("#st-kid").focus(); toast(`🎨 New book for order #${S.order}${o.parent ? ` (${o.parent})` : ""}. Type the kid's name.`); }
   }
 
   /* ---------------- paste a picture (Ctrl+V or 📋 button) ---------------- */
