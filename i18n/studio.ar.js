@@ -170,6 +170,7 @@
   "Cover": "الغلاف",
   "Live cover": "الغلاف مباشرة",
   "Cover picture": "صورة الغلاف",
+  "Small line under the title (optional)": "سطر صغير تحت العنوان (اختياري)",
   "Open the flip-book": "افتح كتاب التقليب",
   "A5 · small book": "A5 · كتاب صغير",
   "A4 · big book": "A4 · كتاب كبير",

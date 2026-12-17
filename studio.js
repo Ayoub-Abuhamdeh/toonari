@@ -128,6 +128,7 @@
     title: "", titleCustom: false, ded: "", dedCustom: false, msgCustom: false,
     pages: [], // { id, file, url, img, style, art, artImg, busy, text, custom }
     cover: 0,
+    sub: "", // optional small line under the cover title
     storyMode: "theme", // "theme" = words from the story theme, "own" = the owner pastes the story
     story: "",
     artStyle: "3d",    // style for AI picture prompts
@@ -195,7 +196,7 @@
     paintStoryCount();
   }
 
-  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut", "font", "col", "ink"];
+  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut", "font", "col", "ink", "sub"];
   function save() {
     const keep = {};
     KEEP.forEach((k) => (keep[k] = S[k]));
@@ -343,6 +344,7 @@
       <figure class="st-cover-live"><canvas id="st-cover-canvas" width="260" height="368" title="Open the flip-book"></canvas><figcaption class="muted">Live cover</figcaption></figure>
       <div class="st-cover-set">
         <label>Cover title<input type="text" id="st-title" maxlength="60" dir="auto" data-no-i18n /></label>
+        <label>Small line under the title (optional)<input type="text" id="st-sub" maxlength="60" dir="auto" data-no-i18n /></label>
         <div class="st-field"><span class="field-label">Cover picture</span><div class="st-cover-pick" id="st-cover-pick"></div></div>
         <div class="st-field"><span class="field-label">Paper size</span><div class="st-tiles st-size-tiles" id="st-size"></div></div>
         <div class="st-field"><span class="field-label">Book font</span><div class="st-tiles st-font-tiles" id="st-font"></div></div>
@@ -556,6 +558,9 @@
     });
 
     // words
+    $("#st-sub").value = S.sub || "";
+    $("#st-sub").placeholder = fill(BOOK[S.lang].sub);
+    $("#st-sub").oninput = (e) => { S.sub = e.target.value; save(); livePreview(); };
     $("#st-title").oninput = (e) => { S.title = e.target.value; S.titleCustom = !!S.title.trim(); if (!S.titleCustom) refreshTexts(false); paintMsg(); save(); };
     $("#st-ded").oninput = (e) => { S.ded = e.target.value; S.dedCustom = !!S.ded.trim(); save(); };
 
@@ -898,6 +903,7 @@
     if ($("#st-title") !== document.activeElement) $("#st-title").value = S.title;
     if ($("#st-ded") !== document.activeElement) $("#st-ded").value = S.ded;
     if ($("#st-col")) { $("#st-col").value = S.col || themeOf(S.theme).color; $("#st-ink").value = S.ink || INK; }
+    if ($("#st-sub")) { $("#st-sub").placeholder = T("e.g. ", "مثلًا: ") + fill(BOOK[S.lang].sub); if ($("#st-sub") !== document.activeElement) $("#st-sub").value = S.sub || ""; }
     paintPalettes();
     $("#st-filename").textContent = "📄 " + fileName(false);
   }
@@ -913,7 +919,7 @@
     S.pages.forEach((p) => p.url && p.url.startsWith("blob:") && URL.revokeObjectURL(p.url));
     jobs.length = 0;
     for (const k in sheets) delete sheets[k];
-    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", storyMode: "theme", nameAr: "", wa: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
+    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", storyMode: "theme", nameAr: "", wa: "", parts: 0, charNotes: "", sub: "", projectId: newId(), sel: null });
     if (charPic) { URL.revokeObjectURL(charPic.url); charPic = null; }
     $("#st-char-pic").innerHTML = "<span>🧒 Upload character</span>"; $("#st-char-pic").classList.remove("has-pic");
     $("#st-char-copy").classList.add("hidden"); $("#st-char-notes").value = "";
@@ -1436,7 +1442,7 @@
     cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 14 * u; cx.shadowOffsetY = 4 * u;
     const y = fitText(cx, S.title || fill(bookTitle()), W / 2, H * 0.045, W * 0.86, H * 0.22, TITLE_FONT, 160 * u, "#fff");
     cx.restore();
-    const y2 = subPill(cx, fill(B.sub), W / 2, y + 14 * u, W, u, col);
+    const y2 = subPill(cx, S.sub, W / 2, y + 14 * u, W, u, col);
     cornerDecor(cx, W, H, u, 21, true);
     const top = y2 + 24 * u, bot = H * 0.885;
     const gy = top + (bot - top) * 0.45;
@@ -1452,9 +1458,11 @@
     cx.fillText("✨ Toonari", W / 2, H - 34 * u);
   }
 
-  /** the "A Toonari story starring …" line in a white pill, under the cover title; returns bottom y */
+  /** optional small line in a white pill under the cover title (empty = nothing); returns bottom y */
   function subPill(cx, text, midX, y, W, u, col) {
-    const fs = 54 * u;
+    text = String(text || "").trim();
+    if (!text) return y;
+    const fs = 40 * u;
     cx.font = fz(BODY_FONT, fs);
     const tw = Math.min(cx.measureText(text).width, W * 0.8), ph = fs * 1.6, pw = tw + fs * 1.6;
     cx.save(); cx.shadowColor = "rgba(0,0,0,.2)"; cx.shadowBlur = 16 * u; cx.shadowOffsetY = 5 * u;
@@ -1518,7 +1526,7 @@
       cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 14 * u; cx.shadowOffsetY = 4 * u;
       const y = fitText(cx, S.title || fill(bookTitle()), W / 2, fy + fh + 60 * u, W * 0.86, H * 0.2, TITLE_FONT, 150 * u, "#fff");
       cx.restore();
-      subPill(cx, fill(B.sub), W / 2, Math.min(y + 18 * u, H * 0.86), W, u, col);
+      subPill(cx, S.sub, W / 2, Math.min(y + 18 * u, H * 0.86), W, u, col);
       cx.font = fz(TITLE_FONT, 30 * u); cx.fillStyle = "rgba(255,255,255,.85)"; cx.textAlign = "center"; cx.textBaseline = "bottom";
       cx.fillText("✨ Toonari", W / 2, H - 40 * u);
     } else if (sheet.kind === "ded") {
