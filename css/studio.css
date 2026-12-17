@@ -259,3 +259,4 @@ html[dir="rtl"] .cbtn.st-progress { background: linear-gradient(270deg, color-mi
   .st-cover-live canvas { inline-size: 200px !important; }
   .st-font-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.st-backup-row { margin-top: 8px; gap: 8px; flex-wrap: wrap; }

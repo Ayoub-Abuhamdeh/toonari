@@ -255,6 +255,10 @@
     <div class="st-proj-row"><select id="st-projects" aria-label="${T("My books", "كتبي")}" data-no-i18n></select>
       <button type="button" class="icon-btn" id="st-proj-del" title="Delete this book">🗑️</button>
       <button type="button" class="cbtn cbtn-white st-small" id="st-new">✨ New book</button></div>
+    <div class="st-proj-row st-backup-row">
+      <button type="button" class="cbtn cbtn-white st-small" id="st-backup" title="All books with their pictures, in one file. Keep it on Google Drive or a USB stick">💾 Save backup file</button>
+      <button type="button" class="cbtn cbtn-white st-small" id="st-restore">📂 Load backup file</button>
+      <input type="file" id="st-restore-file" accept=".toonari,application/json" hidden /></div>
   </div>
   <nav class="st-nav" id="st-nav" aria-label="Steps">
     <a href="#st-s1"><b>1</b> Customer</a><a href="#st-s2"><b>2</b> Story</a><a href="#st-s3"><b>3</b> Pictures</a><a href="#st-s4"><b>4</b> Pages</a><a href="#st-s5"><b>5</b> Cover</a><a href="#st-s6"><b>6</b> Send</a>
@@ -462,6 +466,9 @@
     $("#st-col-reset").onclick = () => { S.col = ""; S.ink = ""; paintWords(); save(); paintPalettes(); livePreview(); };
     $("#st-cover-canvas").onclick = () => openFlip();
     $("#st-new").onclick = newOrder;
+    $("#st-backup").onclick = (e) => saveBackup(e.currentTarget);
+    $("#st-restore").onclick = () => $("#st-restore-file").click();
+    $("#st-restore-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) loadBackup(f); };
     // step bar: ids on the steps, smooth jump (the page uses #hash routing, so no real anchors), light the step in view
     const steps = [...root.querySelectorAll(".st-step")], links = [...root.querySelectorAll("#st-nav a")];
     steps.forEach((sec, i) => (sec.id = "st-s" + (i + 1)));
@@ -2110,6 +2117,77 @@
     }
     sel.innerHTML = opts.join("");
     sel.value = S.projectId;
+  }
+
+  /* ---------------- backup file: every book (words + pictures) in one .toonari file ---------------- */
+  const blobToData = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+  async function packBlobs(v) {
+    if (v instanceof Blob) return { __blob: await blobToData(v), name: v.name || "" };
+    if (Array.isArray(v)) { const out = []; for (const x of v) out.push(await packBlobs(x)); return out; }
+    if (v && typeof v === "object") { const out = {}; for (const k in v) out[k] = await packBlobs(v[k]); return out; }
+    return v;
+  }
+  async function unpackBlobs(v) {
+    if (v && typeof v === "object" && typeof v.__blob === "string") {
+      const b = await (await fetch(v.__blob)).blob();
+      return v.name ? new File([b], v.name, { type: b.type }) : b;
+    }
+    if (Array.isArray(v)) { const out = []; for (const x of v) out.push(await unpackBlobs(x)); return out; }
+    if (v && typeof v === "object") { const out = {}; for (const k in v) out[k] = await unpackBlobs(v[k]); return out; }
+    return v;
+  }
+  async function saveBackup(btn) {
+    clearTimeout(persistT);
+    await writeProject();
+    const label = btn.textContent;
+    btn.disabled = true;
+    try {
+      const metas = await dbMeta();
+      if (!metas.length) { toast(T("No books to save yet", "لا كتب للحفظ بعد")); return; }
+      const books = [];
+      for (let i = 0; i < metas.length; i++) {
+        btn.textContent = `⏳ ${i + 1} / ${metas.length}`;
+        const rec = await dbGet(metas[i].id);
+        if (rec) books.push({ meta: metas[i], rec: await packBlobs(rec) });
+      }
+      let stories = null;
+      try { stories = JSON.parse(localStorage.getItem(STORIES_KEY) || "null"); } catch { /* ignore */ }
+      const file = { toonari: "studio-backup", v: 1, at: Date.now(), books, stories };
+      const blob = new Blob([JSON.stringify(file)], { type: "application/json" });
+      const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = `toonari-studio-backup-${day}.toonari`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      toast(T(`💾 Backup saved: ${books.length} books (${(blob.size / 1048576).toFixed(1)} MB). Keep it on Google Drive or a USB stick.`, `💾 حُفظت النسخة: ${books.length} كتب (${(blob.size / 1048576).toFixed(1)} م.ب). احفظها على Google Drive أو فلاشة.`));
+    } catch (e) {
+      console.error(e); toast(T("Could not make the backup", "لم نستطع صنع النسخة"));
+    } finally { btn.disabled = false; btn.textContent = label; }
+  }
+  async function loadBackup(f) {
+    let data;
+    try { data = JSON.parse(await f.text()); } catch { data = null; }
+    if (!data || data.toonari !== "studio-backup" || !Array.isArray(data.books)) return toast(T("😮 This is not a Toonari backup file", "😮 هذا ليس ملف نسخة من تونآري"));
+    const have = new Map((await dbMeta().catch(() => [])).map((m) => [m.id, m]));
+    let added = 0, kept = 0;
+    for (const b of data.books) {
+      if (!b || !b.rec || !b.meta || !b.rec.id) continue;
+      const mine = have.get(b.rec.id);
+      if (mine && mine.updated >= (b.meta.updated || 0)) { kept++; continue; } // the copy here is newer
+      try { await dbPut(await unpackBlobs(b.rec), b.meta); added++; } catch (e) { console.warn("backup book", e); }
+    }
+    if (data.stories && typeof data.stories === "object") {
+      try {
+        const cur = JSON.parse(localStorage.getItem(STORIES_KEY) || "null");
+        if (Array.isArray(cur) && Array.isArray(data.stories)) {
+          const seen = new Set(cur.map((x) => JSON.stringify(x)));
+          data.stories.forEach((x) => { if (!seen.has(JSON.stringify(x))) cur.push(x); });
+          localStorage.setItem(STORIES_KEY, JSON.stringify(cur));
+        } else if (!cur) localStorage.setItem(STORIES_KEY, JSON.stringify(data.stories));
+      } catch { /* ignore */ }
+    }
+    await paintProjects();
+    toast(T(`📂 ${added} books loaded${kept ? `, ${kept} already here` : ""}. Pick one in "My books".`, `📂 حُمّل ${added} كتب${kept ? `، و${kept} موجودة أصلًا` : ""}. اختر من «كتبي».`));
   }
 
   /* ---------------- open the studio from an order (📦 Orders → 🎨 Studio) ---------------- */
