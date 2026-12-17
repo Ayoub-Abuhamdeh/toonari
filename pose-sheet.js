@@ -37,10 +37,14 @@ window.ToonariPoses = (function () {
 
   /**
    * @param {HTMLImageElement} img
+   * @param {{ spread?: number, join?: number[][], drop?: number[] }} [opts]
+   *   spread: >1 joins pieces that are further apart, <1 keeps close poses apart (default 1)
+   *   join: groups of pose numbers (0-based, from a run with the same spread) to make one pose
+   *   drop: pose numbers to leave out
    * @returns {{ bg: string, poses: { cut: HTMLCanvasElement, plain: HTMLCanvasElement, bust: boolean, wide: number }[] }}
    * poses come in reading order (rows top to bottom, left to right).
    */
-  function split(img) {
+  function split(img, opts = {}) {
     const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
     const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc), N = W * H;
     const c = document.createElement("canvas");
@@ -75,12 +79,18 @@ window.ToonariPoses = (function () {
       if (i >= W) seed(i - W);
       if (i < N - W) seed(i + W);
     }
+    // a real sheet: plain border and lots of empty paper (a photo or a painted scene is not)
+    let edge = 0, edgeN = 0, bgN = 0;
+    for (let x = 0; x < W; x += 3) { edge += near[x] + near[(H - 1) * W + x]; edgeN += 2; }
+    for (let y = 0; y < H; y += 3) { edge += near[y * W] + near[y * W + W - 1]; edgeN += 2; }
+    for (let i = 0; i < N; i += 7) bgN += bgm[i];
+    const sheetLike = edge / edgeN > 0.85 && bgN / Math.ceil(N / 7) > 0.3;
     // close thin leaks (white dress on white paper)
     const rc = Math.max(2, Math.round(Math.max(W, H) / 500));
     const fg = erode(dilate(invert(bgm), W, H, rc), W, H, rc);
 
     // group pixels that are close together (bow, fingers…) into one pose
-    const grp = dilate(fg, W, H, Math.max(2, Math.round(Math.max(W, H) / 400)));
+    const grp = dilate(fg, W, H, Math.max(1, Math.round((Math.max(W, H) / 400) * (opts.spread || 1))));
     const lab = new Int32Array(N);
     let comps = [];
     for (let s = 0; s < N; s++) {
@@ -119,7 +129,7 @@ window.ToonariPoses = (function () {
     // drop crumbs (stray marks, signatures)
     const maxArea = Math.max(0, ...comps.map((b) => b.area));
     comps = comps.filter((b) => b.area >= 0.08 * maxArea);
-    if (!comps.length) return { bg: `rgb(${bg})`, poses: [] };
+    if (!comps.length) return { bg: `rgb(${bg})`, poses: [], sheetLike };
 
     // reading order: rows, then left to right
     const mh = med(comps.map((b) => b.y1 - b.y0));
@@ -130,6 +140,22 @@ window.ToonariPoses = (function () {
       if (row) row.items.push(b); else rows.push({ cy, items: [b] });
     }
     comps = rows.flatMap((r) => r.items.sort((A, B) => A.x0 - B.x0));
+    comps.forEach((b, i) => (b.src = [i]));
+    // owner fixes: join some poses, leave some out
+    const gone = new Set(opts.drop || []);
+    (opts.join || []).forEach((g) => {
+      const keep = comps[g[0]];
+      if (!keep) return;
+      g.slice(1).forEach((k) => {
+        const B = comps[k];
+        if (!B || B === keep) return;
+        keep.labels.push(...B.labels); keep.area += B.area; keep.src.push(...B.src);
+        keep.x0 = Math.min(keep.x0, B.x0); keep.y0 = Math.min(keep.y0, B.y0); keep.x1 = Math.max(keep.x1, B.x1); keep.y1 = Math.max(keep.y1, B.y1);
+        gone.add(k);
+      });
+    });
+    comps = comps.filter((b, i) => !gone.has(i));
+    if (!comps.length) return { bg: `rgb(${bg})`, poses: [], sheetLike };
 
     const maxH = Math.max(...comps.map((b) => b.y1 - b.y0));
     const pad = Math.round(Math.max(W, H) / 120);
@@ -162,9 +188,9 @@ window.ToonariPoses = (function () {
       plain.getContext("2d").putImageData(pi, 0, 0);
       const bh = b.y1 - b.y0;
       const bust = bh < 0.65 * maxH; // head-and-shoulders pictures are much shorter than full-body ones
-      return { cut, plain, bust, wide: (b.x1 - b.x0) / bh };
+      return { cut, plain, bust, wide: (b.x1 - b.x0) / bh, src: b.src, box: { x: b.x0 / W, y: b.y0 / H, w: (b.x1 - b.x0) / W, h: bh / H } };
     });
-    return { bg: `rgb(${bg})`, poses };
+    return { bg: `rgb(${bg})`, poses, sheetLike };
   }
 
   /** index of a good cover pose: a full-body pose with arms out (widest), standing tall */

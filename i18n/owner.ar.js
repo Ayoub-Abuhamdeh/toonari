@@ -1,5 +1,6 @@
 /* Arabic for the owner page extras (coupons, shop settings, stats, order updates). Loaded before i18n.js. */
 (window.AR_EXTRA = window.AR_EXTRA || []).push({
+  "Make in Studio": "اصنعه في الاستوديو",
   "Stats": "الإحصاءات",
   "Coupons": "الكوبونات",
   "Shop settings": "إعدادات المتجر",

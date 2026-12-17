@@ -403,6 +403,7 @@ function ownerCard(o) {
       ${c.phone ? `<a class="cbtn cbtn-white" href="tel:${ownerEsc(c.phone)}">📞 ${ownerT("Call")}</a>` : ""}
       ${wa ? `<a class="cbtn cbtn-sun own-update" href="https://wa.me/${wa}?text=${encodeURIComponent(ownerUpdateText(o))}" target="_blank" rel="noopener" title="${ownerT("Message the customer about this status")}">📣 ${ownerT("Send update")}</a>` : ""}
       <button class="cbtn cbtn-white own-copy">📋 ${ownerT("Copy order")}</button>
+      <button class="cbtn cbtn-grape own-studio">🎨 ${ownerT("Make in Studio")}</button>
     </footer>
   </article>`;
 }
@@ -447,6 +448,11 @@ function wireOwnerCard(card) {
   if (up) up.onclick = () => {
     up.href = `https://wa.me/${ownerCustomerWa(o)}?text=${encodeURIComponent(ownerUpdateText(o))}`; // status may have just changed
     Toonari.backend.analytics.track("owner_update_sent", { status: o.status || "new" });
+  };
+  // open the Book Studio with a new book for this order (studio.js reads it once)
+  card.querySelector(".own-studio").onclick = () => {
+    sessionStorage.setItem("toonari-studio-order", JSON.stringify({ order: String(o.id).slice(0, 6), lang: o.lang === "ar" ? "ar" : "en", parent: (o.contact || {}).name || "" }));
+    location.hash = "#studio";
   };
   card.querySelector(".own-copy").onclick = async () => {
     try { await navigator.clipboard.writeText(o.message || ""); toast(ownerT("Order text copied!")); }
