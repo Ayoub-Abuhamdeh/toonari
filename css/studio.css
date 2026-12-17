@@ -186,3 +186,8 @@ html[dir="rtl"] .cbtn.st-progress { background: linear-gradient(270deg, color-mi
 .st-colors .field-label { flex-basis: 100%; margin: 0; }
 .studio label.st-color { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-weight: 600; cursor: pointer; }
 .st-color input { inline-size: 44px; block-size: 34px; padding: 0; border: 2px solid color-mix(in srgb, var(--ink) 15%, transparent); border-radius: 10px; background: none; cursor: pointer; }
+/* layout for all pages, on top of the pages list */
+.st-layout-top { padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--sun) 12%, transparent); margin-block-end: 10px; }
+/* pose sheet button glows after the character is uploaded */
+@keyframes st-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sun) 0%, transparent); } 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--sun) 55%, transparent); } }
+.st-glow { animation: st-glow 1s ease-in-out 4; }

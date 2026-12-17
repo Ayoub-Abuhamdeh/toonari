@@ -159,13 +159,12 @@
     for (let k = 0; k < n - L.length; k++) extra.push(FILLERS[S.lang][k % FILLERS[S.lang].length]);
     return body.concat(extra, last);
   }
-  /** the pasted story → one paragraph per page (empty line between pages; "Page 1:" / "1." prefixes dropped) */
+  /** the pasted story → one page per paragraph: every line break (one or many) starts a new page; "Page 1:" / "1." prefixes dropped */
   function paragraphs() {
     const t = String(S.story || "").replace(/\r/g, "").trim();
     if (!t) return [];
-    const parts = /\n\s*\n/.test(t) ? t.split(/\n\s*\n+/) : t.split(/\n+/);
-    return parts
-      .map((x) => x.replace(/^\s*(?:(?:page|صفحة|الصفحة)\s*[\d٠-٩]+\s*[:.\-–)]?|[\d٠-٩]+\s*[.)\-–:])\s*/i, "").replace(/\s*\n\s*/g, " ").trim())
+    return t.split(/\n+/)
+      .map((x) => x.replace(/^\s*(?:(?:page|صفحة|الصفحة)\s*[\d٠-٩]+\s*[:.\-–)]?|[\d٠-٩]+\s*[.)\-–:])\s*/i, "").trim())
       .filter(Boolean)
       .map(fill);
   }
@@ -190,7 +189,7 @@
   /** own story: the story box = page words in page order (after a move, delete or page edit) */
   function syncStory() {
     if (S.storyMode !== "own") return;
-    S.story = S.pages.map((p) => p.text.trim()).filter(Boolean).join("\n\n");
+    S.story = S.pages.map((p) => p.text.replace(/\s*\n+\s*/g, " ").trim()).filter(Boolean).join("\n\n");
     const box = $("#st-story");
     if (box && box !== document.activeElement) box.value = S.story;
     paintStoryCount();
@@ -202,6 +201,7 @@
     KEEP.forEach((k) => (keep[k] = S[k]));
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(keep)); } catch { /* storage full or blocked */ }
     persist();
+    try { warmEnglish(); } catch { /* not ready yet while the page starts */ }
   }
   function load() {
     try { Object.assign(S, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")); } catch { /* ignore */ }
@@ -268,7 +268,7 @@
 
   <section class="panel st-step">
     <h3><span class="st-n">2</span> <span>Story</span></h3>
-    <label>Paste the story. Each paragraph = one page.<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
+    <label>Paste the story. Each paragraph = one page (every new line = new page).<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-grape" id="st-make-pages">📄 Make pages</button>
     </div>
@@ -303,7 +303,8 @@
         <div class="st-char">
           <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
           <div class="st-char-side">
-            <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Prompt for a pose sheet (next pages without a picture)</button>
+            <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Copy pose sheet prompt</button>
+            <p class="muted">Poses for the next pages without a picture, or 8 basic poses if there are no pages yet.</p>
             <p class="muted">or 📋 Prompt on one page for that page only.</p>
             <button type="button" class="cbtn cbtn-white st-small hidden" id="st-char-copy">📋 Copy character picture</button>
           </div>
@@ -326,6 +327,7 @@
 
   <section class="panel st-step">
     <h3><span class="st-n">4</span> <span>Pages</span> <span class="st-count muted" id="st-count"></span></h3>
+    <div class="st-row hidden st-layout-top" id="st-layout-row"><span class="field-label">Picture place on ALL pages</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
     <p class="muted st-empty" id="st-pages-empty">No pages yet. Paste the story above and press 📄 Make pages.</p>
     <ol class="st-pages" id="st-pages"></ol>
   </section>
@@ -340,9 +342,8 @@
       <label class="st-color"><input type="color" id="st-col" /> Main color</label>
       <label class="st-color"><input type="color" id="st-ink" /> Words color</label>
       <button type="button" class="chip" id="st-col-reset">↺ Theme colors</button></div>
-    <details class="st-more"><summary>More: dedication, page layout</summary>
+    <details class="st-more"><summary>More: dedication</summary>
       <label>Dedication page<textarea id="st-ded" rows="3" dir="auto"></textarea></label>
-      <div class="st-row"><span class="field-label">Page layout (all pages)</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
       <div class="st-row hidden" id="st-cut-row"><span class="field-label">Pose sheet background</span><div class="chip-row" id="st-cut"></div></div>
     </details>
     <div class="st-actions">
@@ -494,8 +495,12 @@
     $("#st-char-notes").value = S.charNotes;
     $("#st-char-notes").oninput = (e) => { S.charNotes = e.target.value; save(); };
     makeChips($("#st-art"), Object.entries(ART_STYLES).map(([k, v]) => [k, v[0]]), S.artStyle, (v) => { S.artStyle = v; save(); });
-    $("#st-copy-sheet").onclick = () => {
-      if (!S.pages.length) return toast("Make the pages first 📄");
+    $("#st-copy-sheet").onclick = async () => {
+      await englishReady();
+      if (!S.pages.length) {
+        const basic = BASIC_POSES.map((text) => ({ text }));
+        return copy(sheetPrompt(basic), T("🧍 Prompt for 8 basic poses copied!", "🧍 نسخنا أمر 8 وضعيات أساسية!"));
+      }
       const pages = sheetPages(), nos = pages.map((p) => S.pages.indexOf(p) + 1);
       const run = nos.every((x, i) => !i || x === nos[i - 1] + 1);
       const which = nos.length === 1 ? T(`page ${nos[0]}`, `الصفحة ${nos[0]}`)
@@ -512,7 +517,11 @@
     ppick.type = "file"; ppick.accept = "image/*"; ppick.hidden = true; ppick.id = "st-page-file";
     root.appendChild(ppick);
     ppick.onchange = () => { const f = ppick.files[0]; ppick.value = ""; if (f && pickFor) setPagePicture(pickFor, f); };
-    makeChips($("#st-layout-all"), LAYOUTS, null, (v) => { S.pages.forEach((p) => (p.layout = v)); paintPages(); livePreview(); });
+    makeChips($("#st-layout-all"), LAYOUTS.filter(([v]) => v !== "text"), null, (v) => {
+      S.pages.forEach((p) => { if (p.layout !== "text" || p.style !== "text") p.layout = v; });
+      paintPages(); livePreview(); save();
+      toast(T(`✅ All ${S.pages.length} pages changed`, `✅ تغيّرت كل الصفحات (${S.pages.length})`));
+    });
 
     // words
     $("#st-title").oninput = (e) => { S.title = e.target.value; S.titleCustom = !!S.title.trim(); if (!S.titleCustom) refreshTexts(false); paintMsg(); save(); };
@@ -614,7 +623,9 @@
     charPic = { url: URL.createObjectURL(file), blob: file };
     paintCharacter();
     persist();
-    toast("🧒 Character ready");
+    toast(T("🧒 Character ready! Now press 🧍 Copy pose sheet prompt", "🧒 الشخصية جاهزة! اضغط الآن 🧍 نسخ أمر ورقة الوضعيات"));
+    const b = $("#st-copy-sheet");
+    if (b) { b.classList.remove("st-glow"); void b.offsetWidth; b.classList.add("st-glow"); b.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   }
   function paintCharacter() {
     const box = $("#st-char-pic");
@@ -645,20 +656,80 @@
     if (L === "left" || L === "right") return { ratio: land ? "4:5 (portrait)" : "1:2 (tall portrait)", note: `Tall picture, ${kid()} big and centered, full body visible.` };
     return { ratio: land ? "16:9 (wide)" : "4:3 (landscape)", note: "Wide picture with the character in the middle and a clear background around." };
   }
+  /* AI prompts are always in English (better pictures), whatever the book language */
+  const AR_RE = /[\u0600-\u06FF]/;
+  const BASIC_POSES = ["Standing, front view, smiling and waving.", "Side view, walking.", "Back view, looking over the shoulder.", "Running happily.", "Jumping with joy, arms up.", "Sitting on the floor reading a book.", "Laughing out loud.", "Surprised, hands on cheeks."];
+  function inEnglish(fn) { const l = S.lang; S.lang = "en"; try { return fn(); } finally { S.lang = l; } }
+  const enName = () => inEnglish(kid);
+  /** English words of a page: theme pages use the English theme line; own Arabic words stay (the prompt asks to translate) */
+  function enText(p) {
+    const t = String((p && p.text) || "").trim();
+    if (!AR_RE.test(t)) return t;
+    if (EN.has(t)) return EN.get(t);
+    const i = S.pages.indexOf(p);
+    if (S.storyMode !== "own" && !p.custom && i >= 0) return inEnglish(() => fill(linesFor(S.pages.length)[i] || "")) || t;
+    return t;
+  }
+  function enTitle() {
+    if (S.titleCustom && S.title && !AR_RE.test(S.title)) return S.title;
+    if (S.storyMode === "own") return S.title && !AR_RE.test(S.title) ? S.title : "";
+    return inEnglish(() => fill(bookTitle()));
+  }
+  /* free translation (no key) of own Arabic words, made in the background so prompts copy at once.
+     Only story words go out (never photos); Google first, MyMemory if Google says no. */
+  const EN = new Map();
+  async function toEnglish(t) {
+    const q = encodeURIComponent(t);
+    try {
+      const r = await fetch(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=ar&tl=en&q=${q}`);
+      if (r.ok) { const j = await r.json(); const x = Array.isArray(j) ? (Array.isArray(j[0]) ? j[0][0] : j[0]) : ""; if (x && !AR_RE.test(x)) return String(x).trim(); }
+    } catch { /* try the next one */ }
+    try {
+      const r = await fetch(`https://api.mymemory.translated.net/get?q=${q}&langpair=ar%7Cen`);
+      if (r.ok) { const j = await r.json(); const x = j && j.responseData && j.responseData.translatedText; if (x && !AR_RE.test(x) && !/MYMEMORY WARNING/i.test(x)) return String(x).trim(); }
+    } catch { /* offline */ }
+    return "";
+  }
+  const toTranslate = () => [...S.pages.map(enText), String(S.charNotes || "").trim()]
+    .filter((t) => t && AR_RE.test(t) && !EN.has(t));
+  let enJob = null, enTimer = 0;
+  function warmEnglish(now) {
+    clearTimeout(enTimer);
+    if (!now) { enTimer = setTimeout(() => warmEnglish(true), 900); return; }
+    if (enJob) return enJob;
+    enJob = (async () => {
+      const ar = String(S.nameAr || "").trim(), en = S.name.trim();
+      for (const t of toTranslate()) { // the Arabic name goes out as the English one, so it comes back spelled right
+        const e = await toEnglish(ar && en && !AR_RE.test(en) ? t.split(ar).join(en) : t);
+        if (e) EN.set(t, e);
+      }
+    })().finally(() => { enJob = null; });
+    return enJob;
+  }
+  /** before copying a prompt: wait (at most a few seconds) for the English words */
+  async function englishReady() {
+    if (!toTranslate().length) return;
+    await Promise.race([warmEnglish(true), new Promise((r) => setTimeout(r, 5000))]);
+  }
+  const enNotes = () => { const t = String(S.charNotes || "").trim(); return EN.get(t) || t; };
+  const arNote = (texts) => (texts.some((t) => AR_RE.test(t))
+    ? ["", "NOTE: some story words above are in Arabic. Read and understand them (translate them to English in your head), then draw them. Never write any of these words in the picture."]
+    : []);
   function promptFor(p, no) {
-    const n = S.name.trim() || kid(), girl = S.girl, age = String(S.age || "").trim();
+    const n = enName(), girl = S.girl, age = String(S.age || "").trim();
     const who = `${age ? `a ${age}-year-old` : "a young"} ${girl ? "girl" : "boy"}`;
     const st = ART_STYLES[S.artStyle] || ART_STYLES["3d"], shape = shapeFor(p, no);
-    const scene = (p.text || "").trim() || `${n} in a happy moment of the story.`;
-    const prevP = S.pages[no - 2], prev = prevP && (prevP.text || "").trim();
+    const scene = enText(p) || `${n} in a happy moment of the story.`;
+    const prevP = S.pages[no - 2], prev = prevP && enText(prevP);
+    const title = enTitle();
     const short = (t) => (t.length > 180 ? t.slice(0, 177).replace(/\s+\S*$/, "") + "…" : t);
     const lines = [
-      `Create one illustration for page ${no} of a children's picture book${S.title ? ` called "${S.title}"` : ""}.`,
+      `Create one illustration for page ${no} of a children's picture book${title ? ` called "${title}"` : ""}.`,
       "",
       `STYLE: ${st[1]}. Kid-friendly, joyful, colorful, high quality, sharp details, print quality.`,
       "",
       `MAIN CHARACTER: ${n}, ${who}. ${girl ? "She" : "He"} is the hero of this book.`,
-      `${charPic ? `Use the attached reference picture of ${n}: keep` : `If a reference picture of ${n} is attached, copy it: keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories, so ${n} looks like the same kid on every page.${S.charNotes.trim() ? ` Look: ${S.charNotes.trim()}.` : ""}`,
+      `${charPic ? `Use the attached reference picture of ${n}: keep` : `If a reference picture of ${n} is attached, copy it: keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories, so ${n} looks like the same kid on every page.${enNotes() ? ` Look: ${enNotes()}.` : ""}`,
       "",
       `SCENE (what happens on this page): ${scene}`,
       ...(prev ? [`(Page before, for continuity only, do not draw it: ${short(prev)})`] : []),
@@ -668,6 +739,7 @@
       `COMPOSITION: ${shape.note} Aspect ratio ${shape.ratio}.`,
       "",
       "RULES: no text, no letters, no words, no speech bubbles, no captions, no signature or watermark. One single picture, no panels, no frame or border. Safe and gentle for young kids.",
+      ...arNote([scene, prev || "", enNotes()]),
     ];
     return lines.join("\n");
   }
@@ -679,20 +751,21 @@
     return (waiting.length ? waiting : S.pages).slice(0, SHEET_MAX);
   }
   function sheetPrompt(pages = sheetPages()) {
-    const n = S.name.trim() || kid(), girl = S.girl, age = String(S.age || "").trim();
+    const n = enName(), girl = S.girl, age = String(S.age || "").trim(), title = enTitle();
     const who = `${age ? `a ${age}-year-old` : "a young"} ${girl ? "girl" : "boy"}`;
     const st = ART_STYLES[S.artStyle] || ART_STYLES["3d"];
     const N = pages.length;
     const rows = N <= 4 ? 1 : 2, cols = Math.ceil(N / rows);
     const short = (t) => (t.length > 220 ? t.slice(0, 217).replace(/\s+\S*$/, "") + "…" : t);
-    const list = pages.map((p, i) => `${N === 1 ? "The moment" : `Pose ${i + 1}`}: ${short((p.text || "").trim()) || `${n} smiling happily.`}`);
+    const texts = pages.map((p) => short(enText(p)));
+    const list = texts.map((t, i) => `${N === 1 ? "The moment" : `Pose ${i + 1}`}: ${t || `${n} smiling happily.`}`);
     const shape = N === 1 ? "tall, aspect ratio 2:3 (portrait)" : N === 2 ? "aspect ratio 4:3" : `wide, aspect ratio ${cols >= rows * 2 ? "16:9" : "3:2"}`;
     return [
-      `Create ONE character sheet picture of ${n}, ${who}, the hero of a children's picture book${S.title ? ` called "${S.title}"` : ""}.`,
+      `Create ONE character sheet picture of ${n}, ${who}, the hero of a children's picture book${title ? ` called "${title}"` : ""}.`,
       "",
       `STYLE: ${st[1]}. Kid-friendly, joyful, high quality, sharp details, print quality.`,
       "",
-      `CHARACTER: ${charPic ? `use the attached reference picture of ${n}. Keep` : `if a reference picture of ${n} is attached, copy it. Keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories in every pose.${S.charNotes.trim() ? ` Look: ${S.charNotes.trim()}.` : ""}`,
+      `CHARACTER: ${charPic ? `use the attached reference picture of ${n}. Keep` : `if a reference picture of ${n} is attached, copy it. Keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories in every pose.${enNotes() ? ` Look: ${enNotes()}.` : ""}`,
       "",
       N === 1 ? `Draw 1 pose of ${n}, in the middle of the picture, for this moment of the story:`
         : `Draw ${N} poses of ${n}, one for each moment of the story below, in this exact order: ${rows > 1 ? `${rows} rows of ${cols} poses, ` : `one row of ${N} poses, `}read left to right, top row first.`,
@@ -707,6 +780,7 @@
       "- Soft small shadow under the feet is OK.",
       "- No text, no numbers, no labels, no letters, no frames, no borders, no grid lines.",
       `- Picture shape: ${shape}. Make it as big and sharp as you can (highest resolution)${N === 1 ? "" : ", each pose large"}.`,
+      ...arNote([...texts, enNotes()]),
     ].join("\n");
   }
   let pickFor = null;
@@ -960,7 +1034,7 @@
         if (id && id !== p.id) { e.preventDefault(); movePageTo(id, S.pages.indexOf(p)); }
       };
       li.querySelector(".st-cover").onclick = () => { S.cover = S.pages.indexOf(p); paintPages(); };
-      li.querySelector(".st-prompt").onclick = () => copy(promptFor(p, S.pages.indexOf(p) + 1), (arUI() ? `نسخنا أمر الصفحة ${S.pages.indexOf(p) + 1}! 🤖` : `Prompt for page ${S.pages.indexOf(p) + 1} copied! 🤖`));
+      li.querySelector(".st-prompt").onclick = async () => (await englishReady(), copy(promptFor(p, S.pages.indexOf(p) + 1), (arUI() ? `نسخنا أمر الصفحة ${S.pages.indexOf(p) + 1}! 🤖` : `Prompt for page ${S.pages.indexOf(p) + 1} copied! 🤖`)));
       li.querySelector(".st-pic").onclick = () => { pickFor = p; selectPage(p.id); $("#st-page-file").click(); };
       li.querySelector(".st-thumb").onclick = (e) => { if (e.target.closest(".st-grip")) return; pickFor = p; selectPage(p.id); $("#st-page-file").click(); };
       const th = li.querySelector(".st-thumb");
@@ -975,6 +1049,12 @@
     const n = S.pages.length;
     $("#st-count").textContent = n ? `\u2066(${n})\u2069` : "";
     $("#st-pages-empty").classList.toggle("hidden", n > 0);
+    $("#st-layout-row").classList.toggle("hidden", n === 0);
+    { // the "all pages" chip is lit when every page uses it
+      const one = n && S.pages.every((p) => (p.layout || "auto") === (S.pages[0].layout || "auto")) ? S.pages[0].layout || "auto" : null;
+      const keys = LAYOUTS.filter(([v]) => v !== "text").map(([v]) => v);
+      $("#st-layout-all").querySelectorAll(".chip").forEach((b, i) => b.classList.toggle("active", keys[i] === one));
+    }
     $("#st-count").classList.toggle("st-warn", n > 0 && n < MIN_PHOTOS);
     $("#st-cut-row").classList.toggle("hidden", !S.pages.some((p) => p.style === "sheet"));
     paintStoryCount();
@@ -1617,11 +1697,11 @@
       const hold = async (img, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { cx.drawImage(img, 0, 0); await frame(); } };
       rec.start();
       for (let k = 0; k < list.length; k++) {
-        btn.textContent = `🎬 ${k + 1} / ${list.length}`;
+        btn.textContent = T(`🎬 Recording page ${k + 1} of ${list.length}…`, `🎬 نسجّل الصفحة ${k + 1} من ${list.length}…`);
         await hold(list[k], 1600);
         if (k === list.length - 1) break;
-        const t0 = performance.now(), T = 700;
-        for (let t = 0; t < 1; t = (performance.now() - t0) / T) {
+        const t0 = performance.now(), TURN_MS = 700;
+        for (let t = 0; t < 1; t = (performance.now() - t0) / TURN_MS) {
           const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, sx = Math.cos(e * Math.PI / 2);
           cx.drawImage(list[k + 1], 0, 0);
           cx.save();
@@ -1641,9 +1721,10 @@
       const blob = new Blob(chunks, { type: type.split(";")[0] });
       const name = fileName(true).replace(/\.pdf$/i, "") + "." + ext;
       const file = new File([blob], name, { type: blob.type });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: message(true) }); } catch { /* closed */ } }
-      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-      toast(ext === "mp4" ? "🎬 Video ready!" : "🎬 Video ready (WebM: if WhatsApp refuses it, send it as a file)");
+      if (!blob.size) throw new Error("empty video");
+      const how = await ToonariPDF.share(blob, name, message(true));
+      const where = how === "saved" ? T(` Saved: ${name} (Downloads folder)`, ` حُفظ: ${name} (مجلد التنزيلات)`) : "";
+      toast((ext === "mp4" ? T("🎬 Video ready!", "🎬 الفيديو جاهز!") : T("🎬 Video ready (WebM: if WhatsApp refuses it, send it as a file)", "🎬 الفيديو جاهز (WebM: إن رفضه واتساب أرسله كملف)")) + where);
     } catch (e) {
       console.error(e);
       toast("Could not make the video");
@@ -1699,8 +1780,8 @@
         out.push({ w: W, h: H, jpg: await toJpeg(c, preview ? 0.7 : 0.9) });
       }
       const blob = ToonariPDF.makePDF(out);
-      await ToonariPDF.share(blob, fileName(preview), fileName(preview));
-      toast("PDF ready!");
+      const how = await ToonariPDF.share(blob, fileName(preview), fileName(preview));
+      toast(how === "saved" ? T(`📄 PDF saved: ${fileName(preview)} (Downloads folder)`, `📄 حُفظ الملف: ${fileName(preview)} (مجلد التنزيلات)`) : T("PDF ready!", "الملف جاهز!"));
     } catch (err) {
       console.error(err);
       toast("Could not make the PDF");

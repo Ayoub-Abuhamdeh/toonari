@@ -226,20 +226,27 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
+  /** phones/tablets share the file; computers download it (on Windows the share box only offers "Copy") */
+  function isPhone() {
+    const ua = navigator.userAgent || "";
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
   async function share(blob, filename, text) {
-    const file = new File([blob], filename || "toonari.pdf", { type: "application/pdf" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    const file = new File([blob], filename || "toonari.pdf", { type: blob.type || "application/pdf" });
+    if (isPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: text || filename, text: text || "" });
-        return;
+        return "shared";
       } catch (e) {
-        if (e && e.name === "AbortError") return; // user cancelled
+        if (e && e.name === "AbortError") return "closed"; // user cancelled
       }
     }
     save(blob, filename);
+    return "saved";
   }
 
-  window.ToonariPDF = { book: makeBook, coloringSet, notebook, save, share };
+  window.ToonariPDF = { book: makeBook, coloringSet, notebook, save, share, isPhone };
 
   /* ---------- "Save PDF" buttons ---------- */
   const JOBS = {
