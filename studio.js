@@ -196,7 +196,7 @@
     paintStoryCount();
   }
 
-  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut", "font", "col", "ink", "sub"];
+  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "uid", "orderId", "parts", "sheetCut", "font", "col", "ink", "sub"];
   function save() {
     const keep = {};
     KEEP.forEach((k) => (keep[k] = S[k]));
@@ -381,6 +381,7 @@
       <label>WhatsApp message<textarea id="st-msg" rows="9" dir="auto"></textarea></label>
     </details>
     <div class="st-actions">
+      <button type="button" class="cbtn cbtn-grape" id="st-shelf">📬 Put book in customer's account</button>
       <button type="button" class="cbtn cbtn-sun" id="st-wa-book">📲 WhatsApp: book is ready</button>
       <button type="button" class="cbtn cbtn-white" id="st-wa-pre">📲 WhatsApp: preview</button>
       <button type="button" class="cbtn cbtn-white" id="st-copy">💬 Copy delivery message</button>
@@ -605,6 +606,7 @@
     $("#st-wa").value = S.wa || "";
     $("#st-wa").oninput = (e) => { S.wa = e.target.value.trim(); save(); };
     $("#st-wa-book").onclick = () => openWhatsApp(false);
+    $("#st-shelf").onclick = (e) => sendToShelf(e.currentTarget);
     $("#st-wa-pre").onclick = () => openWhatsApp(true);
 
     refreshTexts(false);
@@ -919,8 +921,9 @@
     S.pages.forEach((p) => p.url && p.url.startsWith("blob:") && URL.revokeObjectURL(p.url));
     jobs.length = 0;
     for (const k in sheets) delete sheets[k];
-    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", storyMode: "theme", nameAr: "", wa: "", parts: 0, charNotes: "", sub: "", projectId: newId(), sel: null });
+    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", storyMode: "theme", nameAr: "", wa: "", uid: "", orderId: "", parts: 0, charNotes: "", sub: "", projectId: newId(), sel: null });
     if (charPic) { URL.revokeObjectURL(charPic.url); charPic = null; }
+    lastBook = null;
     $("#st-char-pic").innerHTML = "<span>🧒 Upload character</span>"; $("#st-char-pic").classList.remove("has-pic");
     $("#st-char-copy").classList.add("hidden"); $("#st-char-notes").value = "";
     $("#st-story").value = "";
@@ -1877,6 +1880,7 @@
         out.push({ w: W, h: H, jpg: await toJpeg(c, preview ? 0.7 : 0.9) });
       }
       const blob = ToonariPDF.makePDF(out);
+      if (!preview) lastBook = { blob, name: fileName(false), cover: coverThumb(list[0]) };
       const how = await ToonariPDF.share(blob, fileName(preview), fileName(preview));
       toast(how === "saved" ? T(`📄 PDF saved: ${fileName(preview)} (Downloads folder)`, `📄 حُفظ الملف: ${fileName(preview)} (مجلد التنزيلات)`) : T("PDF ready!", "الملف جاهز!"));
     } catch (err) {
@@ -1886,6 +1890,38 @@
     btn.disabled = false;
     btn.classList.remove("st-progress");
     btn.textContent = label;
+  }
+
+  /* ---------------- put the finished PDF in the customer's account (My Shelf) ---------------- */
+  var lastBook = null; // var: resetBook() may run before this line
+  function coverThumb(sheet) {
+    try { const c = drawSheet(sheet, 360, Math.round(360 * SIZES[S.size].h / SIZES[S.size].w)); return c.toDataURL("image/jpeg", 0.6); }
+    catch { return ""; }
+  }
+  async function sendToShelf(btn) {
+    const B = Toonari.backend;
+    if (!S.uid) return toast(T("Open this book from 📦 Orders → 🎨 Make in Studio first", "افتح الكتاب من 📦 الطلبات ← 🎨 اصنع في الاستوديو أولًا"));
+    if (!lastBook) return toast(T("Make the book PDF first (📕)", "اصنع ملف الكتاب أولًا (📕)"));
+    const id = S.orderId || ("b" + Date.now());
+    const label = btn.textContent;
+    btn.disabled = true;
+    try {
+      const bytes = new Uint8Array(await lastBook.blob.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+      const b64 = btoa(bin), PART = 700000, n = Math.ceil(b64.length / PART);
+      const base = `users/${S.uid}/delivered/${id}`;
+      for (let i = 0; i < n; i++) {
+        btn.textContent = `⏳ ${i + 1} / ${n}`;
+        await B.db.set(`${base}/parts/${i}`, { d: b64.slice(i * PART, (i + 1) * PART) }, {});
+      }
+      await B.db.set(base, { title: S.title || fill(bookTitle()), file: lastBook.name, parts: n, size: bytes.length, cover: lastBook.cover, color: "#6a3fd8", order: S.order || "", at: Date.now() }, {});
+      toast(T("📬 Book is in the customer's My Shelf", "📬 الكتاب الآن في رفّ الزبون"));
+    } catch (e) {
+      console.error(e); B.errors.report(e, "studio send to shelf");
+      toast(T("Could not send the book. Try again.", "لم يُرسل الكتاب. حاول مرة أخرى."));
+    }
+    btn.disabled = false; btn.textContent = label;
   }
 
   function message(preview) {
@@ -2063,7 +2099,7 @@
     clearTimeout(persistT);
     await writeProject();
     resetBook();
-    Object.assign(S, { order: String(o.order || ""), lang: o.lang === "ar" ? "ar" : "en", wa: String(o.wa || "") });
+    Object.assign(S, { order: String(o.order || ""), lang: o.lang === "ar" ? "ar" : "en", wa: String(o.wa || ""), uid: String(o.uid || ""), orderId: String(o.id || "") });
     refreshTexts(true);
     save();
     built = false;

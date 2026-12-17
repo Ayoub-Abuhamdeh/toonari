@@ -108,6 +108,7 @@
   "Preview video (watermarked": "فيديو معاينة (بعلامة مائية",
   "Customer WhatsApp (optional": "واتساب الزبون (اختياري",
   "WhatsApp: book is ready": "واتساب: الكتاب جاهز",
+  "Put book in customer's account": "ضع الكتاب في حساب الزبون",
   "WhatsApp: preview": "واتساب: المعاينة",
   "Copy delivery message": "انسخ رسالة التسليم",
   "Close": "إغلاق",

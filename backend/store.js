@@ -19,7 +19,7 @@
 (function () {
   const SYNC_KEYS = [
     "toonari-books", "toonari-draft", "toonari-coloring",
-    "toonari-kidname", "toonari-order-contact", "toonari-cartoon-last",
+    "toonari-kidname", "toonari-order-contact", "toonari-cartoon-last", "toonari-usage",
   ];
   const SLOW_KEYS = { "toonari-draft": 5000 }; // draft autosaves often
   const META = "toonari-sync-meta";
