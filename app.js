@@ -105,8 +105,11 @@ async function printPages(html, size = "A4") {
 }
 
 /* ---------------- routing ---------------- */
+// views kept in the code but not shown for now: their links are hidden and the address goes home
+const HIDDEN_VIEWS = ["cartoon"];
 function route() {
   let name = (location.hash || "#home").slice(1);
+  if (HIDDEN_VIEWS.includes(name)) { history.replaceState(null, "", "#home"); name = "home"; }
   // shortcuts from the home page
   if (name === "stories" || name === "name") {
     const target = name === "stories" ? "book" : "coloring";
@@ -379,6 +382,7 @@ function selectPage(i) {
   $("#cover-editor").classList.toggle("hidden", !onCover);
   $("#page-editor").classList.toggle("hidden", onCover);
   $("#tools-panel").classList.toggle("disabled", onCover);
+  document.querySelector(".book-layout").classList.toggle("on-cover", onCover); // cover: no drawing tools, wider editor
   if (!onCover) {
     $("#page-label").textContent = `Page ${current + 1} of ${book.pages.length}`;
     $("#page-text").value = book.pages[current].text;
@@ -801,11 +805,9 @@ function coverSVG() {
   </svg>`;
 }
 
-/** Notebook cover art: the sticker, or the custom picture (framed or full cover). */
+/** Notebook cover art: the custom picture (framed or full cover); nothing without one. */
 function coverPicSVG(w, h, pid) {
-  if (!nb.coverImg) {
-    return `<text x="${w / 2}" y="${h * 0.38}" font-size="70" text-anchor="middle" dominant-baseline="middle">${nb.sticker}</text>`;
-  }
+  if (!nb.coverImg) return "";
   if (nb.coverFit === "full") {
     return `<image href="${nb.coverImg}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
   }
@@ -891,7 +893,6 @@ function renderNotebook() {
   $("#nb-subject").value = nb.subject;
   makeSwatches($("#nb-colors"), COVER_COLORS, nb.color, (c) => { nb.color = c; updateNbPreview(); });
   makeChips($("#nb-patterns"), NB_PATTERNS, nb.pattern, (v) => { nb.pattern = v; updateNbPreview(); });
-  makeStickerButtons($("#nb-stickers"), COVER_STICKERS, nb.sticker, (s) => { nb.sticker = s; updateNbPreview(); });
   makeChips($("#nb-styles"), NB_STYLES, nb.style, (v) => { nb.style = v; updateNbPreview(); });
   updateNbPreview();
 }

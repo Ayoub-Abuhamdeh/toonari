@@ -1,0 +1,27 @@
+/* Story Book Maker: calmer buttons, cover in two columns, tools only when drawing */
+.bk-actions { align-items: center; inline-size: 100%; }
+.bk-actions .btn { font-size: 15px; padding: 9px 16px; }
+.bk-sep { inline-size: 1px; align-self: stretch; margin-inline: 4px; background: color-mix(in srgb, currentColor 20%, transparent); }
+.bk-actions .bk-order { margin-inline-start: auto; }
+.pages-panel h3 { margin-block-end: 10px; }
+.bk-add { display: grid; gap: 8px; margin-block-start: 12px; }
+.bk-add .btn { margin: 0; }
+/* on the cover the drawing tools are not used: hide them, give the cover the room */
+.book-layout.on-cover { grid-template-columns: 190px minmax(0, 1fr); }
+.book-layout.on-cover .tools-panel { display: none; }
+#cover-editor:not(.hidden) { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+#cover-editor .cover-preview { margin: 0; position: sticky; top: 90px; }
+.bk-cover-set { display: grid; gap: 10px; min-inline-size: 0; }
+.bk-cover-set .form-grid { margin: 0; }
+.bk-cover-set .field-label { margin: 6px 0 0; }
+/* page editor buttons: idea on one side, move/delete on the other */
+.page-buttons { align-items: center; }
+.bk-grow { flex: 1; }
+.bk-del:hover { color: #fff; background: var(--red, #ff5a5a); border-color: transparent; }
+@media (max-width: 900px) {
+  .book-layout.on-cover { grid-template-columns: 1fr; }
+  #cover-editor:not(.hidden) { grid-template-columns: 1fr; }
+  #cover-editor .cover-preview { position: static; margin: 0 auto; inline-size: min(300px, 100%); }
+  .bk-actions .bk-order { margin-inline-start: 0; }
+  .bk-sep { display: none; }
+}
