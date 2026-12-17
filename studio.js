@@ -78,6 +78,19 @@
     ar: ["ضحك{|ت} {n} كثيرًا. يا له من يوم رائع!", "أينما ذهب{|ت} {n}، جاء أصدقاء جدد للعب.", "كان{|ت} {n} {شجاعًا|شجاعة} و{لطيفًا|لطيفة} و{مليئًا|مليئة} بالأفكار الكبيرة.", "انظروا إلى هذه الابتسامة! {n} {يستمتع|تستمتع} كثيرًا."],
   };
 
+  const EXTRA_TITLES = {
+    birthday: { en: "{n}'s Birthday Book", ar: "كتاب عيد ميلاد {n}" },
+    eid: { en: "{n}'s Happy Eid", ar: "عيد {n} السعيد" },
+    sibling: { en: "{n}, the Best Big {Brother|Sister}", ar: "{n} {الأخ الأكبر|الأخت الكبرى} الرائع{|ة}" },
+    bedtime: { en: "{n}'s Sweet Dreams", ar: "أحلام {n} السعيدة" },
+  };
+  /** cover title: from the theme, or the plain title for an own story */
+  function bookTitle() {
+    if (S.storyMode === "own") return BOOK[S.lang].title;
+    if (EXTRA_TITLES[S.theme]) return EXTRA_TITLES[S.theme][S.lang];
+    const st = (typeof STORIES !== "undefined" ? STORIES : []).find((x) => x.id === S.theme);
+    return (st && st.title && st.title[S.lang]) || BOOK[S.lang].title;
+  }
   function themeOf(id) {
     if (EXTRA[id]) return { id, emoji: EXTRA[id].emoji, color: EXTRA[id].color, name: EXTRA[id].name, lines: EXTRA[id].lines };
     const s = (typeof STORIES !== "undefined" ? STORIES : []).find((x) => x.id === id);
@@ -102,8 +115,11 @@
   };
   let built = false;
 
+  const arUI = () => document.documentElement.lang === "ar"; // screen language (not the book language)
   const newPageId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const kid = () => S.name.trim() || (S.lang === "ar" ? "آدم" : "Adam");
+  const kid = () => bookName() || (S.lang === "ar" ? "آدم" : "Adam");
+  /** the name used inside the book: the Arabic spelling in Arabic books */
+  const bookName = () => (S.lang === "ar" && String(S.nameAr || "").trim()) || S.name.trim();
   const fill = (txt) => {
     const age = String(S.age || "").trim() || BOOK[S.lang].age;
     return storyText(String(txt || ""), kid(), S.girl).replace(/\{a\}/g, age).replace(/\s+([!.،])/g, "$1");
@@ -129,15 +145,26 @@
   }
   function refreshTexts(force) {
     const L = S.storyMode === "own" ? paragraphs() : linesFor(S.pages.length);
-    if (S.storyMode === "own") S.pages.forEach((p, i) => { if (force || !p.custom) { p.text = L[i] || ""; p.custom = false; } });
+    if (S.storyMode === "own") S.pages.forEach((p, i) => { p.text = L[i] || ""; p.custom = false; });
     else
     S.pages.forEach((p, i) => { if (force || !p.custom) { p.text = fill(L[i]); p.custom = false; } });
     paintStoryCount();
-    if (force || !S.titleCustom) { S.title = fill(BOOK[S.lang].title); S.titleCustom = false; }
+    if (force || !S.titleCustom) { S.title = fill(bookTitle()); S.titleCustom = false; }
+    const th = $("#st-theme");
+    if (th) { th.disabled = S.storyMode === "own"; th.title = th.disabled ? "Your own story is used (empty the story box to use a theme)" : ""; }
     if (force || !S.dedCustom) { S.ded = fill(BOOK[S.lang].ded); S.dedCustom = false; }
   }
 
-  const KEEP = ["name", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut"];
+  /** own story: the story box = page words in page order (after a move, delete or page edit) */
+  function syncStory() {
+    if (S.storyMode !== "own") return;
+    S.story = S.pages.map((p) => p.text.trim()).filter(Boolean).join("\n\n");
+    const box = $("#st-story");
+    if (box && box !== document.activeElement) box.value = S.story;
+    paintStoryCount();
+  }
+
+  const KEEP = ["name", "nameAr", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "parts", "sheetCut"];
   function save() {
     const keep = {};
     KEEP.forEach((k) => (keep[k] = S[k]));
@@ -193,6 +220,7 @@
     <h3><span class="st-n">1</span> <span>Customer</span></h3>
     <div class="st-grid">
       <label>Kid's name<input type="text" id="st-kid" maxlength="30" autocomplete="off" data-no-i18n /></label>
+      <label class="st-name-ar hidden">Name in Arabic<input type="text" id="st-kid-ar" maxlength="30" autocomplete="off" dir="rtl" placeholder="ياسمين" data-no-i18n /></label>
       <label>Age<input type="number" id="st-age" min="1" max="15" inputmode="numeric" /></label>
       <label>Order ID (optional)<input type="text" id="st-order" maxlength="30" autocomplete="off" /></label>
       <label>Story theme<select id="st-theme"></select></label>
@@ -227,7 +255,8 @@
     <div class="st-ways">
       <div class="st-way">
         <b>🖼️ One by one</b>
-        <p class="muted">Press 🖼️ on a page below. Or copy a picture and press Ctrl+V: it goes on the next page without a picture.</p>
+        <p class="muted">Press 🖼️ on a page below.</p>
+        <p class="muted st-kbd">Or copy a picture and press Ctrl+V: it goes on the next page without a picture.</p>
         <button type="button" class="cbtn cbtn-white st-small" id="st-paste-btn">📋 Paste picture</button>
       </div>
       <div class="st-way">
@@ -302,6 +331,12 @@
       <button type="button" class="cbtn cbtn-white" id="st-copy-pre">💬 Copy preview message</button>
     </div>
   </section>
+  <dialog class="st-fix" id="st-poses">
+    <h3>🔄 Pick the pose for this page</h3>
+    <p class="muted">Faded = already on another page.</p>
+    <div class="st-pose-grid" id="st-poses-grid"></div>
+    <div class="st-actions"><button type="button" class="cbtn cbtn-white st-small" id="st-poses-close">Cancel</button></div>
+  </dialog>
   <dialog class="st-fix" id="st-fix">
     <h3>🔧 Fix the poses</h3>
     <p class="muted">Tap two boxes to join them into one pose. Tap one box, then 🗑️ to leave it out.</p>
@@ -333,12 +368,15 @@
     $("#st-order").value = S.order;
     $("#st-code").value = S.code;
     $("#st-kid").oninput = (e) => { S.name = e.target.value; changed(); };
+    $("#st-kid-ar").value = S.nameAr || "";
+    $("#st-kid-ar").oninput = (e) => { S.nameAr = e.target.value; changed(); };
+    $(".st-name-ar").classList.toggle("hidden", S.lang !== "ar");
     $("#st-age").oninput = (e) => { S.age = e.target.value; changed(); };
     $("#st-order").oninput = (e) => { S.order = e.target.value.trim(); paintMsg(); save(); };
     $("#st-code").oninput = (e) => { S.code = e.target.value.trim().toUpperCase(); paintMsg(); save(); };
     sel.onchange = () => { S.theme = sel.value; changed(); };
     makeChips($("#st-girl"), [[false, "👦 Boy"], [true, "👧 Girl"]], S.girl, (v) => { S.girl = v; changed(); });
-    makeChips($("#st-lang"), [["en", "English"], ["ar", "العربية"]], S.lang, (v) => { S.lang = v; S.msgCustom = false; changed(); });
+    makeChips($("#st-lang"), [["en", "English"], ["ar", "العربية"]], S.lang, (v) => { S.lang = v; S.msgCustom = false; $(".st-name-ar").classList.toggle("hidden", v !== "ar"); changed(); });
     $("#st-lang").dataset.noI18n = "";
     makeChips($("#st-size"), [["a5", "A5 (small book)"], ["a4", "A4"], ["a4l", "A4 landscape"]], S.size, (v) => { S.size = v; save(); paintMsg(); livePreview(); });
     $("#st-new").onclick = newOrder;
@@ -387,8 +425,11 @@
     makeChips($("#st-art"), Object.entries(ART_STYLES).map(([k, v]) => [k, v[0]]), S.artStyle, (v) => { S.artStyle = v; save(); });
     $("#st-copy-sheet").onclick = () => {
       if (!S.pages.length) return toast("Make the pages first 📄");
-      if (S.pages.length > 16) toast("Tip: more than 16 poses on one picture gets small. Split into 2 sheets.");
-      copy(sheetPrompt(), `Prompt for ${S.pages.length} poses copied! 🧍`);
+      const pages = sheetPages(), a = S.pages.indexOf(pages[0]) + 1, b = S.pages.indexOf(pages[pages.length - 1]) + 1;
+      const more = S.pages.filter((p) => p.style === "text").length > pages.length;
+      copy(sheetPrompt(pages), arUI()
+        ? `🧍 نسخنا الأمر للصفحات ${a}–${b}!` + (more ? " ارفع الورقة، ثم اضغط مرة أخرى للصفحات التالية." : "")
+        : `🧍 Prompt for pages ${a}–${b} copied!` + (more ? " Upload that sheet, then press again for the next pages." : ""));
     };
     if (charPic) paintCharacter();
     // one hidden picker for "🖼️ add picture to this page"
@@ -428,6 +469,7 @@
     $("#st-fix-reset").onclick = () => { fix.spread = 1; fix.join = []; fix.drop = []; $("#st-fix-spread").value = 1; runFix(); };
     $("#st-fix-cancel").onclick = () => { $("#st-fix").close(); fix = null; };
     $("#st-fix-ok").onclick = applyFix;
+    $("#st-poses-close").onclick = () => $("#st-poses").close();
 
     refreshTexts(false);
     paintWords();
@@ -453,7 +495,10 @@
     const el = $("#st-story-count");
     if (!el) return;
     const n = S.story.trim() ? paragraphs().length : 0;
-    el.textContent = n ? `📖 ${n} paragraphs = ${n} pages` + (S.pages.length && S.pages.length !== n ? ` (the book has ${S.pages.length} now: press 📄 Make pages again)` : "") : "";
+    const diff = S.pages.length && S.pages.length !== n;
+    el.textContent = !n ? "" : arUI()
+      ? `📖 ${n} فقرات = ${n} صفحات` + (diff ? ` (في الكتاب ${S.pages.length} الآن: اضغط 📄 اصنع الصفحات مرة أخرى)` : "")
+      : `📖 ${n} paragraphs = ${n} pages` + (diff ? ` (the book has ${S.pages.length} now: press 📄 Make pages again)` : "");
   }
   /** 📄 one page per paragraph; pictures already on pages stay where they are */
   function makePages() {
@@ -467,7 +512,7 @@
     while (S.pages.length < n) S.pages.push({ id: newPageId(), file: null, url: "", img: null, style: "text", art: null, artImg: null, busy: false, text: "", custom: false, layout: "auto" });
     refreshTexts(true);
     paintPages(); save(); livePreview();
-    toast(`📄 ${n} pages ready. Now add the pictures 🖼️`);
+    toast(arUI() ? `📄 ${n} صفحات جاهزة. الآن أضف الصور 🖼️` : `📄 ${n} pages ready. Now add the pictures 🖼️`);
     setTimeout(() => $("#st-pages").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
@@ -511,7 +556,7 @@
     return { ratio: land ? "16:9 (wide)" : "4:3 (landscape)", note: "Wide picture with the character in the middle and a clear background around." };
   }
   function promptFor(p, no) {
-    const n = kid(), girl = S.girl, age = String(S.age || "").trim();
+    const n = S.name.trim() || kid(), girl = S.girl, age = String(S.age || "").trim();
     const who = `${age ? `a ${age}-year-old` : "a young"} ${girl ? "girl" : "boy"}`;
     const st = ART_STYLES[S.artStyle] || ART_STYLES["3d"], shape = shapeFor(p, no);
     const scene = (p.text || "").trim() || `${n} in a happy moment of the story.`;
@@ -537,14 +582,20 @@
     return lines.join("\n");
   }
   /** ONE prompt → one character sheet with a pose for every page, in story order (fits ToonariPoses.split) */
-  function sheetPrompt() {
-    const n = kid(), girl = S.girl, age = String(S.age || "").trim();
+  const SHEET_MAX = 8; // more poses on one picture = small, soft poses
+  /** the pages the next pose sheet is for: the next pages without a picture (8 at most) */
+  function sheetPages() {
+    const waiting = S.pages.filter((p) => p.style === "text");
+    return (waiting.length ? waiting : S.pages).slice(0, SHEET_MAX);
+  }
+  function sheetPrompt(pages = sheetPages()) {
+    const n = S.name.trim() || kid(), girl = S.girl, age = String(S.age || "").trim();
     const who = `${age ? `a ${age}-year-old` : "a young"} ${girl ? "girl" : "boy"}`;
     const st = ART_STYLES[S.artStyle] || ART_STYLES["3d"];
-    const N = S.pages.length;
-    const rows = N <= 5 ? 1 : N <= 10 ? 2 : N <= 15 ? 3 : 4, cols = Math.ceil(N / rows);
+    const N = pages.length;
+    const rows = N <= 4 ? 1 : 2, cols = Math.ceil(N / rows);
     const short = (t) => (t.length > 220 ? t.slice(0, 217).replace(/\s+\S*$/, "") + "…" : t);
-    const list = S.pages.map((p, i) => `Pose ${i + 1}: ${short((p.text || "").trim()) || `${n} smiling happily.`}`);
+    const list = pages.map((p, i) => `Pose ${i + 1}: ${short((p.text || "").trim()) || `${n} smiling happily.`}`);
     return [
       `Create ONE character sheet picture of ${n}, ${who}, the hero of a children's picture book${S.title ? ` called "${S.title}"` : ""}.`,
       "",
@@ -560,10 +611,10 @@
       "LAYOUT RULES (very important):",
       "- Plain flat white background behind everything. No scenery, no floor, no sky, no background objects.",
       `- Every pose is full body, about the same size, with clear empty white space around it. Poses must not touch or overlap.`,
-      `- Only ${n}. No other characters. A small item ${n} holds or uses is OK (like a book or a ball) if the moment needs it, touching ${n}.`,
+      `- ${n} is the star of every pose. If a moment needs a friend, an animal or a thing (a dragon, a cat, a book, a ball), draw it right next to ${n}, touching ${n}, so they make one group. Keep it small enough that ${n} stays the biggest.`,
       "- Soft small shadow under the feet is OK.",
       "- No text, no numbers, no labels, no letters, no frames, no borders, no grid lines.",
-      `- Picture shape: wide, aspect ratio ${cols >= rows * 2 ? "16:9" : "3:2"}, high resolution.`,
+      `- Picture shape: wide, aspect ratio ${cols >= rows * 2 ? "16:9" : "3:2"}. Make it as big and sharp as you can (highest resolution), each pose large.`,
     ].join("\n");
   }
   let pickFor = null;
@@ -607,7 +658,7 @@
     S.pages.forEach((p) => p.url && p.url.startsWith("blob:") && URL.revokeObjectURL(p.url));
     jobs.length = 0;
     for (const k in sheets) delete sheets[k];
-    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
+    Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", nameAr: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
     if (charPic) { URL.revokeObjectURL(charPic.url); charPic = null; }
     $("#st-char-pic").innerHTML = "<span>🧒 Upload character</span>"; $("#st-char-pic").classList.remove("has-pic");
     $("#st-char-copy").classList.add("hidden"); $("#st-char-notes").value = "";
@@ -667,11 +718,11 @@
       if (poses.length < 2) { toast("😮 Could not find poses. Use a sheet with a plain background."); return; }
       const hadPages = S.pages.some((p) => p.artImg || p.img);
       const sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-      sheets[sid] = { blob: file };
+      sheets[sid] = { blob: file, poses: poses.map((ps) => ({ ps, bg })) };
       // story pages waiting for pictures: fill only those, in order
       const waiting = empty().length;
       const take = poses.slice(0, waiting || room);
-      if (waiting && poses.length > waiting) setTimeout(() => toast(`${poses.length - waiting} extra poses were not used (${waiting} pages were waiting)`), 2600);
+      if (waiting && poses.length > waiting) setTimeout(() => toast(arUI() ? `${poses.length - waiting} وضعيات زائدة لم نستخدمها: تجدها في 🔄 وضعية أخرى` : `${poses.length - waiting} extra poses not used: find them in 🔄 Other pose`), 2600);
       else if (poses.length > room) toast(`Only ${room} of ${poses.length} poses fit (${MAX_PHOTOS} pages max)`);
       // poses fill the words pages first (pose 1 → first words page…), the rest become new pages
       const slots = empty(), got = [];
@@ -783,7 +834,10 @@
           const b = document.createElement("button");
           b.type = "button"; b.className = "chip st-fixbtn"; b.textContent = "🔧 Fix sheet poses";
           b.onclick = () => openFix(p.sheet.sid);
-          box.appendChild(b);
+          const c = document.createElement("button");
+          c.type = "button"; c.className = "chip st-fixbtn"; c.textContent = "🔄 Other pose";
+          c.onclick = () => openPoses(p);
+          box.append(c, b);
         }
       }
       else if (p.file) {
@@ -797,7 +851,7 @@
       }
       const ta = li.querySelector("textarea");
       ta.value = p.text;
-      ta.oninput = () => { p.text = ta.value; p.custom = true; livePreview(); persist(); };
+      ta.oninput = () => { p.text = ta.value; p.custom = S.storyMode !== "own"; syncStory(); livePreview(); save(); };
       ta.onfocus = () => selectPage(p.id);
       li.onclick = (e) => { if (!e.target.closest("button, textarea, select, input, label")) selectPage(p.id); };
       // drag the ⠿ to move the page
@@ -813,7 +867,7 @@
         if (id && id !== p.id) { e.preventDefault(); movePageTo(id, S.pages.indexOf(p)); }
       };
       li.querySelector(".st-cover").onclick = () => { S.cover = S.pages.indexOf(p); paintPages(); };
-      li.querySelector(".st-prompt").onclick = () => copy(promptFor(p, S.pages.indexOf(p) + 1), `Prompt for page ${S.pages.indexOf(p) + 1} copied! 🤖`);
+      li.querySelector(".st-prompt").onclick = () => copy(promptFor(p, S.pages.indexOf(p) + 1), (arUI() ? `نسخنا أمر الصفحة ${S.pages.indexOf(p) + 1}! 🤖` : `Prompt for page ${S.pages.indexOf(p) + 1} copied! 🤖`));
       li.querySelector(".st-pic").onclick = () => { pickFor = p; selectPage(p.id); $("#st-page-file").click(); };
       li.querySelector(".st-thumb").onclick = (e) => { if (e.target.closest(".st-grip")) return; pickFor = p; selectPage(p.id); $("#st-page-file").click(); };
       const th = li.querySelector(".st-thumb");
@@ -821,13 +875,7 @@
       th.ondragleave = () => th.classList.remove("over");
       th.ondrop = (e) => { e.preventDefault(); th.classList.remove("over"); if (e.dataTransfer.files[0]) setPagePicture(p, e.dataTransfer.files[0]); };
       li.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => move(p, +b.dataset.mv)));
-      li.querySelector("[data-del]").onclick = () => {
-        const k = S.pages.indexOf(p);
-        S.pages.splice(k, 1);
-        if (p.url) URL.revokeObjectURL(p.url);
-        if (S.cover > k || S.cover >= S.pages.length) S.cover = Math.max(0, S.cover - 1);
-        refreshTexts(false); paintPages();
-      };
+      li.querySelector("[data-del]").onclick = () => deletePage(p);
       list.appendChild(li);
       paintCard(p);
     });
@@ -856,6 +904,41 @@
       if (ta && ta !== document.activeElement) ta.value = p.text;
     });
   }
+  /** 🗑️ remove a page (words and picture together), with ↩️ Undo for a few seconds */
+  function deletePage(p) {
+    const k = S.pages.indexOf(p), cover = S.cover;
+    if (k < 0) return;
+    S.pages.splice(k, 1);
+    if (S.cover > k || S.cover >= S.pages.length) S.cover = Math.max(0, S.cover - 1);
+    afterReorder();
+    undoBar(arUI() ? `حذفنا الصفحة ${k + 1}` : `Page ${k + 1} removed`, () => {
+      S.pages.splice(k, 0, p); S.cover = cover; afterReorder();
+    }, () => { if (p.url && !S.pages.includes(p)) URL.revokeObjectURL(p.url); });
+  }
+  function undoBar(text, undo, gone) {
+    let bar = $("#st-undo");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "st-undo"; bar.className = "st-undo";
+      document.body.appendChild(bar);
+    }
+    if (bar._gone) bar._gone();
+    bar.innerHTML = `<span></span><button type="button" class="cbtn cbtn-sun st-small">↩️ ${arUI() ? "تراجع" : "Undo"}</button>`;
+    bar.querySelector("span").textContent = text;
+    bar.classList.add("show");
+    const close = () => { clearTimeout(bar._t); bar.classList.remove("show"); bar._gone = null; };
+    bar._gone = () => { close(); if (gone) gone(); };
+    bar.querySelector("button").onclick = () => { close(); undo(); };
+    clearTimeout(bar._t);
+    bar._t = setTimeout(() => bar._gone && bar._gone(), 7000);
+  }
+  /** after pages change order: words stay with their page */
+  function afterReorder(moved) {
+    if (S.storyMode === "own") syncStory();
+    else if (moved) moved.forEach((p) => (p.custom = true));
+    else refreshTexts(false);
+    paintPages(); livePreview(); save();
+  }
   function movePageTo(id, j) {
     const i = S.pages.findIndex((q) => q.id === id);
     if (i < 0 || j < 0) return;
@@ -863,7 +946,7 @@
     const [p] = S.pages.splice(i, 1);
     S.pages.splice(j, 0, p);
     S.cover = Math.max(0, S.pages.indexOf(coverP));
-    refreshTexts(false); paintPages(); livePreview();
+    afterReorder(S.pages.slice(Math.min(i, j), Math.max(i, j) + 1));
   }
   function move(p, d) {
     const i = S.pages.indexOf(p), j = i + d;
@@ -871,8 +954,7 @@
     const coverP = S.pages[S.cover];
     [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]];
     S.cover = S.pages.indexOf(coverP);
-    refreshTexts(false);
-    paintPages();
+    afterReorder([S.pages[i], S.pages[j]]);
   }
 
   /* ---------------- drawing the book pages ---------------- */
@@ -1236,18 +1318,20 @@
       const list = checkBook();
       paintCheck(list);
       if (list.some((x) => x.stop)) { toast("Fix the ⛔ items first"); $("#st-check").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      if (list.length && !confirm(`${list.length} things to look at (see the list). Make the PDF anyway?`)) { $("#st-check").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      if (list.length && !confirm(list.length === 1 ? "1 thing to look at (see the list). Make the PDF anyway?" : `${list.length} things to look at (see the list). Make the PDF anyway?`)) { $("#st-check").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     }
     if (!pagesReady(preview)) return;
     const label = btn.textContent;
     btn.disabled = true;
+    btn.classList.add("st-progress");
     try {
       await ToonariPDF.ready();
       const { w, h } = SIZES[S.size];
       const W = preview ? Math.round(w * 0.6) : w, H = preview ? Math.round(h * 0.6) : h;
       const list = sheetList(preview), out = [];
       for (let i = 0; i < list.length; i++) {
-        btn.textContent = `⏳ ${i + 1} / ${list.length}`;
+        btn.textContent = (document.documentElement.lang === "ar" ? `⏳ الصفحة ${i + 1} من ${list.length}` : `⏳ Page ${i + 1} of ${list.length}`);
+        btn.style.setProperty("--p", Math.round((i / list.length) * 100) + "%");
         await new Promise((r) => setTimeout(r, 0));
         const c = drawSheet(list[i], W, H);
         if (preview) watermark(c);
@@ -1261,12 +1345,13 @@
       toast("Could not make the PDF");
     }
     btn.disabled = false;
+    btn.classList.remove("st-progress");
     btn.textContent = label;
   }
 
   function message(preview) {
-    const ar = S.lang === "ar", n = kid(), title = S.title || fill(BOOK[S.lang].title);
-    const code = S.code || "[CODE]";
+    const ar = S.lang === "ar", n = kid(), title = S.title || fill(bookTitle());
+    const code = S.code;
     const size = S.size === "a5" ? (ar ? "A5 (أو A4)" : "A5 (or A4)") : S.size === "a4l" ? (ar ? "A4 بالعرض" : "A4 landscape") : "A4";
     if (preview) {
       return ar
@@ -1274,8 +1359,8 @@
         : `Hi! 🎨 Here is a 2-page preview of ${n}'s book "${title}" 📖\nThe full book (without the watermark) comes right after payment.${S.order ? `\nOrder: #${S.order}` : ""}`;
     }
     return ar
-      ? `مرحبًا! 🎉 هذا كتاب قصة ${n}: «${title}» 📖✨\n\nالكتاب ملف PDF: افتحوه على الهاتف أو الجهاز اللوحي أو الكمبيوتر.\n🖨️ للطباعة: اختاروا ورق ${size}، بالألوان، و«ملاءمة الصفحة». اطبعوه في البيت أو في أي مكتبة، ثم ثبّتوه بالدبّاسة من الجهة اليمنى.\n\nشكرًا لطلبكم من تونآري! 💛 نتمنى أن يعجب ${n}.\n🎁 كود خصم لكتابكم القادم: ${code}${S.order ? `\nرقم الطلب: ${S.order}` : ""}`
-      : `Hi! 🎉 Here is ${n}'s story book: "${title}" 📖✨\n\nIt's a PDF file: open it on a phone, tablet or computer.\n🖨️ To print: pick ${size} paper, color, and "Fit to page". Print at home or at any print shop, then staple on the left side.\n\nThank you for ordering from Toonari! 💛 We hope ${n} loves it.\n🎁 Your discount code for the next book: ${code}${S.order ? `\nOrder: #${S.order}` : ""}`;
+      ? `مرحبًا! 🎉 هذا كتاب قصة ${n}: «${title}» 📖✨\n\nالكتاب ملف PDF: افتحوه على الهاتف أو الجهاز اللوحي أو الكمبيوتر.\n🖨️ للطباعة: اختاروا ورق ${size}، بالألوان، و«ملاءمة الصفحة». اطبعوه في البيت أو في أي مكتبة، ثم ثبّتوه بالدبّاسة من الجهة اليمنى.\n\nشكرًا لطلبكم من تونآري! 💛 نتمنى أن يعجب ${n}.${code ? `\n🎁 كود خصم لكتابكم القادم: ${code}` : ""}${S.order ? `\nرقم الطلب: ${S.order}` : ""}`
+      : `Hi! 🎉 Here is ${n}'s story book: "${title}" 📖✨\n\nIt's a PDF file: open it on a phone, tablet or computer.\n🖨️ To print: pick ${size} paper, color, and "Fit to page". Print at home or at any print shop, then staple on the left side.\n\nThank you for ordering from Toonari! 💛 We hope ${n} loves it.${code ? `\n🎁 Your discount code for the next book: ${code}` : ""}${S.order ? `\nOrder: #${S.order}` : ""}`;
   }
   function paintMsg() {
     const ta = $("#st-msg");
@@ -1284,15 +1369,16 @@
     paintWords();
   }
   async function copy(text, done) {
-    try { await navigator.clipboard.writeText(text); }
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
     catch {
       const ta = document.createElement("textarea");
       ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); } catch { /* ignore */ }
+      try { ok = document.execCommand("copy"); } catch { /* ignore */ }
       ta.remove();
     }
-    toast(done || "Copied! Paste it in WhatsApp 💬");
+    toast(ok ? done || "Copied! Paste it in WhatsApp 💬" : "😮 Could not copy. Click on the page first, then try again");
   }
 
   /* =========================================================
@@ -1418,9 +1504,10 @@
     let list = [];
     try { list = await dbMeta(); } catch { /* no IndexedDB */ }
     list.sort((a, b) => b.updated - a.updated);
-    const day = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-    const opts = list.map((m) => `<option value="${esc(m.id)}">${esc(m.name || "No name")}${m.order ? " #" + esc(m.order) : ""} · ${m.count} pages · ${day(m.updated)}</option>`);
-    if (!list.some((m) => m.id === S.projectId)) opts.unshift(`<option value="${esc(S.projectId)}">✨ ${esc(S.name.trim() || "New book")} (not saved yet)</option>`);
+    const ar = document.documentElement.lang === "ar";
+    const day = (t) => new Date(t).toLocaleDateString(ar ? "ar" : undefined, { day: "numeric", month: "short" });
+    const opts = list.map((m) => `<option value="${esc(m.id)}">${esc(m.name || (ar ? "بدون اسم" : "No name"))}${m.order ? " #" + esc(m.order) : ""} · ${m.count} ${ar ? "صفحات" : "pages"} · ${day(m.updated)}</option>`);
+    if (!list.some((m) => m.id === S.projectId) && (S.name.trim() || S.pages.length || String(S.story || "").trim())) opts.unshift(`<option value="${esc(S.projectId)}">✨ ${esc(S.name.trim() || "New book")} (not saved yet)</option>`);
     sel.innerHTML = opts.join("");
     sel.value = S.projectId;
   }
@@ -1551,6 +1638,42 @@
 
   /* ---------------- 🔧 fix a bad sheet split ---------------- */
   let fix = null; // { sid, img, spread, join, drop, sel, res }
+  async function posePic(ps, bg, sid) {
+    const cut = ps.cut.toDataURL("image/png"), plain = ps.plain.toDataURL("image/jpeg", 0.92);
+    const art = S.sheetCut ? cut : plain, artImg = await loadImage(art);
+    return { file: null, url: art, img: artImg, style: "sheet", art, artImg, busy: false, sheet: { cut, plain, bust: ps.bust, bg, sid } };
+  }
+  /** all poses of a sheet (split again after a reload) */
+  async function sheetPoses(sid) {
+    const sh = sheets[sid];
+    if (!sh) return [];
+    if (!sh.poses) {
+      const url = URL.createObjectURL(sh.blob), img = await loadImage(url);
+      URL.revokeObjectURL(url);
+      const r = ToonariPoses.split(img, sh.opts || {});
+      sh.poses = r.poses.map((ps) => ({ ps, bg: r.bg }));
+    }
+    return sh.poses;
+  }
+  /** 🔄 pick which pose of the sheet goes on this page */
+  async function openPoses(p) {
+    const sid = p.sheet && p.sheet.sid, list = await sheetPoses(sid);
+    if (!list.length) return toast("The sheet picture is gone: add the sheet again");
+    const dlg = $("#st-poses"), grid = $("#st-poses-grid");
+    const used = new Set(S.pages.filter((q) => q.sheet && q.sheet.sid === sid).map((q) => q.sheet.cut));
+    grid.innerHTML = "";
+    list.forEach(({ ps, bg }, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "st-pose-pick";
+      const cut = ps.cut.toDataURL("image/png");
+      if (cut === p.sheet.cut) b.classList.add("on");
+      else if (used.has(cut)) b.classList.add("used");
+      b.innerHTML = `<img alt="" src="${cut}"><span>${i + 1}</span>`;
+      b.onclick = async () => { Object.assign(p, await posePic(ps, bg, sid)); dlg.close(); paintPages(); livePreview(); save(); };
+      grid.appendChild(b);
+    });
+    dlg.showModal();
+  }
   async function openFix(sid) {
     const sh = sheets[sid];
     if (!sh) return toast("The sheet picture is gone: add the sheet again");
@@ -1605,24 +1728,18 @@
     const { sid, res } = fix, poses = res.poses;
     if (!poses.length) return toast("No poses left");
     sheets[sid].opts = { spread: fix.spread };
+    sheets[sid].poses = poses.map((ps) => ({ ps, bg: res.bg }));
+    // the same pages get the new poses in order; the book never grows here
     const own = S.pages.filter((p) => p.sheet && p.sheet.sid === sid);
-    const after = own.length ? S.pages.indexOf(own[own.length - 1]) : S.pages.length - 1;
-    const extra = [];
-    for (let i = 0; i < poses.length; i++) {
-      const ps = poses[i];
-      const cut = ps.cut.toDataURL("image/png"), plain = ps.plain.toDataURL("image/jpeg", 0.92);
-      const art = S.sheetCut ? cut : plain, artImg = await loadImage(art);
-      const pic = { file: null, url: art, img: artImg, style: "sheet", art, artImg, busy: false, sheet: { cut, plain, bust: ps.bust, bg: res.bg, sid } };
-      if (own[i]) Object.assign(own[i], pic);
-      else if (S.pages.length + extra.length < MAX_PHOTOS) extra.push(Object.assign({ id: newPageId(), text: "", custom: false, layout: "auto" }, pic));
-    }
+    for (let i = 0; i < own.length && i < poses.length; i++) Object.assign(own[i], await posePic(poses[i], res.bg, sid));
     // fewer poses now: those pages wait for a picture (their words stay)
     own.slice(poses.length).forEach((p) => Object.assign(p, { style: "text", art: null, artImg: null, img: null, url: "", sheet: undefined }));
-    S.pages.splice(after + 1, 0, ...extra);
     $("#st-fix").close();
     fix = null;
-    refreshTexts(false); paintPages(); livePreview();
-    toast(`🔧 ${poses.length} poses on the pages`);
+    paintPages(); livePreview(); save();
+    const spare = poses.length - Math.min(own.length, poses.length);
+    toast(arUI() ? `🔧 أصلحنا الوضعيات` + (spare > 0 ? `. ${spare} وضعيات زائدة: استخدم 🔄 وضعية أخرى على صفحة` : "")
+      : `🔧 Poses fixed` + (spare > 0 ? `. ${spare} spare poses: use 🔄 Other pose on a page` : ""));
   }
 
   /* ---------------- 💾 saved stories (this device) ---------------- */
@@ -1640,7 +1757,7 @@
     if (!text) return toast("Write or paste a story first 📝");
     const title = prompt("Name for this story:", S.title || text.slice(0, 40));
     if (!title || !title.trim()) return;
-    const name = S.name.trim();
+    const name = bookName();
     const list = myStories();
     list.unshift({ id: "st" + Date.now().toString(36), title: title.trim(), text: name ? text.split(name).join("{n}") : text, lang: S.lang, at: Date.now() });
     putStories(list);
@@ -1651,7 +1768,7 @@
     const x = myStories().find((s) => s.id === id);
     if (!x) return;
     if (String(S.story || "").trim() && !confirm("Put this story in the box? The words there now will be replaced.")) { $("#st-stories").value = ""; return; }
-    S.story = x.text.split("{n}").join(S.name.trim() || "{n}");
+    S.story = x.text.split("{n}").join(bookName() || "{n}");
     $("#st-story").value = S.story;
     refreshTexts(true); paintPageTexts(); save(); livePreview();
     toast(`📚 "${x.title}" loaded`);

@@ -11,7 +11,7 @@
 
   const secure = location.protocol === "https:" || location.hostname === "localhost";
   if ("serviceWorker" in navigator && secure) {
-    navigator.serviceWorker.register("sw.js").catch((e) => Toonari.backend.errors.report(e, "sw register"));
+    navigator.serviceWorker.register("sw.js").catch((e) => console.warn("[Toonari] sw register", e)); // some browsers block it: not a site error
   }
 
   const btn = () => document.getElementById("account-install");
