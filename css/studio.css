@@ -92,3 +92,32 @@
 .st-fix-slider input { flex: 1; }
 .st-fix-wrap { overflow: auto; text-align: center; background: #fff; border-radius: 14px; }
 .st-fix-wrap canvas { cursor: pointer; max-inline-size: 100%; }
+/* simple flow (story → pages → pictures) */
+.st-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.st-way { display: grid; align-content: start; gap: 8px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.st-way > b { font-size: 18px; }
+.st-way p { margin: 0; }
+.st-way .st-drop { padding: 16px 10px; }
+.st-way .st-char { grid-template-columns: 110px minmax(0, 1fr); margin: 0; }
+.st-char-side { display: grid; gap: 6px; align-content: start; }
+.st-char-side p { font-size: 13px; }
+.st-more { margin-block: 10px; }
+.st-more > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.st-photos-box { padding: 8px 14px; border-radius: 16px; background: color-mix(in srgb, var(--grape) 6%, transparent); }
+.st-step h3 .st-count { font-size: 15px; font-weight: 600; }
+.st-empty { padding: 18px; text-align: center; border: 2px dashed color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 16px; }
+.st-card { grid-template-columns: 150px minmax(0, 1fr); }
+.st-thumb { cursor: pointer; }
+.st-is-text .st-thumb::after { content: none; }
+.st-empty-pic { display: none; position: absolute; inset: 0; place-items: center; text-align: center; font-weight: 700; font-size: 15px; color: #6b5cc8; line-height: 1.6; }
+.st-card:not(.st-has-pic) .st-thumb { background: color-mix(in srgb, var(--grape) 10%, #fff); border: 3px dashed color-mix(in srgb, var(--grape) 45%, transparent); }
+.st-card:not(.st-has-pic) .st-empty-pic { display: grid; }
+.st-card:not(.st-has-pic) .st-thumb img { display: none; }
+.st-page-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 6px; }
+.st-page-head b { font-size: 17px; }
+.st-style-sel, .st-tools .st-layout { padding: 5px 8px; border-radius: 10px; max-inline-size: 170px; }
+.st-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st-tools-end { margin-inline-start: auto; display: flex; gap: 4px; }
+.st-way .st-char { grid-template-columns: 1fr; }
+.st-way .st-char-pic { inline-size: 130px; }
+.st-way .st-char-side .cbtn { inline-size: 100%; }

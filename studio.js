@@ -94,7 +94,6 @@
     cover: 0,
     storyMode: "theme", // "theme" = words from the story theme, "own" = the owner pastes the story
     story: "",
-    parts: 0,          // how many parts "✂️ Split evenly" makes (0 = one per page)
     artStyle: "3d",    // style for AI picture prompts
     charNotes: "",     // what the character looks like (for the prompts)
     projectId: "",    // book saved on this device (IndexedDB)
@@ -204,91 +203,100 @@
       <div class="st-proj-row"><select id="st-projects" aria-label="My books" data-no-i18n></select>
       <button type="button" class="icon-btn" id="st-proj-del" title="Delete this book">🗑️</button></div></div>
     <button type="button" class="cbtn cbtn-white st-small" id="st-new">✨ New book</button>
-    <p class="muted">Every book saves by itself on this device (pictures too), so you can close the page and come back.</p>
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">2</span> <span>Photos</span></h3>
-    <p class="muted">3 to 30 pages. Each photo becomes one cartoon page, or add a character sheet: every pose on it becomes a page. Pictures stay on this device.</p>
-    <div class="st-drops">
-      <div class="st-drop" id="st-drop" role="button" tabindex="0"><b>📷 Add photos</b><span class="muted">Tap to pick, or drop photos here</span></div>
-      <div class="st-drop st-drop-sheet" id="st-sheet-drop" role="button" tabindex="0"><b>🧍 Add character sheet</b><span class="muted">One picture with many poses: each pose becomes a page, the best one goes on the cover</span></div>
+    <h3><span class="st-n">2</span> <span>Story</span></h3>
+    <label>Paste the story. Each paragraph = one page.<textarea id="st-story" rows="9" dir="auto" placeholder="Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…"></textarea></label>
+    <div class="st-actions">
+      <button type="button" class="cbtn cbtn-grape" id="st-make-pages">📄 Make pages</button>
     </div>
-    <div class="st-paste"><button type="button" class="cbtn cbtn-white st-small" id="st-paste-btn">📋 Paste picture</button>
-      <span class="muted">or press Ctrl+V. A sheet with many poses is split by itself. One picture goes on the selected page, or on the next page without a picture. Many photos fill the pages in order.</span></div>
+    <p class="muted st-story-count" id="st-story-count"></p>
+    <details class="st-more"><summary>📚 Saved stories</summary>
+      <div class="st-split st-stories">
+        <select id="st-stories" aria-label="My saved stories"></select>
+        <button type="button" class="cbtn cbtn-white st-small" id="st-story-save">💾 Save this story</button>
+        <button type="button" class="icon-btn" id="st-story-del" title="Delete saved story">🗑️</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel st-step">
+    <h3><span class="st-n">3</span> <span>Pictures</span></h3>
+    <p class="muted">Pick one way:</p>
+    <div class="st-ways">
+      <div class="st-way">
+        <b>🖼️ One by one</b>
+        <p class="muted">Press 🖼️ on a page below. Or copy a picture and press Ctrl+V: it goes on the next page without a picture.</p>
+        <button type="button" class="cbtn cbtn-white st-small" id="st-paste-btn">📋 Paste picture</button>
+      </div>
+      <div class="st-way">
+        <b>🧍 Pose sheet</b>
+        <p class="muted">One picture with all the poses. Pose 1 goes on page 1, pose 2 on page 2…</p>
+        <div class="st-drop st-drop-sheet" id="st-sheet-drop" role="button" tabindex="0"><b>⬆️ Upload sheet</b></div>
+      </div>
+      <div class="st-way">
+        <b>🤖 Make them with AI</b>
+        <p class="muted">Upload the kid's character, then copy a prompt and paste it in ChatGPT or Gemini with the character picture.</p>
+        <div class="st-char">
+          <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
+          <div class="st-char-side">
+            <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Prompt for a pose sheet (all pages)</button>
+            <p class="muted">or 📋 Prompt on one page for that page only.</p>
+            <button type="button" class="cbtn cbtn-white st-small hidden" id="st-char-copy">📋 Copy character picture</button>
+          </div>
+        </div>
+        <details class="st-more"><summary>Style and look</summary>
+          <div class="chip-row" id="st-art"></div>
+          <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights"></textarea></label>
+        </details>
+        <input type="file" id="st-char-file" accept="image/*" hidden />
+      </div>
+    </div>
+    <details class="st-more st-photos-box"><summary>📷 Customer photos → cartoon pages</summary>
+      <p class="muted">Each photo becomes a cartoon page (or fills the next page without a picture). Photos stay on this device.</p>
+      <div class="st-drop" id="st-drop" role="button" tabindex="0"><b>📷 Add photos</b><span class="muted">Tap to pick, or drop photos here</span></div>
+      <div class="st-row"><span class="field-label">Style for all photos</span><div class="chip-row" id="st-style-all"></div></div>
+    </details>
     <input type="file" id="st-file" accept="image/*" multiple hidden />
     <input type="file" id="st-sheet-file" accept="image/*" multiple hidden />
-    <div class="st-row hidden" id="st-cut-row"><span class="field-label">Character sheet background</span><div class="chip-row" id="st-cut"></div></div>
-    <div class="st-row"><span class="field-label">Style for all pages</span><div class="chip-row" id="st-style-all"></div></div>
-    <p class="st-count muted" id="st-count"></p>
+  </section>
+
+  <section class="panel st-step">
+    <h3><span class="st-n">4</span> <span>Pages</span> <span class="st-count muted" id="st-count"></span></h3>
+    <p class="muted st-empty" id="st-pages-empty">No pages yet. Paste the story above and press 📄 Make pages.</p>
     <ol class="st-pages" id="st-pages"></ol>
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">3</span> <span>Story, cover and layout</span></h3>
-    <div class="st-row"><span class="field-label">Story words</span><div class="chip-row" id="st-mode"></div></div>
-    <div id="st-own" class="st-own hidden">
-      <label>Your story<textarea id="st-story" rows="9" dir="auto" placeholder="Paste the whole story here. Leave an empty line between pages.&#10;&#10;Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!"></textarea></label>
-      <div class="st-split st-stories">
-        <select id="st-stories" aria-label="My saved stories"></select>
-        <button type="button" class="cbtn cbtn-white st-small" id="st-story-save">💾 Save story</button>
-        <button type="button" class="icon-btn" id="st-story-del" title="Delete saved story">🗑️</button>
-      </div>
-      <div class="st-split">
-        <button type="button" class="cbtn cbtn-white st-small" id="st-split">✂️ Split evenly into</button>
-        <input type="number" id="st-parts" min="1" max="30" inputmode="numeric" placeholder="auto" aria-label="Number of parts" />
-        <span class="muted">parts</span>
-      </div>
-      <p class="muted st-story-count" id="st-story-count"></p>
-      <button type="button" class="cbtn cbtn-white st-small hidden" id="st-textpages"></button>
-      <details class="st-ai" id="st-ai">
-        <summary>🤖 Make the pictures with AI (prompts)</summary>
-        <p class="muted">Upload the kid's character, pick a style, then copy the prompt of each page. Paste it in your AI picture tool (ChatGPT, Gemini…) with the character picture attached. Put each picture back with 🖼️ on its page.</p>
-        <div class="st-char">
-          <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
-          <div class="st-char-side">
-            <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights"></textarea></label>
-            <button type="button" class="cbtn cbtn-white st-small hidden" id="st-char-copy">📋 Copy character picture</button>
-          </div>
-        </div>
-        <input type="file" id="st-char-file" accept="image/*" hidden />
-        <div class="st-row"><span class="field-label">Picture style</span><div class="chip-row" id="st-art"></div></div>
-        <div class="st-actions">
-          <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Copy ONE prompt: all poses on one sheet</button>
-          <button type="button" class="cbtn cbtn-grape st-small" id="st-copy-all">📋 Copy all page prompts</button>
-        </div>
-        <p class="muted">🧍 One prompt = one picture with a pose of the kid for every page, in story order. Upload that picture with "🧍 Add character sheet" and pose 1 goes on page 1, pose 2 on page 2…</p>
-      </details>
-    </div>
-    <div class="st-row"><span class="field-label">Page layout (all pages)</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
-    <p class="muted">✨ Auto mix picks a nice layout for each page: short words get a full-page picture, long words get more room. Each page can still have its own layout.</p>
+    <h3><span class="st-n">5</span> <span>Cover and preview</span></h3>
     <label>Cover title<input type="text" id="st-title" maxlength="60" dir="auto" data-no-i18n /></label>
-    <label>Dedication page<textarea id="st-ded" rows="3" dir="auto"></textarea></label>
-    <p class="muted">Tip: ⭐ on a page picks the cover picture. Story words can be changed on each page.</p>
-    <button type="button" class="cbtn cbtn-white st-small" id="st-refill">↺ Reset all page words</button>
-  </section>
-
-  <section class="panel st-step">
-    <h3><span class="st-n">4</span> <span>Preview</span></h3>
+    <p class="muted">⭐ on a page puts its picture on the cover.</p>
     <div class="st-row"><span class="field-label">Paper size</span><div class="chip-row" id="st-size"></div></div>
+    <details class="st-more"><summary>More: dedication, page layout</summary>
+      <label>Dedication page<textarea id="st-ded" rows="3" dir="auto"></textarea></label>
+      <div class="st-row"><span class="field-label">Page layout (all pages)</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
+      <div class="st-row hidden" id="st-cut-row"><span class="field-label">Pose sheet background</span><div class="chip-row" id="st-cut"></div></div>
+    </details>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-white" id="st-preview">👀 Show all pages</button>
       <button type="button" class="cbtn cbtn-white" id="st-check-btn">✅ Check the book</button>
     </div>
     <div class="st-check" id="st-check"></div>
-    <p class="muted">Tip: tap a page in the preview to edit it.</p>
     <div class="st-sheets" id="st-sheets"></div>
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">5</span> <span>Send</span></h3>
+    <h3><span class="st-n">6</span> <span>Send</span></h3>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-sun" id="st-pdf-preview">🔒 Make preview (2 pages, watermarked)</button>
       <button type="button" class="cbtn cbtn-grape" id="st-pdf">📕 Make book PDF</button>
     </div>
     <p class="muted st-file" id="st-filename" data-no-i18n></p>
-    <label>Discount code for next book (optional)<input type="text" id="st-code" maxlength="20" autocomplete="off" placeholder="CODE" /></label>
-    <label>WhatsApp message<textarea id="st-msg" rows="9" dir="auto"></textarea></label>
+    <details class="st-more"><summary>💬 WhatsApp message and discount code</summary>
+      <label>Discount code for next book (optional)<input type="text" id="st-code" maxlength="20" autocomplete="off" placeholder="CODE" /></label>
+      <label>WhatsApp message<textarea id="st-msg" rows="9" dir="auto"></textarea></label>
+    </details>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-white" id="st-copy">💬 Copy WhatsApp delivery message</button>
       <button type="button" class="cbtn cbtn-white" id="st-copy-pre">💬 Copy preview message</button>
@@ -357,19 +365,14 @@
       paintPages();
     });
 
-    // story
-    makeChips($("#st-mode"), [["theme", "🪄 From the story theme"], ["own", "📝 My own story"]], S.storyMode, (v) => {
-      S.storyMode = v;
-      $("#st-own").classList.toggle("hidden", v !== "own");
-      refreshTexts(true); paintPageTexts(); save(); livePreview();
-      if (v === "own" && !S.story.trim()) $("#st-story").focus();
-    });
-    $("#st-own").classList.toggle("hidden", S.storyMode !== "own");
+    // story: own story when the box has words, else the theme story
     $("#st-story").value = S.story;
-    $("#st-story").oninput = (e) => { S.story = e.target.value; refreshTexts(false); paintPageTexts(); save(); livePreview(); };
-    $("#st-textpages").onclick = addTextPages;
-    $("#st-split").onclick = splitStory;
-    $("#st-parts").oninput = (e) => { S.parts = Math.max(0, Math.min(30, parseInt(e.target.value, 10) || 0)); };
+    $("#st-story").oninput = (e) => {
+      S.story = e.target.value;
+      S.storyMode = S.story.trim() ? "own" : "theme";
+      refreshTexts(false); paintPageTexts(); save(); livePreview();
+    };
+    $("#st-make-pages").onclick = makePages;
     // AI prompts
     const cpic = $("#st-char-pic"), cfile = $("#st-char-file");
     cpic.onclick = () => cfile.click();
@@ -383,13 +386,9 @@
     $("#st-char-notes").oninput = (e) => { S.charNotes = e.target.value; save(); };
     makeChips($("#st-art"), Object.entries(ART_STYLES).map(([k, v]) => [k, v[0]]), S.artStyle, (v) => { S.artStyle = v; save(); });
     $("#st-copy-sheet").onclick = () => {
-      if (!S.pages.length) return toast("Split the story and make the pages first ✂️");
+      if (!S.pages.length) return toast("Make the pages first 📄");
       if (S.pages.length > 16) toast("Tip: more than 16 poses on one picture gets small. Split into 2 sheets.");
       copy(sheetPrompt(), `Prompt for ${S.pages.length} poses copied! 🧍`);
-    };
-    $("#st-copy-all").onclick = () => {
-      if (!S.pages.length) return toast("Split the story and make the pages first ✂️");
-      copy(S.pages.map((p, i) => `===== PAGE ${i + 1} =====\n${promptFor(p, i + 1)}`).join("\n\n"), "Prompts copied! 🤖");
     };
     if (charPic) paintCharacter();
     // one hidden picker for "🖼️ add picture to this page"
@@ -402,7 +401,6 @@
     // words
     $("#st-title").oninput = (e) => { S.title = e.target.value; S.titleCustom = !!S.title.trim(); if (!S.titleCustom) refreshTexts(false); paintMsg(); save(); };
     $("#st-ded").oninput = (e) => { S.ded = e.target.value; S.dedCustom = !!S.ded.trim(); save(); };
-    $("#st-refill").onclick = () => { refreshTexts(true); paintWords(); paintPageTexts(); paintMsg(); save(); toast("Words reset"); };
 
     // preview + export
     $("#st-preview").onclick = () => showSheets(false);
@@ -421,7 +419,6 @@
     $("#st-stories").onchange = (e) => loadStory(e.target.value);
     $("#st-story-save").onclick = saveStory;
     $("#st-story-del").onclick = deleteStory;
-    $("#st-parts").value = S.parts || "";
     // book check
     $("#st-check-btn").onclick = () => { paintCheck(checkBook()); $("#st-check").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
     // fix split
@@ -453,43 +450,25 @@
 
   /** "8 parts of the story · 14 pictures" + what happens with the extra ones */
   function paintStoryCount() {
-    const el = $("#st-story-count"), btn = $("#st-textpages");
+    const el = $("#st-story-count");
     if (!el) return;
-    const n = paragraphs().length, pics = S.pages.length;
-    btn.classList.add("hidden");
-    if (S.storyMode !== "own" || !n) { el.textContent = S.storyMode === "own" ? "Tip: one part of the story = one page." : ""; return; }
-    let msg = `📖 ${n} story parts · 🖼️ ${pics} pages.`;
-    if (n > pics) {
-      const k = Math.min(n - pics, MAX_PHOTOS - pics);
-      msg += ` ${n - pics} parts have no page yet: add more pictures, or make words pages.`;
-      if (k > 0) { btn.textContent = `➕ Make ${k} words pages for the rest`; btn.classList.remove("hidden"); }
-    } else if (n < pics) msg += ` ${pics - n} pictures have no words: they become full-picture pages.`;
-    else msg += " ✅ Every page has its words.";
-    el.textContent = msg;
+    const n = S.story.trim() ? paragraphs().length : 0;
+    el.textContent = n ? `📖 ${n} paragraphs = ${n} pages` + (S.pages.length && S.pages.length !== n ? ` (the book has ${S.pages.length} now: press 📄 Make pages again)` : "") : "";
   }
-  /** ✂️ cut the whole story into parts of about the same length, only at sentence ends */
-  function splitStory() {
-    const raw = String(S.story || "").replace(/\r/g, "").trim();
-    if (!raw) { toast("Paste the story first 📝"); $("#st-story").focus(); return; }
-    const flat = raw.replace(/\s*\n+\s*/g, " ");
-    const sentences = (flat.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’»)]*|$)/g) || [flat]).map((x) => x.trim()).filter(Boolean);
-    let n = S.parts || S.pages.length || Math.round(sentences.length / 2) || 1;
-    n = Math.max(1, Math.min(n, sentences.length, MAX_PHOTOS));
-    const total = sentences.reduce((a, x) => a + x.length, 0);
-    const parts = [];
-    let cur = [], done = 0;
-    sentences.forEach((x, i) => {
-      cur.push(x); done += x.length;
-      const left = sentences.length - i - 1, need = n - parts.length - 1;
-      // close this part when it reached its share, but leave a sentence for every part still to come
-      if (need > 0 && (left === need || done >= (total * (parts.length + 1)) / n - x.length / 2)) { parts.push(cur.join(" ")); cur = []; }
-    });
-    if (cur.length) parts.push(cur.join(" "));
-    S.story = parts.join("\n\n");
-    $("#st-story").value = S.story;
-    $("#st-parts").value = parts.length;
-    refreshTexts(true); paintPageTexts(); save(); livePreview();
-    toast(`✂️ Story cut into ${parts.length} parts`);
+  /** 📄 one page per paragraph; pictures already on pages stay where they are */
+  function makePages() {
+    S.story = $("#st-story").value;
+    if (!S.story.trim()) { toast("Paste the story first 📝"); $("#st-story").focus(); return; }
+    S.storyMode = "own";
+    const all = paragraphs().length, n = Math.min(all, MAX_PHOTOS);
+    if (all > MAX_PHOTOS) toast(`Only ${MAX_PHOTOS} pages fit: join some paragraphs`);
+    // drop empty pages past the story, add empty pages for the rest of it
+    S.pages = S.pages.filter((p, i) => i < n || p.style !== "text");
+    while (S.pages.length < n) S.pages.push({ id: newPageId(), file: null, url: "", img: null, style: "text", art: null, artImg: null, busy: false, text: "", custom: false, layout: "auto" });
+    refreshTexts(true);
+    paintPages(); save(); livePreview();
+    toast(`📄 ${n} pages ready. Now add the pictures 🖼️`);
+    setTimeout(() => $("#st-pages").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
   /* ---------------- AI picture prompts ---------------- */
@@ -609,12 +588,7 @@
     }
   }
 
-  function addTextPages() {
-    const need = Math.min(paragraphs().length - S.pages.length, MAX_PHOTOS - S.pages.length);
-    for (let k = 0; k < need; k++) S.pages.push({ id: "t" + Date.now() + k + Math.random().toString(36).slice(2, 5), file: null, url: "", img: null, style: "text", art: null, artImg: null, busy: false, text: "", custom: false, layout: "auto" });
-    refreshTexts(false); paintPages(); livePreview();
-    toast(`📝 ${need} words pages added`);
-  }
+
 
   function paintWords() {
     if ($("#st-title") !== document.activeElement) $("#st-title").value = S.title;
@@ -636,7 +610,7 @@
     Object.assign(S, { name: "", age: "", girl: false, order: "", code: "", titleCustom: false, dedCustom: false, msgCustom: false, pages: [], cover: 0, story: "", parts: 0, charNotes: "", projectId: newId(), sel: null });
     if (charPic) { URL.revokeObjectURL(charPic.url); charPic = null; }
     $("#st-char-pic").innerHTML = "<span>🧒 Upload character</span>"; $("#st-char-pic").classList.remove("has-pic");
-    $("#st-char-copy").classList.add("hidden"); $("#st-char-notes").value = ""; $("#st-parts").value = "";
+    $("#st-char-copy").classList.add("hidden"); $("#st-char-notes").value = "";
     $("#st-story").value = "";
     ["#st-kid", "#st-age", "#st-order", "#st-code"].forEach((s) => ($(s).value = ""));
     makeChips($("#st-girl"), [[false, "👦 Boy"], [true, "👧 Girl"]], S.girl, (v) => { S.girl = v; changed(); });
@@ -694,8 +668,11 @@
       const hadPages = S.pages.some((p) => p.artImg || p.img);
       const sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       sheets[sid] = { blob: file };
-      const take = poses.slice(0, room);
-      if (poses.length > room) toast(`Only ${room} of ${poses.length} poses fit (${MAX_PHOTOS} pages max)`);
+      // story pages waiting for pictures: fill only those, in order
+      const waiting = empty().length;
+      const take = poses.slice(0, waiting || room);
+      if (waiting && poses.length > waiting) setTimeout(() => toast(`${poses.length - waiting} extra poses were not used (${waiting} pages were waiting)`), 2600);
+      else if (poses.length > room) toast(`Only ${room} of ${poses.length} poses fit (${MAX_PHOTOS} pages max)`);
       // poses fill the words pages first (pose 1 → first words page…), the rest become new pages
       const slots = empty(), got = [];
       let filled = 0;
@@ -778,18 +755,20 @@
       li.className = "st-card";
       li.dataset.id = p.id;
       li.innerHTML = `
-        <div class="st-thumb"><img alt="" /><span class="st-num">${i + 1}</span><span class="st-grip" title="Drag to move">⠿</span><span class="st-busy hidden">🎨 Painting…</span></div>
+        <div class="st-thumb" title="Add or change picture"><img alt="" /><span class="st-empty-pic">🖼️<br>Add picture</span><span class="st-grip" title="Drag to move">⠿</span><span class="st-busy hidden">🎨 Painting…</span></div>
         <div class="st-body">
-          <div class="chip-row st-style"></div>
-          <label class="st-layout-pick"><span>Layout</span><select class="st-layout" aria-label="Page layout"></select></label>
+          <div class="st-page-head"><b>Page ${i + 1}</b><span class="st-style"></span></div>
           <textarea rows="3" dir="auto" class="st-text" aria-label="Page words"></textarea>
           <div class="st-tools">
-            <button type="button" class="icon-btn st-prompt" title="Copy AI picture prompt">📋</button>
-            <button type="button" class="icon-btn st-pic" title="Add or change picture">🖼️</button>
+            <button type="button" class="cbtn cbtn-white st-small st-pic">🖼️ Picture</button>
+            <button type="button" class="cbtn cbtn-white st-small st-prompt">📋 Prompt</button>
             <button type="button" class="icon-btn st-cover" title="Use as cover">⭐</button>
-            <button type="button" class="icon-btn" data-mv="-1" title="Move up">⬆️</button>
-            <button type="button" class="icon-btn" data-mv="1" title="Move down">⬇️</button>
-            <button type="button" class="icon-btn" data-del title="Remove page">🗑️</button>
+            <select class="st-layout" aria-label="Page layout" title="Page layout"></select>
+            <span class="st-tools-end">
+              <button type="button" class="icon-btn" data-mv="-1" title="Move up">⬆️</button>
+              <button type="button" class="icon-btn" data-mv="1" title="Move down">⬇️</button>
+              <button type="button" class="icon-btn" data-del title="Remove page">🗑️</button>
+            </span>
           </div>
         </div>`;
       const ls = li.querySelector(".st-layout");
@@ -797,19 +776,25 @@
       ls.value = p.layout || "auto";
       ls.onchange = () => { p.layout = ls.value; livePreview(); persist(); };
       if (p.style === "text") {
-        li.querySelector(".st-style").innerHTML = `<span class="muted">📝 Words page: 📋 copy the prompt, then 🖼️ add the picture</span>`;
         li.querySelector(".st-cover").classList.add("hidden");
       } else if (p.style === "sheet") {
         const box = li.querySelector(".st-style");
-        box.innerHTML = `<span class="muted">🧍 Pose from character sheet</span>`;
         if (p.sheet && sheets[p.sheet.sid]) {
           const b = document.createElement("button");
-          b.type = "button"; b.className = "chip st-fixbtn"; b.textContent = "🔧 Fix split";
+          b.type = "button"; b.className = "chip st-fixbtn"; b.textContent = "🔧 Fix sheet poses";
           b.onclick = () => openFix(p.sheet.sid);
           box.appendChild(b);
         }
       }
-      else makeChips(li.querySelector(".st-style"), STYLES, p.style, (v) => { p.style = v; queue(p); });
+      else if (p.file) {
+        // customer photo: pick the cartoon style
+        const ss = document.createElement("select");
+        ss.className = "st-style-sel"; ss.setAttribute("aria-label", "Picture style");
+        STYLES.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; ss.appendChild(o); });
+        ss.value = p.style;
+        ss.onchange = () => { p.style = ss.value; queue(p); };
+        li.querySelector(".st-style").appendChild(ss);
+      }
       const ta = li.querySelector("textarea");
       ta.value = p.text;
       ta.oninput = () => { p.text = ta.value; p.custom = true; livePreview(); persist(); };
@@ -830,6 +815,7 @@
       li.querySelector(".st-cover").onclick = () => { S.cover = S.pages.indexOf(p); paintPages(); };
       li.querySelector(".st-prompt").onclick = () => copy(promptFor(p, S.pages.indexOf(p) + 1), `Prompt for page ${S.pages.indexOf(p) + 1} copied! 🤖`);
       li.querySelector(".st-pic").onclick = () => { pickFor = p; selectPage(p.id); $("#st-page-file").click(); };
+      li.querySelector(".st-thumb").onclick = (e) => { if (e.target.closest(".st-grip")) return; pickFor = p; selectPage(p.id); $("#st-page-file").click(); };
       const th = li.querySelector(".st-thumb");
       th.ondragover = (e) => { e.preventDefault(); th.classList.add("over"); };
       th.ondragleave = () => th.classList.remove("over");
@@ -846,7 +832,8 @@
       paintCard(p);
     });
     const n = S.pages.length;
-    $("#st-count").textContent = n ? `\u2066${n} / ${MAX_PHOTOS}\u2069` : "";
+    $("#st-count").textContent = n ? `\u2066(${n})\u2069` : "";
+    $("#st-pages-empty").classList.toggle("hidden", n > 0);
     $("#st-count").classList.toggle("st-warn", n > 0 && n < MIN_PHOTOS);
     $("#st-cut-row").classList.toggle("hidden", !S.pages.some((p) => p.style === "sheet"));
     paintStoryCount();
@@ -857,6 +844,7 @@
     if (!li) return;
     if (p.art || p.url) li.querySelector("img").src = p.art || p.url;
     li.classList.toggle("st-is-text", p.style === "text");
+    li.classList.toggle("st-has-pic", !!(p.art || p.url));
     li.querySelector(".st-busy").classList.toggle("hidden", !p.busy);
     li.classList.toggle("st-is-cover", S.pages.indexOf(p) === S.cover);
     li.classList.toggle("st-is-pose", p.style === "sheet");
