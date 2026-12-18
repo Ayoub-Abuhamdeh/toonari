@@ -1224,3 +1224,9 @@ html[data-theme="dark"] .shelf-order { color: #9dbbff; }
   .celebrate-box h2 { font-size: 24px; }
   .celebrate-actions .btn { flex: 1 1 100%; }
 }
+.footer-social { display: flex; gap: 10px; margin-top: 14px; }
+.footer-social .soc { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: transform .15s; }
+.footer-social .soc svg { width: 20px; height: 20px; }
+.footer-social .soc:hover { transform: translateY(-2px) scale(1.06); }
+.soc-yt { background: #ff0033; } .soc-fb { background: #1877f2; } .soc-wa { background: #25d366; }
+.soc-ig { background: linear-gradient(45deg, #f9a825, #e1306c 50%, #833ab4); }
