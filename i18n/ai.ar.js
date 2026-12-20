@@ -2,6 +2,7 @@
 (window.AR_EXTRA = window.AR_EXTRA || []).push({
   "Write story with AI": "اكتب القصة بالذكاء الاصطناعي",
   "Fix wording": "حسّن الصياغة",
+  "Story ideas": "أفكار قصص",
   "Make pose sheet on this PC": "اصنع ورقة الوضعيات على هذا الجهاز",
   "Make all missing pages on this PC": "اصنع كل الصفحات الناقصة على هذا الجهاز",
   "Make one pose sheet": "اصنع ورقة وضعيات واحدة",

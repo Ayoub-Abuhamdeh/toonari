@@ -283,6 +283,7 @@
     <label>Paste the story. Each paragraph = one page (every new line = new page).<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-grape" id="st-make-pages">📄 Make pages</button>
+      <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-ideas">💡 Story ideas</button>
       <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-write">✨ Write story with AI</button>
       <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-fix">🪄 Fix wording</button>
     </div>

@@ -24,21 +24,22 @@ Rules: warm, simple, positive and safe. No violence, nothing scary, no romance, 
 Each paragraph is one book page: 1 to 3 short sentences that show one moment that is easy to draw.
 Return ONLY the story paragraphs, separated by one blank line. No title, no numbers, no notes, no markdown.`;
 
-  async function storyDialog() {
+  const MAX_PAGES = 10;
+  async function storyDialog(preIdea) {
     const S = STUDIO().state;
     await castLoad();
     const name = (S.lang === "ar" && String(S.nameAr || "").trim()) || String(S.name || "").trim();
     const idea = String(S.story || "").trim().length < 400 ? String(S.story || "").trim() : "";
     AI().dialog({
       title: T("✨ Write the story", "✨ اكتب القصة"),
-      intro: T("Each paragraph becomes one page. You can edit it before using it.", "كل فقرة تصبح صفحة. عدّلها قبل الاستخدام."),
+      intro: T(`Each paragraph becomes one page (max ${MAX_PAGES}).${castLine() ? " Also in the story: " + castLine() + "." : ""}`, `كل فقرة تصبح صفحة (حتى ${MAX_PAGES}).${castLine() ? " وفي القصة أيضًا: " + castLine() + "." : ""}`),
       fields: [
         { id: "name", label: T("Hero's name", "اسم البطل"), value: name },
         { id: "age", label: T("Age", "العمر"), type: "number", value: S.age || "" },
         { id: "hero", label: T("Hero", "البطل"), type: "select", value: S.girl ? "girl" : "boy", options: [["girl", T("Girl", "بنت")], ["boy", T("Boy", "ولد")]] },
         { id: "lang", label: T("Book language", "لغة الكتاب"), type: "select", value: S.lang, options: [["ar", "العربية"], ["en", "English"]] },
-        { id: "pages", label: T("Pages", "عدد الصفحات"), type: "number", value: 8 },
-        { id: "idea", label: T("Idea (from the parent, or yours)", "الفكرة (من الأهل أو منك)"), type: "textarea", value: idea || S.charNotes || "", rows: 3 },
+        { id: "pages", label: T(`Pages (max ${MAX_PAGES})`, `عدد الصفحات (حتى ${MAX_PAGES})`), type: "number", value: 8 },
+        { id: "idea", label: T("Idea (from the parent, or yours)", "الفكرة (من الأهل أو منك)"), type: "textarea", value: preIdea || idea || S.charNotes || "", rows: 3 },
       ],
       run: (v) => AI().chat({
         system: STORY_SYSTEM,
@@ -46,9 +47,9 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
           `Write the story in ${langName(v.lang)}.`,
           `Hero: ${v.name || "the child"}, a ${v.age ? v.age + "-year-old" : "young"} ${v.hero}. Use the name often.`,
           S.theme && S.theme !== "own" ? `Theme: ${S.theme}.` : "",
-          castLine() ? `Other characters to include by name: ${castLine()}.` : "",
+          castLine() ? `Other characters who must all appear by name: ${castLine()}.` : "",
           v.idea ? `Idea: ${v.idea}` : "Idea: a happy everyday adventure.",
-          `Exactly ${Math.max(3, Math.min(20, +v.pages || 8))} paragraphs. The last one is a happy ending.`,
+          `Exactly ${Math.max(3, Math.min(MAX_PAGES, +v.pages || 8))} paragraphs. The last one is a happy ending.`,
         ].filter(Boolean).join("\n"),
       }).then(tidyStory),
       actions: [{ label: T("📥 Use this story", "📥 استخدم هذه القصة"), onClick: (txt, close) => {
@@ -57,6 +58,39 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
       } }],
     });
   }
+  /** 💡 story ideas from the hero + the added characters; picking one opens ✨ Write the story with it */
+  async function ideasDialog() {
+    const S = STUDIO().state;
+    await castLoad();
+    const name = String(S.name || "").trim() || T("the hero", "البطل");
+    let ideas = [];
+    AI().dialog({
+      title: T("💡 Story ideas", "💡 أفكار قصص"),
+      intro: T(`Characters: ${[name + (S.girl ? " (girl)" : " (boy)"), castLine()].filter(Boolean).join(", ")}. Add more in step 3 → 👥 More characters.`,
+        `الشخصيات: ${[name, castLine()].filter(Boolean).join("، ")}. أضف المزيد في الخطوة 3 ← 👥 شخصيات أخرى.`),
+      fields: [
+        { id: "about", label: T("Anything to include? (occasion, lesson, place) optional", "أي شيء تريده؟ (مناسبة، درس، مكان) اختياري"), value: S.theme && S.theme !== "own" ? S.theme : "" },
+        { id: "lang", label: T("Language", "اللغة"), type: "select", value: S.lang, options: [["ar", "العربية"], ["en", "English"]] },
+      ],
+      runLabel: T("💡 Give me 3 ideas", "💡 أعطني 3 أفكار"),
+      run: async (v) => {
+        const out = await AI().chat({
+          temp: 0.9, json: true,
+          system: `You invent short picture-book story ideas for ${BRAND}\nKid-safe, warm, simple, each idea fits in ${MAX_PAGES} pages or fewer. Reply in JSON only.`,
+          prompt: `Hero: ${name}, a ${S.age ? S.age + "-year-old " : ""}${S.girl ? "girl" : "boy"}.\n${castLine() ? `Other characters who must all play a part: ${castLine()}.\n` : ""}${v.about ? `Include: ${v.about}\n` : ""}Write 3 different story ideas in ${v.lang === "ar" ? "Arabic" : "English"}. Each: a short title and 2 sentences (the problem or adventure, and the happy ending), using the characters' names.\nReply exactly: {"ideas": [{"title": "...", "idea": "..."}, {"title": "...", "idea": "..."}, {"title": "...", "idea": "..."}]}`,
+        });
+        ideas = (JSON.parse(out).ideas || []).slice(0, 3).map((x) => ({ title: stripRef(x.title), idea: stripRef(x.idea) })).filter((x) => x.idea);
+        if (!ideas.length) throw new Error(T("No ideas came back, press again", "لم تصل أفكار، اضغط مرة أخرى"));
+        return ideas.map((x, i) => `${i + 1}. ${x.title}\n${x.idea}`).join("\n\n");
+      },
+      actions: [1, 2, 3].map((n) => ({ label: T(`✍️ Write idea ${n}`, `✍️ اكتب الفكرة ${n}`), onClick: (_, close) => {
+        const x = ideas[n - 1];
+        if (!x) return say(T("Press 💡 first", "اضغط 💡 أولًا"));
+        close(); storyDialog(`${x.title}: ${x.idea}`);
+      } })),
+    });
+  }
+
   /** one blank line between paragraphs, no numbering */
   const tidyStory = (t) => t.split(/\n\s*\n|\n(?=\s*\d+[.)-]\s)/).map((p) => p.replace(/^\s*(\d+[.)-]|[-*•])\s*/, "").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n\n");
 
@@ -386,10 +420,11 @@ Separate posts with a line containing only ---. Return ONLY the posts.`;
 
   /* ======================= clicks ======================= */
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("#st-ai-write, #st-ai-fix, #st-ai-sheet, #st-ai-all, #st-ai-draw, .st-ai-make, .own-ai-reply");
+    const b = e.target.closest("#st-ai-write, #st-ai-ideas, #st-ai-fix, #st-ai-sheet, #st-ai-all, #st-ai-draw, .st-ai-make, .own-ai-reply");
     if (!b || !AI()) return;
     e.preventDefault();
     if (b.id === "st-ai-write") storyDialog();
+    else if (b.id === "st-ai-ideas") ideasDialog();
     else if (b.id === "st-ai-fix") fixDialog();
     else if (b.id === "st-ai-sheet") makeSheet(b);
     else if (b.id === "st-ai-all") makeAll(b);
