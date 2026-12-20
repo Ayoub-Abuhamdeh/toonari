@@ -845,6 +845,16 @@
   const arNote = (texts) => (texts.some((t) => AR_RE.test(t))
     ? ["", "NOTE: some story words above are in Arabic. Read and understand them (translate them to English in your head), then draw them. Never write any of these words in the picture."]
     : []);
+  /** other characters on this page (👥 Characters step, ai-tools.js): who they are and which attached picture is theirs */
+  function castLines(p, scene) {
+    const list = window.ToonariCast ? window.ToonariCast.forText(`${p.text || ""} ${scene || ""}`) : [];
+    if (!list.length) return [];
+    let pic = charPic ? 1 : 0;
+    return ["", "OTHER CHARACTERS ON THIS PAGE (draw every one of them):", ...list.map((c) => {
+      const ref = c.hasPhoto ? ` Use attached reference picture ${++pic} for ${c.name}: same face, hair, skin tone and outfit.` : "";
+      return `- ${c.name}${c.role ? `, ${S.girl ? "her" : "his"} ${c.role}` : ""}.${ref}`;
+    })];
+  }
   function promptFor(p, no) {
     const n = enName(), girl = S.girl, age = String(S.age || "").trim();
     const who = `${age ? `a ${age}-year-old` : "a young"} ${girl ? "girl" : "boy"}`;
@@ -860,6 +870,7 @@
       "",
       `MAIN CHARACTER: ${n}, ${who}. ${girl ? "She" : "He"} is the hero of this book.`,
       `${charPic ? `Use the attached reference picture of ${n}: keep` : `If a reference picture of ${n} is attached, copy it: keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories, so ${n} looks like the same kid on every page.${enNotes() ? ` Look: ${enNotes()}.` : ""}`,
+      ...castLines(p, scene),
       "",
       `SCENE (what happens on this page): ${scene}`,
       ...(prev ? [`(Page before, for continuity only, do not draw it: ${short(prev)})`] : []),

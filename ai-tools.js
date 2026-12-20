@@ -172,7 +172,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
           <span class="st-char-no">${k + 2}</span>
           <div class="st-char-pic st-cast-pic${c.url ? " has-pic" : ""}" role="button" tabindex="0" title="${T("Change picture", "غيّر الصورة")}">${c.url ? `<img alt="" src="${c.url}" />` : "<span>📷</span>"}</div>
           <div class="st-char-info">
-            <input type="text" class="st-cast-name" maxlength="30" dir="auto" placeholder="${T("Name (as in the story)", "الاسم (كما في القصة)")}" value="${esc(c.name)}" />
+            <input type="text" class="st-cast-name" maxlength="30" dir="auto" placeholder="${T("Name, e.g. Omar / عمر", "الاسم، مثلًا: عمر / Omar")}" value="${esc(c.name)}" />
             <input type="text" class="st-cast-role" maxlength="40" dir="auto" placeholder="${T("Who? e.g. little brother, mom", "من؟ مثلًا: الأخ الصغير، الأم")}" value="${esc(c.role)}" />
           </div>
           <button type="button" class="icon-btn st-cast-del" title="${T("Remove", "احذف")}">🗑️</button>
@@ -226,24 +226,49 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   document.addEventListener("input", (e) => { if (e.target.id === "st-kid" || e.target.id === "st-kid-ar") setTimeout(paintHeroName, 0); });
   document.addEventListener("click", (e) => { if (e.target.closest("#st-girl, #st-lang")) setTimeout(paintHeroName, 0); });
   const castNamed = () => cast.filter((c) => c.name);
+  const shortName = (c) => String(c.name || "").split(/[\/,،|]/)[0].trim();
+  // Studio's 📋 prompts (ChatGPT/Gemini) ask this for the other characters of a page
+  w.ToonariCast = {
+    list: () => castNamed().map((c) => ({ name: shortName(c), role: c.role, hasPhoto: !!c.photo })),
+    forText: (text) => castNamed().filter((c) => onPage(c, text, false)).map((c) => ({ name: shortName(c), role: c.role, hasPhoto: !!c.photo })),
+  };
   const castLine = () => castNamed().map((c) => `${c.name}${c.role ? " (" + c.role + ")" : ""}`).join(", ");
 
   /** the text AI turns one paragraph (any language) into an English picture description of that moment */
+  /** loose text match: lower case, no Arabic marks, one alef/ya/ta-marbuta form */
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F\u0670\u0640\u0300-\u036f]/g, "")
+    .replace(/[\u0622\u0623\u0625]/g, "\u0627").replace(/\u0649/g, "\u064A").replace(/\u0629/g, "\u0647");
+  const GROUP_WORDS = /\b(together|everyone|all of them|the family|they all|both)\b|معا|معًا|جميعا|الجميع|العائله|كلهم|سويا/i;
+  /** is this character on this page? the name (either spelling), the role word, a "together" word, or the AI says so */
+  function onPage(c, text, aiSays) {
+    const t = norm(text), names = String(c.name || "").split(/[\/,،|]/).map(norm).map((n) => n.trim()).filter((n) => n.length > 1);
+    if (names.some((n) => t.includes(n))) return true;
+    const roles = norm(c.role).split(/[\s,]+/).filter((w) => w.length > 2 && !["little", "big", "the", "her", "his", "best", "older", "younger"].includes(w));
+    if (roles.some((w) => t.includes(w))) return true;
+    if (GROUP_WORDS.test(t)) return true;
+    return aiSays;
+  }
+
   async function sceneFor(p, prev) {
     const h = hero(); await castLoad();
     const others = castNamed();
+    const list = others.map((c, k) => `C${k + 1} = ${c.name}${c.role ? " (" + c.role + ")" : ""}`).join("; ");
+    let j = {};
     try {
       const out = await AI().chat({
-        temp: 0.3, json: true,
+        temp: 0.2, json: true,
         system: "You are an art director for children's picture books. You describe ONE illustration for one page. Reply in JSON only.",
-        prompt: `Hero: a ${h.age}${h.kid}${h.S.name ? " named " + h.S.name : ""}${h.S.nameAr ? " (" + h.S.nameAr + ")" : ""}.\n${others.length ? `Other main characters: ${castLine()}.\n` : ""}Page text (may be Arabic): ${stripRef(p.text).slice(0, 500)}\n${prev ? "Previous page, for continuity only: " + stripRef(prev).slice(0, 200) + "\n" : ""}Describe the single most important moment of THIS page as one illustration, in English, max 45 words: where it happens, what the hero is doing and feeling, every other character or object the text mentions (animals, people, cake, balloons…) and what they do. No names: say "the ${h.kid}"${others.length ? " and, for the other main characters, their role (e.g. her little brother)" : ""}.${others.length ? `\nAlso list which of these other main characters appear on this page: ${others.map((c) => c.name).join(", ")} (Arabic spellings count too).` : ""}\nReply exactly: {"scene": "...", "cast": [${others.length ? '"names that appear"' : ""}]}`,
+        prompt: `Hero: a ${h.age}${h.kid}${h.S.name ? " named " + h.S.name : ""}${h.S.nameAr ? " (" + h.S.nameAr + ")" : ""}.\n${others.length ? `Other main characters: ${list}. Their names may be written in Arabic in the story.\n` : ""}Page text (may be Arabic): ${stripRef(p.text).slice(0, 500)}\n${prev ? "Previous page, for continuity only: " + stripRef(prev).slice(0, 200) + "\n" : ""}Describe the single most important moment of THIS page as one illustration, in English, max 45 words: where it happens, what the hero is doing and feeling, every other character or object the text mentions (animals, people, cake, balloons…) and what they do. No names: say "the ${h.kid}"${others.length ? " and, for the other main characters, their role (e.g. her little brother)" : ""}.${others.length ? `\nFor each of ${others.map((_, k) => "C" + (k + 1)).join(", ")}, say true if that character is in this moment (named, or included by "they", "together", "everyone"), else false.` : ""}\nReply exactly: {"scene": "..."${others.length ? `, "present": {${others.map((_, k) => `"C${k + 1}": true`).join(", ")}}` : ""}}`,
       });
-      const j = JSON.parse(out), names = (j.cast || []).map((n) => String(n).trim().toLowerCase());
-      const txt = String(p.text || "").toLowerCase();
-      // a character is on the page when the AI says so, or the name is in the paragraph
-      const on = others.filter((c) => names.includes(c.name.toLowerCase()) || txt.includes(c.name.toLowerCase()));
-      return { scene: stripRef(j.scene || ""), cast: on };
-    } catch { return { scene: "", cast: [] }; }
+      j = JSON.parse(out) || {};
+    } catch { j = {}; }
+    const present = j.present || {};
+    const cast = others.filter((c, k) => onPage(c, p.text, present["C" + (k + 1)] === true || present["C" + (k + 1)] === "true"));
+    // the scene must name every character who is on the page
+    let scene = stripRef(j.scene || "");
+    const missing = cast.filter((c) => !norm(scene).includes(norm(c.role || c.name)));
+    if (scene && missing.length) scene += " Also in the picture: " + missing.map((c) => "the " + (c.role || "friend")).join(", ") + ".";
+    return { scene, cast };
   }
 
   /** one pose sheet for the next pages without a picture → Studio splits it onto those pages */
@@ -312,7 +337,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
       const refs = [...(char ? [char] : []), ...others.map((c) => c.photo)];
       const who = [];
       if (char) who.push(`The ${h.kid} in picture 1 is the hero.`);
-      others.forEach((c, k) => who.push(`The person in picture ${k + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"}${c.name ? " (" + c.name + ")" : ""}.`));
+      others.forEach((c, k) => who.push(`The person in picture ${k + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"}${c.name ? " (" + shortName(c) + ")" : ""}.`));
       const prompt = [
         `Children's picture book illustration with a ${h.age}${h.kid} as the main character.`,
         ...who,
