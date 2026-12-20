@@ -201,6 +201,12 @@
   async function image({ kind = "edit", prompt, photo, w, h, seed, onStep = () => {} }) {
     if (!state.image && !(await ready()).image) throw new Error(T("ComfyUI is not running on this PC", "ComfyUI لا يعمل على هذا الجهاز"));
     state.files = await comfyFiles();
+    // no picture-from-words model installed: the edit model draws on a blank white canvas instead
+    if (kind === "draw" && !models("draw").unet && models("edit").unet) {
+      kind = "edit";
+      photo = await blankCanvas(w || 1024, h || 1024);
+      prompt = `Draw a brand-new picture on this blank white canvas, filling the whole canvas.\n${prompt}`;
+    }
     const m = models(kind);
     const missing = [!m.unet && (kind === "edit" ? "Qwen-Image-Edit model" : "Qwen-Image model"), !m.clip && "text encoder (qwen…vl)", !m.vae && "VAE (qwen_image_vae)"].filter(Boolean);
     if (missing.length) throw new Error(T("Missing in ComfyUI: ", "ناقص في ComfyUI: ") + missing.join(", "));
@@ -230,6 +236,12 @@
       if (!r.ok) throw new Error("ComfyUI /view " + r.status);
       return await r.blob();
     }
+  }
+  function blankCanvas(cw, ch) {
+    const c = document.createElement("canvas");
+    c.width = cw; c.height = ch;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cw, ch);
+    return new Promise((res) => c.toBlob(res, "image/png"));
   }
   async function comfyFree() {
     if (!state.image) return;
@@ -344,7 +356,7 @@
           `Text (Ollama): ${r.text ? "ON · " + textModel() : "OFF"}`,
           `Pictures (ComfyUI): ${r.image ? "ON" : "OFF"}`,
           r.image ? `Edit model: ${em.unet ? em.unet.n : "MISSING"} · LoRA: ${em.lora || "none (slow, 20 steps)"}` : "",
-          r.image ? `Draw model: ${dm.unet ? dm.unet.n : "MISSING"} · LoRA: ${dm.lora || "none (slow, 20 steps)"}` : "",
+          r.image ? (dm.unet ? `Draw model: ${dm.unet.n} · LoRA: ${dm.lora || "none (slow, 20 steps)"}` : `Draw model: not installed → drawing uses the edit model on a blank canvas`) : "",
           r.image ? `Text encoder: ${em.clip || "MISSING"} · VAE: ${em.vae || "MISSING"}` : "",
           !r.text || !r.image ? "\nOff? Run start-ai.bat, and open Toonari from http://localhost:5173" : "",
         ].filter(Boolean).join("\n");
