@@ -105,7 +105,8 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
     const n = Math.max(3, Math.min(MAX_PAGES, +v.pages || 8)), lang = v.lang || S.lang, age = v.age || S.age;
     const kid = v.hero || (S.girl ? "girl" : "boy");
     const big = !!planModel() && !v.model;
-    step(T(`1/2 Planning the book…${big ? " (bigger model, about 2 min)" : ""}`, `1/2 نخطط الكتاب…${big ? " (النموذج الأكبر، حوالي دقيقتين)" : ""}`));
+    const steps = lang === "ar" ? 3 : 2;
+    step(T(`1/${steps} Planning the book…${big ? " (bigger model, about 2 min)" : ""}`, `1/${steps} نخطط الكتاب…${big ? " (النموذج الأكبر، حوالي دقيقتين)" : ""}`));
     const plan = JSON.parse(await AI().chat({
       temp: 0.8, json: true, model: v.model || planModel(),
       system: `You are an award-winning children's picture-book author and editor. You plan picture books page by page. Reply in JSON only.`,
@@ -125,44 +126,69 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
     }));
     lastOutline = { project: S.projectId, title: plan.title || "", pages: plan.pages || [] };
     const planText = JSON.stringify(plan);
-    const names = [v.name, ...castNamed().map((c) => nameIn(c, lang))].filter(Boolean).join(lang === "ar" ? "، " : ", ");
-    let out;
-    step(T(`2/2 Writing the pages…${lang === "ar" && arabicModel() ? " (ALLaM)" : big ? " (about 2 min)" : ""}`, `2/2 نكتب الصفحات…${lang === "ar" && arabicModel() ? " (ALLaM)" : big ? " (حوالي دقيقتين)" : ""}`));
+    // the English writer always works from the plan (for Arabic books too: tested Dec 2026, an Arabic retelling of
+    // a good English story reads far better than Arabic written straight from the plan)
+    const enNames = [(lang === "ar" && S.name) || v.name, ...castNamed().map((c) => nameIn(c, "en"))].filter(Boolean).join(", ");
+    const writeLang = lang === "ar" ? "en" : lang;
+    step(T(`2/${lang === "ar" ? 3 : 2} Writing the pages…${big ? " (about 2 min)" : ""}`, `2/${lang === "ar" ? 3 : 2} نكتب الصفحات…${big ? " (حوالي دقيقتين)" : ""}`));
+    const book = JSON.parse(await AI().chat({
+      temp: 0.75, json: true, model: v.model || planModel(),
+      system: "You are an award-winning children's picture-book author. Reply in JSON only.",
+      prompt: [
+        `Write the text of this picture book in ${langName(writeLang)}, one entry per page, following the plan exactly (same events, same order).`,
+        `Each page: ${perPage(age)}.`,
+        "Write like a classic picture book read aloud: past tense, lively verbs, a sound word (Splash! Oops!) or a little joke now and then, one short line of dialogue on some pages. Vary sentence length and join ideas with and, but, so, until, so it reads smoothly, not choppy. SHOW feelings through actions and faces (she stomped, he giggled, her eyes shone); never write \"she felt ...\".",
+        SAFE + " Do not add any of these, even as a detail (no scissors in hand, no cooking at the stove).",
+        `Use the names often (${enNames}). Put the refrain only on the pages the plan meant for it (3 or 4 pages, always the last one), never on every page.`,
+        "Plan:", planText,
+        `Reply exactly: {"title": "...", "pages": ["...", "..."]} with ${n} items.`,
+      ].join("\n"),
+    }));
+    let pages = (book.pages || []).map((x) => stripRef(typeof x === "string" ? x : x.text || "")).filter(Boolean);
+    let title = stripRef(book.title || "");
     if (lang === "ar") {
-      out = await AI().chat({
-        temp: 0.6, json: true, model: v.model || arabicModel(),
-        system: "أنت كاتبة قصص أطفال مصورة حائزة على جوائز. تكتبين بالعربية الفصحى البسيطة للأطفال. أجيبي بصيغة JSON فقط.",
+      step(T(`3/3 Retelling it in Arabic…${arabicModel() ? " (ALLaM)" : ""}`, `3/3 نعيد كتابتها بالعربية…${arabicModel() ? " (ALLaM)" : ""}`));
+      const arNames = [v.name, ...castNamed().map((c) => nameIn(c, "ar"))].filter(Boolean).join("، ");
+      const ar = await AI().chat({
+        temp: 0.5, model: arabicModel() || v.model || planModel(),
+        system: "أنت كاتبة قصص أطفال مصورة حائزة على جوائز، تكتبين بالعربية الفصحى البسيطة الجميلة للأطفال.",
         prompt: [
-          `اكتبي نص هذا الكتاب المصور بالعربية الفصحى البسيطة لطفل عمره ${age || 5} سنوات، صفحة لكل عنصر، باتباع الخطة بالترتيب نفسه.`,
-          `كل صفحة: ${perPageAr(age)}.`,
-          "اكتبي بأسلوب حيّ: أفعال نابضة، كلمة صوت أو لمسة طريفة أحيانًا، وحوار قصير عند الحاجة. أظهري المشاعر بالأفعال والوجوه، ولا تكتبي \"شعرت بـ\".",
-          `استخدمي الفعل الماضي، وراعي التذكير والتأنيث، واكتبي الأسماء كما هي بالعربية تمامًا (${names}). لا كلمات أجنبية ولا تشكيل.`,
-          "ضعي اللازمة (كلمات قليلة يرددها الأطفال) في 3 أو 4 صفحات فقط: الأولى وصفحة أو اثنتين في الوسط والأخيرة، لا في كل صفحة.",
-          "قصة آمنة ولطيفة: الأطفال الصغار لا يستخدمون المقص أو السكين أو الموقد أو النار، ولا يخرجون وحدهم.",
-          "نوّعي طول الجمل واربطيها بالواو والفاء وحتى ولكن، حتى تُقرأ بسلاسة.",
-          "الخطة (بالإنجليزية):", planText,
-          `أجيبي هكذا تمامًا: {"title": "...", "pages": ["...", "..."]} مع ${n} عناصر.`,
+          "أعيدي كتابة هذه القصة المصورة بالعربية الفصحى البسيطة للأطفال، صفحة بصفحة، بأسلوب كاتبة عربية لا مترجمة.",
+          "القصة (بالإنجليزية):",
+          pages.map((x, k) => `${k + 1}. ${x}`).join("\n"),
+          "",
+          "القواعد:",
+          `- لطفل عمره ${age || 5} سنوات: ${perPageAr(age)} في كل صفحة.`,
+          "- كل الأفعال بالماضي، وابدئي الجمل بالفعل (حملت، ركض، قفزت) لا بالاسم.",
+          "- لا ترجمة حرفية: استخدمي التعبير العربي الطبيعي (حوض الزهور لا سرير الزهور). كلمات الصوت عربية (طاخ، بوم، أوه) لا إنجليزية.",
+          "- أفعال حيّة، وكلمة صوت أحيانًا، وحوار قصير أحيانًا.",
+          "- أظهري المشاعر بالأفعال والوجوه (ضحك، قفزت، لمعت عيناها). لا تستخدمي كلمة \"شعر\" أو \"شعرت\".",
+          `- الأسماء بالعربية تمامًا: ${arNames}. لا كلمات إنجليزية ولا تشكيل. راعي المثنى والتذكير والتأنيث.`,
+          "- اجعلي اللازمة بالعربية قصيرة وجميلة، في الصفحات نفسها.",
+          "- قصة آمنة: الأطفال الصغار لا يستخدمون المقص أو السكين أو الموقد أو النار.",
+          "",
+          `اكتبي أولًا سطر العنوان هكذا: العنوان: ...`,
+          `ثم ${pages.length} أسطر مرقمة، سطر لكل صفحة: 1. ... إلى ${pages.length}. ...`,
         ].join("\n"),
       });
-    } else {
-      out = await AI().chat({
-        temp: 0.75, json: true, model: v.model || planModel(),
-        system: "You are an award-winning children's picture-book author. Reply in JSON only.",
-        prompt: [
-          `Write the text of this picture book in ${langName(lang)}, one entry per page, following the plan exactly (same events, same order).`,
-          `Each page: ${perPage(age)}.`,
-          "Write like a classic picture book read aloud: past tense, lively verbs, a sound word (Splash! Oops!) or a little joke now and then, one short line of dialogue on some pages. Vary sentence length and join ideas with and, but, so, until, so it reads smoothly, not choppy. SHOW feelings through actions and faces (she stomped, he giggled, her eyes shone); never write \"she felt ...\".",
-          SAFE + " Do not add any of these, even as a detail (no scissors in hand, no cooking at the stove).",
-          `Use the names often (${names}). Put the refrain only on the pages the plan meant for it (3 or 4 pages, always the last one), never on every page.`,
-          "Plan:", planText,
-          `Reply exactly: {"title": "...", "pages": ["...", "..."]} with ${n} items.`,
-        ].join("\n"),
-      });
+      const parsed = parseNumbered(ar, pages.length);
+      if (parsed.pages.length) { pages = parsed.pages; title = parsed.title || ""; }
     }
-    const book = JSON.parse(out);
-    const pages = (book.pages || []).map((x) => stripRef(typeof x === "string" ? x : x.text || "")).filter(Boolean);
-    if (book.title) { lastOutline.title = stripRef(book.title); setTitle(lastOutline.title); }
+    if (title) { lastOutline.title = title; setTitle(title); }
     return pages.join("\n\n");
+  }
+  /** "العنوان: …" + "1. …" lines → {title, pages}; ignores any chatty line before them */
+  function parseNumbered(txt, n) {
+    const lines = String(txt || "").replace(/\r/g, "").split("\n").map((x) => x.trim()).filter(Boolean);
+    let title = "";
+    const pages = [];
+    for (const l of lines) {
+      const tm = l.match(/^(?:\*\*)?(?:العنوان|Title)\s*[:：]\s*(.+?)(?:\*\*)?$/i);
+      if (tm && !pages.length) { title = stripRef(tm[1]).replace(/\*+/g, "").replace(/^["«]|["»]$/g, "").trim(); continue; }
+      const m = l.match(/^(?:\*\*)?([0-9٠-٩]+)\s*[.)\-–:]\s*(?:\*\*)?\s*(.+)$/);
+      if (m) pages.push(stripRef(m[2]).replace(/\*+/g, ""));
+    }
+    return { title, pages: pages.slice(0, n) };
   }
   const perPageAr = (age) => { const a = parseInt(age, 10); return !a ? "من جملة إلى ثلاث جمل قصيرة" : a <= 4 ? "جملة أو جملتان قصيرتان جدًا (15 كلمة على الأكثر)" : a <= 7 ? "جملتان أو ثلاث جمل قصيرة (30 كلمة على الأكثر)" : "ثلاث أو أربع جمل (45 كلمة على الأكثر)"; };
   /** put the story's title on the cover, unless the owner typed their own */
