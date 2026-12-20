@@ -75,11 +75,17 @@
   }
 
   /* ---------------- text (Ollama) ---------------- */
-  async function chat({ system = "", prompt, temp = 0.7, json = false }) {
+  let lastModel = "";
+  async function chat({ system = "", prompt, temp = 0.7, json = false, model = "" }) {
     if (!state.text && !(await ready()).text) throw new Error(T("Ollama is not running on this PC", "Ollama لا يعمل على هذا الجهاز"));
+    if (model && !state.models.some((m) => m === model || m.startsWith(model + ":") || m === model + ":latest"))
+      throw new Error(T(`Model ${model} is not installed. In a terminal: ollama pull ${model}`, `النموذج ${model} غير مثبّت. في الطرفية: ollama pull ${model}`));
     await comfyFree(); // one engine on the GPU at a time
+    const use = model || textModel();
+    if (lastModel && lastModel !== use) await ollamaFree();
+    lastModel = use;
     const body = {
-      model: textModel(), stream: false, think: false, keep_alive: "10m",
+      model: use, stream: false, think: false, keep_alive: "10m",
       options: { temperature: temp, num_ctx: 8192 },
       messages: [...(system ? [{ role: "system", content: system }] : []), { role: "user", content: prompt }],
       ...(json ? { format: "json" } : {}),
@@ -91,7 +97,7 @@
   const clean = (t) => String(t).replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^```[a-z]*\n?|```$/gim, "").trim();
   async function ollamaFree() {
     if (!state.text) return;
-    try { await getJSON(`${cfg().ollama}/api/generate`, { method: "POST", body: JSON.stringify({ model: textModel(), keep_alive: 0 }) }, 15000); } catch { /* not loaded */ }
+    try { await getJSON(`${cfg().ollama}/api/generate`, { method: "POST", body: JSON.stringify({ model: lastModel || textModel(), keep_alive: 0 }) }, 15000); } catch { /* not loaded */ }
   }
 
   /* ---------------- pictures (ComfyUI) ---------------- */

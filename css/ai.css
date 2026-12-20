@@ -50,3 +50,35 @@ body.ai-text .st-ai-bar.ai-t, body.ai-image .st-ai-bar.ai-i { display: flex !imp
 .st-cast-copy { position: absolute; inset-block-end: -12px; inset-inline-end: -12px; transform: scale(0.8); z-index: 1; }
 .st-cast-agebox { display: flex !important; flex-direction: row !important; align-items: center; justify-content: flex-start; gap: 8px; font-size: 13px; margin: 0; }
 .st-cast-agebox input { inline-size: 70px !important; }
+
+/* ---------- ai-book.js: plan, queue, page menu, families ---------- */
+.st-ai-opts { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; font-weight: 700; }
+.st-ai-opts label { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+.st-ai-opts input { inline-size: auto !important; margin: 0; }
+.st-ai-queue { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--panel); font-size: 14px; }
+.st-ai-queue.hidden { display: none; }
+.st-plan-list { display: grid; gap: 10px; padding-inline-start: 0; list-style: none; margin: 8px 0 0; }
+.st-plan-list li { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--grape) 22%, transparent); }
+.st-plan-head { display: flex; align-items: center; gap: 8px; }
+.st-plan-head .st-plan-make { margin-inline-start: auto; }
+.st-plan-text { margin: 0; font-size: 13px; }
+.st-plan-scene { inline-size: 100%; font: inherit; font-size: 14px; }
+.st-plan-cast { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.st-plan-cast label { display: flex !important; flex-direction: row !important; align-items: center; gap: 4px; margin: 0; }
+.st-ai-pagebar { display: inline-flex; align-items: center; gap: 4px; position: relative; }
+body.ai-image .st-ai-pagebar.ai-i { display: inline-flex !important; }
+.st-ai-more { position: relative; }
+.st-ai-more > summary { list-style: none; cursor: pointer; min-inline-size: 34px; justify-content: center; }
+.st-ai-more > summary::-webkit-details-marker { display: none; }
+.st-ai-menu { position: absolute; z-index: 30; inset-block-start: calc(100% + 6px); inset-inline-start: 0; display: grid; min-inline-size: 250px;
+  background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; border: 2px solid color-mix(in srgb, var(--grape) 25%, transparent); }
+.st-ai-menu button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.st-ai-menu button:hover, .st-ai-menu button:focus-visible { background: color-mix(in srgb, var(--grape) 14%, transparent); }
+.st-card.st-ai-draft .st-thumb::after { content: "⚡ draft"; position: absolute; inset-block-start: 6px; inset-inline-start: 6px; background: #ffd23f; color: #333; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 2px 6px; }
+.st-card.st-ai-locked .st-thumb::before { content: "🔒"; position: absolute; inset-block-end: 6px; inset-inline-start: 6px; background: #fff; border-radius: 50%; padding: 2px 5px; font-size: 13px; z-index: 1; }
+.st-thumb { position: relative; }
+/* local AI on: ChatGPT / upload ways folded behind one button */
+body.ai-image .st-other-ways { display: none; }
+body.ai-image section.st-show-ways .st-other-ways { display: block; }
+.st-families select { font: inherit; padding: 6px 10px; border-radius: 10px; min-inline-size: 180px; }
+.st-ai-whole p { flex-basis: 100%; }

@@ -198,7 +198,7 @@
     paintStoryCount();
   }
 
-  const KEEP = ["name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "uid", "orderId", "parts", "sheetCut", "font", "col", "ink", "sub"];
+  const KEEP = ["coverAi", "name", "nameAr", "wa", "age", "girl", "lang", "theme", "order", "size", "code", "title", "titleCustom", "ded", "dedCustom", "storyMode", "story", "artStyle", "charNotes", "projectId", "uid", "orderId", "parts", "sheetCut", "font", "col", "ink", "sub"];
   function save() {
     const keep = {};
     KEEP.forEach((k) => (keep[k] = S[k]));
@@ -267,6 +267,11 @@
   </nav>
   <section class="panel st-step">
     <h3><span class="st-n">1</span> <span>Customer</span></h3>
+    <div class="st-ai-bar st-ai-whole ai-i">
+      <span class="st-ai-tag">🚀 AI on this PC</span>
+      <button type="button" class="cbtn cbtn-grape" id="st-ai-whole">🚀 Make the whole book</button>
+      <p class="muted">Fill the kid's details (or open an order), add characters in step 2, then press: story → pages → pictures → cover. You check and fix after.</p>
+    </div>
     <div class="st-grid">
       <label>Kid's name<input type="text" id="st-kid" maxlength="30" autocomplete="off" data-no-i18n /></label>
       <label class="st-name-ar hidden">Name in Arabic<input type="text" id="st-kid-ar" maxlength="30" autocomplete="off" dir="rtl" placeholder="ياسمين" data-no-i18n /></label>
@@ -288,6 +293,12 @@
       </div>
       <div class="st-cast ai-i" id="st-ai-cast"></div>
     </div>
+    <div class="st-ai-bar st-families ai-i">
+      <span class="st-ai-tag">👪 Saved families</span>
+      <select id="st-ai-family" aria-label="Saved families"><option value="">Pick a family…</option></select>
+      <button type="button" class="cbtn cbtn-white st-small" id="st-ai-family-save">💾 Save these characters</button>
+      <button type="button" class="icon-btn" id="st-ai-family-del" title="Delete this saved family">🗑️</button>
+    </div>
     <input type="file" id="st-char-file" accept="image/*" hidden />
         <details class="st-more"><summary>🎨 Style and look</summary>
           <div class="chip-row" id="st-art"></div>
@@ -302,6 +313,7 @@
       <button type="button" class="cbtn cbtn-sun" id="st-ai-ideas">💡 Story ideas</button>
       <button type="button" class="cbtn cbtn-grape" id="st-ai-write">✨ Write story with AI</button>
       <button type="button" class="cbtn cbtn-white" id="st-ai-fix">🪄 Fix wording</button>
+      <button type="button" class="cbtn cbtn-white" id="st-ai-polish" title="Slower, better Arabic (qwen3:14b)">💎 Final polish</button>
     </div>
     <label>Paste the story. Each paragraph = one page (every new line = new page).<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
     <div class="st-actions">
@@ -321,11 +333,20 @@
     <h3><span class="st-n">4</span> <span>Pictures</span></h3>
     <div class="st-ai-bar st-ai-pics ai-i">
       <span class="st-ai-tag">🖥️ AI on this PC</span>
+      <button type="button" class="cbtn cbtn-sun" id="st-ai-plan-btn">📝 Plan scenes</button>
       <button type="button" class="cbtn cbtn-grape" id="st-ai-all">🖥️ Make all missing pages</button>
       <button type="button" class="cbtn cbtn-white" id="st-ai-sheet">🧍 Make one pose sheet</button>
       <button type="button" class="cbtn cbtn-white" id="st-ai-draw">🎨 Draw from words</button>
-      <p class="muted">Each page shows its own paragraph, with the characters from step 2. About 2 minutes a page.</p>
+      <span class="st-ai-opts">
+        <label><input type="checkbox" id="st-ai-drafts" /> ⚡ Quick drafts</label>
+        <label><input type="checkbox" id="st-ai-two" /> 🎲 2 options a page</label>
+      </span>
+      <p class="muted">📝 Plan first: the AI writes what each page shows, you fix it, then pictures are drawn one after another. About 2 minutes a page (drafts: about 40 s).</p>
+      <div class="st-ai-queue hidden" id="st-ai-queue" aria-live="polite"></div>
     </div>
+    <details class="st-more st-ai-planbox ai-i" id="st-ai-planbox"><summary>📝 Scene plan (what each page shows)</summary><div id="st-ai-plan"></div></details>
+    <button type="button" class="cbtn cbtn-white st-small st-ai-otherways ai-i">▾ Other ways (ChatGPT, upload, paste)</button>
+    <div class="st-other-ways">
     <p class="muted">Or pick one way:</p>
     <div class="st-ways">
       <div class="st-way">
@@ -358,6 +379,7 @@
       <div class="st-drop" id="st-drop" role="button" tabindex="0"><b>📷 Add photos</b><span class="muted">Tap to pick, or drop photos here</span></div>
       <div class="st-row"><span class="field-label">Style for all photos</span><div class="chip-row" id="st-style-all"></div></div>
     </details>
+    </div>
     <input type="file" id="st-file" accept="image/*" multiple hidden />
     <input type="file" id="st-sheet-file" accept="image/*" multiple hidden />
   </section>
@@ -376,7 +398,8 @@
       <div class="st-cover-set">
         <label>Cover title<input type="text" id="st-title" maxlength="60" dir="auto" data-no-i18n /></label>
         <label>Small line under the title (optional)<input type="text" id="st-sub" maxlength="60" dir="auto" data-no-i18n /></label>
-        <div class="st-field"><span class="field-label">Cover picture</span><div class="st-cover-pick" id="st-cover-pick"></div></div>
+        <div class="st-field"><span class="field-label">Cover picture</span><div class="st-cover-pick" id="st-cover-pick"></div>
+          <button type="button" class="cbtn cbtn-grape st-small ai-i" id="st-ai-cover">🖥️ Make an AI cover (all characters)</button></div>
         <div class="st-field"><span class="field-label">Paper size</span><div class="st-tiles st-size-tiles" id="st-size"></div></div>
         <div class="st-field"><span class="field-label">Book font</span><div class="st-tiles st-font-tiles" id="st-font"></div></div>
         <div class="st-field"><span class="field-label">Colors</span><div class="st-tiles st-pal-tiles" id="st-palettes"></div>
@@ -679,10 +702,39 @@
     $("#st-col-reset").classList.toggle("hidden", !S.col && !S.ink);
     box.parentElement.classList.toggle("st-own-col", own);
   }
+  /** 🖥️ AI cover (ai-book.js): its own picture, used on the cover instead of a page's while chosen */
+  let coverAi = null; // { file, url, art, artImg, style }
+  async function setCoverAi(file, quiet) {
+    if (coverAi && coverAi.url) URL.revokeObjectURL(coverAi.url);
+    coverAi = null;
+    if (file) {
+      const url = URL.createObjectURL(file), img = await loadImage(url);
+      coverAi = { file, url, art: url, artImg: img, img, style: "photo", sheet: null };
+      if (!quiet) S.coverAi = true; // a restored book keeps the cover it had chosen
+    } else S.coverAi = false;
+    if (!quiet) { paintCoverPick(); livePreview(); save(); }
+  }
+  const coverPage = () => (S.coverAi && coverAi ? coverAi : S.pages[S.cover]);
   function paintCoverPick() {
     const box = $("#st-cover-pick");
     if (!box) return;
     const withPic = S.pages.map((p, i) => [p, i]).filter(([p]) => p.art || p.url);
+    if (coverAi) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "st-cpick" + (S.coverAi ? " active" : "");
+      b.title = T("AI cover", "غلاف الذكاء الاصطناعي");
+      b.innerHTML = `<img alt="" src="${coverAi.url}"><span>🖥️</span>`;
+      b.onclick = () => { S.coverAi = true; paintCoverPick(); livePreview(); save(); };
+      box.replaceChildren(b, ...withPic.map(([p, i]) => {
+        const c = document.createElement("button");
+        c.type = "button"; c.className = "st-cpick" + (!S.coverAi && i === S.cover ? " active" : "");
+        c.title = T(`Page ${i + 1}`, `الصفحة ${i + 1}`);
+        c.innerHTML = `<img alt="" src="${p.art || p.url}"><span>${i + 1}</span>`;
+        c.onclick = () => { S.coverAi = false; S.cover = i; paintPages(); livePreview(); save(); };
+        return c;
+      }));
+      return;
+    }
     if (!withPic.length) { box.innerHTML = `<span class="muted">${T("Add pictures to the pages first", "أضف صورًا للصفحات أولًا")}</span>`; return; }
     box.replaceChildren(...withPic.map(([p, i]) => {
       const b = document.createElement("button");
@@ -1136,7 +1188,18 @@
           <div class="st-tools">
             <button type="button" class="cbtn cbtn-white st-small st-pic">🖼️ Picture</button>
             <button type="button" class="cbtn cbtn-white st-small st-prompt">📋 Prompt</button>
-            <button type="button" class="cbtn cbtn-grape st-small st-ai-make ai-i" title="Make this page's picture on this PC">🖥️ Make</button>
+            <span class="st-ai-pagebar ai-i">
+              <button type="button" class="cbtn cbtn-grape st-small st-ai-make" title="Make this page's picture on this PC">🖥️ Make</button>
+              <details class="st-ai-more"><summary class="cbtn cbtn-white st-small" title="More AI">▾</summary>
+                <div class="st-ai-menu">
+                  <button type="button" class="st-ai-redo">✏️ Redo with a note</button>
+                  <button type="button" class="st-ai-again">🎲 New version</button>
+                  <button type="button" class="st-ai-alt">🔁 Other option</button>
+                  <button type="button" class="st-ai-final">⬆️ Make final size</button>
+                  <button type="button" class="st-ai-lock">🔒 Use as the look for other pages</button>
+                </div>
+              </details>
+            </span>
             <button type="button" class="icon-btn st-cover" title="Use as cover">⭐</button>
             <select class="st-layout" aria-label="Page layout" title="Page layout"></select>
             <span class="st-tools-end">
@@ -1573,7 +1636,7 @@
       g.addColorStop(0, dark ? SKY[motif()][0] : tint(col, 0.15)); g.addColorStop(1, dark ? SKY[motif()][1] : col);
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
       stars(cx, W, H, dark ? "rgba(255,240,180,.7)" : "rgba(255,255,255,.35)", 11);
-      const cp = S.pages[S.cover];
+      const cp = coverPage();
       if (!(isCutPose(cp) && !cp.sheet.bust)) cornerDecor(cx, W, H, u, 21, true);
       if (isCutPose(cp) && !cp.sheet.bust) { heroCover(cx, cp, W, H, u, col, B); return c; }
       const fw = W * 0.78, fh = H * 0.5, fx = (W - fw) / 2, fy = H * 0.09;
@@ -2084,9 +2147,11 @@
         blob: p.style === "sheet" || p.style === "text" ? null : p.file || null,
         art: p.style === "sheet" || p.style === "text" ? null : p.art,
         sheet: p.sheet ? { cut: p.sheet.cut, plain: p.sheet.plain, bust: p.sheet.bust, bg: p.sheet.bg, sid: p.sheet.sid } : null,
+        ai: p.ai ? { scene: p.ai.scene || "", cast: p.ai.cast || [], note: p.ai.note || "", seed: p.ai.seed || 0, lock: !!p.ai.lock, draft: !!p.ai.draft } : null,
       })),
       sheets: Object.entries(sheets).filter(([sid]) => used.has(sid)).map(([sid, v]) => ({ sid, blob: v.blob, opts: v.opts || null })),
       char: charPic ? charPic.blob : null,
+      coverAi: coverAi ? coverAi.file : null,
     };
     const meta = { id: S.projectId, name: S.name.trim(), order: S.order, count: S.pages.length, updated: Date.now() };
     try { await dbPut(rec, meta); } catch (e) { console.warn("studio save", e); return; }
@@ -2094,6 +2159,7 @@
   }
   async function restorePage(r) {
     const p = { id: r.id, style: r.style, text: r.text || "", custom: !!r.custom, layout: r.layout || "auto", file: r.blob || null, url: "", img: null, art: null, artImg: null, busy: false, sheet: r.sheet || undefined };
+    p.ai = r.ai || null;
     if (p.style === "sheet" && p.sheet) {
       p.art = S.sheetCut ? p.sheet.cut : p.sheet.plain;
       p.artImg = await loadImage(p.art);
@@ -2118,6 +2184,7 @@
     const pages = [];
     for (const r of rec.pages || []) { try { pages.push(await restorePage(r)); } catch (e) { console.warn("studio page", e); } }
     S.pages = pages;
+    await setCoverAi(rec.coverAi || null, true);
     if (S.cover >= S.pages.length) S.cover = 0;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(rec.state)); } catch { /* ignore */ }
     built = false;
@@ -2356,7 +2423,7 @@
       if (!k) warn(T("Your story box is empty", "صندوق القصة فارغ"), "#st-story");
       else if (k !== n) warn(T(`The story has ${k} parts but the book has ${n} pages`, `القصة فيها ${k} أجزاء لكن الكتاب فيه ${n} صفحات`), "#st-story");
     }
-    const cp = S.pages[S.cover];
+    const cp = coverPage();
     if (n && !(cp && cp.artImg)) warn(T("The cover has no picture: tap ⭐ on a page", "الغلاف بلا صورة: اضغط ⭐ على صفحة"), null);
     return out;
   }
@@ -2549,6 +2616,11 @@
       setPicture: (id, file) => { const p = S.pages.find((q) => q.id === id); return p && setPagePicture(p, file); },
       addSheet,
       setStory: (txt) => { const box = $("#st-story"); box.value = txt; box.dispatchEvent(new Event("input")); },
+      makePages: () => $("#st-make-pages").click(),
+      setCharacter: (file) => setCharacter(file),
+      setCover: (file) => setCoverAi(file),
+      save: () => save(),
+      repaint: () => paintPages(),
     },
     // every finished page as a canvas (used to make the home page sample book)
     sheets: async (W, H) => { await fontsReady(); return sheetList(false).map((s) => drawSheet(s, W, H)); } };

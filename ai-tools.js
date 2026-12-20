@@ -41,17 +41,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
         { id: "pages", label: T(`Pages (max ${MAX_PAGES})`, `عدد الصفحات (حتى ${MAX_PAGES})`), type: "number", value: 8 },
         { id: "idea", label: T("Idea (from the parent, or yours)", "الفكرة (من الأهل أو منك)"), type: "textarea", value: preIdea || idea || S.charNotes || "", rows: 3 },
       ],
-      run: (v) => AI().chat({
-        system: STORY_SYSTEM,
-        prompt: [
-          `Write the story in ${langName(v.lang)}.`,
-          `Hero: ${v.name || "the child"}, a ${v.age ? v.age + "-year-old" : "young"} ${v.hero}. Use the name often.`,
-          S.theme && S.theme !== "own" ? `Theme: ${S.theme}.` : "",
-          castLine() ? `Other characters who must all appear by name: ${castLine()}.` : "",
-          v.idea ? `Idea: ${v.idea}` : "Idea: a happy everyday adventure.",
-          `Exactly ${Math.max(3, Math.min(MAX_PAGES, +v.pages || 8))} paragraphs. The last one is a happy ending.`,
-        ].filter(Boolean).join("\n"),
-      }).then(tidyStory),
+      run: (v) => writeStory(v),
       actions: [{ label: T("📥 Use this story", "📥 استخدم هذه القصة"), onClick: (txt, close) => {
         STUDIO().ai.setStory(txt); close();
         say(T("📝 Story added. Press 📄 Make pages", "📝 أضفنا القصة. اضغط 📄 اصنع الصفحات"));
@@ -74,13 +64,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
       ],
       runLabel: T("💡 Give me 3 ideas", "💡 أعطني 3 أفكار"),
       run: async (v) => {
-        const out = await AI().chat({
-          temp: 0.9, json: true,
-          system: `You invent short picture-book story ideas for ${BRAND}\nKid-safe, warm, simple, each idea fits in ${MAX_PAGES} pages or fewer. Reply in JSON only.`,
-          prompt: `Hero: ${name}, a ${S.age ? S.age + "-year-old " : ""}${S.girl ? "girl" : "boy"}.\n${castLine() ? `Other characters who must all play a part: ${castLine()}.\n` : ""}${v.about ? `Include: ${v.about}\n` : ""}Write 3 different story ideas in ${v.lang === "ar" ? "Arabic" : "English"}. Each: a short title and 2 sentences (the problem or adventure, and the happy ending), using the characters' names.\nReply exactly: {"ideas": [{"title": "...", "idea": "..."}, {"title": "...", "idea": "..."}, {"title": "...", "idea": "..."}]}`,
-        });
-        ideas = (JSON.parse(out).ideas || []).slice(0, 3).map((x) => ({ title: stripRef(x.title), idea: stripRef(x.idea) })).filter((x) => x.idea);
-        if (!ideas.length) throw new Error(T("No ideas came back, press again", "لم تصل أفكار، اضغط مرة أخرى"));
+        ideas = await getIdeas(v);
         return ideas.map((x, i) => `${i + 1}. ${x.title}\n${x.idea}`).join("\n\n");
       },
       actions: [1, 2, 3].map((n) => ({ label: T(`✍️ Write idea ${n}`, `✍️ اكتب الفكرة ${n}`), onClick: (_, close) => {
@@ -88,6 +72,58 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
         if (!x) return say(T("Press 💡 first", "اضغط 💡 أولًا"));
         close(); storyDialog(`${x.title}: ${x.idea}`);
       } })),
+    });
+  }
+
+  /** ✨ the story text (no dialog): {name, age, hero, lang, pages, idea, model} */
+  async function writeStory(v) {
+    const S = STUDIO().state;
+    await castLoad();
+    return AI().chat({
+      system: STORY_SYSTEM, model: v.model,
+      prompt: [
+        `Write the story in ${langName(v.lang || S.lang)}.`,
+        `Hero: ${v.name || "the child"}, a ${v.age ? v.age + "-year-old" : "young"} ${v.hero || (S.girl ? "girl" : "boy")}. Use the name often.`,
+        S.theme && S.theme !== "own" ? `Theme: ${S.theme}.` : "",
+        castLine() ? `Other characters who must all appear by name: ${castLine()}.` : "",
+        v.idea ? `Idea: ${v.idea}` : "Idea: a happy everyday adventure.",
+        `Exactly ${Math.max(3, Math.min(MAX_PAGES, +v.pages || 8))} paragraphs. The last one is a happy ending.`,
+      ].filter(Boolean).join("\n"),
+    }).then(tidyStory);
+  }
+  /** 💡 3 ideas (no dialog): {about, lang} → [{title, idea}] */
+  async function getIdeas(v) {
+    const S = STUDIO().state;
+    await castLoad();
+    const name = String(S.name || "").trim() || "the hero";
+    const out = await AI().chat({
+      temp: 0.9, json: true,
+      system: `You invent short picture-book story ideas for ${BRAND}\nKid-safe, warm, simple, each idea fits in ${MAX_PAGES} pages or fewer. Reply in JSON only.`,
+      prompt: `Hero: ${name}, a ${S.age ? S.age + "-year-old " : ""}${S.girl ? "girl" : "boy"}.\n${castLine() ? `Other characters who must all play a part: ${castLine()}.\n` : ""}${v.about ? `Include: ${v.about}\n` : ""}Write 3 different story ideas in ${(v.lang || S.lang) === "ar" ? "Arabic" : "English"}. Each: a short title and 2 sentences (the problem or adventure, and the happy ending), using the characters' names.\nReply exactly: {"ideas": [{"title": "...", "idea": "..."}, {"title": "...", "idea": "..."}, {"title": "...", "idea": "..."}]}`,
+    });
+    const ideas = (JSON.parse(out).ideas || []).slice(0, 3).map((x) => ({ title: stripRef(x.title), idea: stripRef(x.idea) })).filter((x) => x.idea);
+    if (!ideas.length) throw new Error(T("No ideas came back, press again", "لم تصل أفكار، اضغط مرة أخرى"));
+    return ideas;
+  }
+
+  /** 💎 final polish with the bigger model (qwen3:14b): slower, better Arabic */
+  const BIG_MODEL = "qwen3:14b";
+  function polishDialog() {
+    const txt = document.getElementById("st-story").value.trim();
+    if (!txt) return say(T("Paste or write the story first 📝", "الصق القصة أو اكتبها أولًا 📝"));
+    const have = (AI().state.models || []).some((m) => m.startsWith(BIG_MODEL));
+    AI().dialog({
+      title: T("💎 Final polish", "💎 اللمسة الأخيرة"),
+      intro: have ? T("Uses the bigger model (qwen3:14b): about 2–4 minutes. Best for the last version.", "يستخدم النموذج الأكبر (qwen3:14b): حوالي 2–4 دقائق. للأفضل في النسخة الأخيرة.")
+        : T("The bigger model is not installed yet. In a terminal run: ollama pull qwen3:14b (9 GB), then press again.", "النموذج الأكبر غير مثبّت. في الطرفية شغّل: ollama pull qwen3:14b (9 جيجا) ثم اضغط مرة أخرى."),
+      fields: [{ id: "how", label: T("Anything special? (optional)", "أي طلب خاص؟ (اختياري)"), value: "" }],
+      runLabel: T("💎 Polish it", "💎 حسّنها"),
+      run: (v) => AI().chat({
+        temp: 0.3, model: BIG_MODEL,
+        system: "You are an expert children's book editor and a native speaker of the story's language. Make the text beautiful, correct and natural for young kids (perfect grammar, gender agreement, simple vivid words). Keep the same language, story, names and the same number of paragraphs (one blank line between them). Return ONLY the text.",
+        prompt: (v.how ? `Also: ${v.how}\n\n` : "") + txt,
+      }).then(tidyStory),
+      actions: [{ label: T("📥 Replace the story", "📥 استبدل القصة"), onClick: (t, close) => { STUDIO().ai.setStory(t); close(); say(T("💎 Story polished", "💎 تم تحسين القصة")); } }],
     });
   }
 
@@ -318,59 +354,6 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     finally { btn.disabled = false; btn.textContent = label; }
   }
 
-  /** 🖥️ all missing pages: one full scene per page, in order (about 1.5–2 min each) */
-  let stopAll = false;
-  async function makeAll(btn) {
-    const S = STUDIO().state;
-    if (!S.pages.length) return say(T("Press 📄 Make pages first", "اضغط 📄 اصنع الصفحات أولًا"));
-    if (btn.dataset.running) { stopAll = true; btn.textContent = T("Stopping after this page…", "نتوقف بعد هذه الصفحة…"); return; }
-    const todo = S.pages.filter((p) => p.style === "text");
-    if (!todo.length) return say(T("Every page has a picture ✅", "كل الصفحات فيها صور ✅"));
-    const label = btn.textContent;
-    btn.dataset.running = "1"; stopAll = false;
-    let done = 0;
-    for (const p of todo) {
-      if (stopAll || !S.pages.includes(p) || p.style !== "text") continue;
-      const no = S.pages.indexOf(p) + 1;
-      const card = document.querySelector(`[data-id="${p.id}"] .st-ai-make`) || btn;
-      btn.textContent = T(`⏹ Stop · page ${no} (${done + 1}/${todo.length})`, `⏹ إيقاف · صفحة ${no} (${done + 1}/${todo.length})`);
-      await makePage(card === btn ? document.createElement("button") : card, p.id);
-      if (p.style !== "text") done++;
-    }
-    delete btn.dataset.running; btn.textContent = label;
-    const left = S.pages.filter((p) => p.style === "text").length;
-    say(left ? T(`${done} pages made · ${left} still without a picture`, `صنعنا ${done} صفحات · باقي ${left} بلا صور`) : T(`✅ ${done} pages made: every page has a picture`, `✅ صنعنا ${done} صفحات: كل الصفحات فيها صور`));
-  }
-
-  /** a picture for one page: a full scene with the hero, the character photo as reference */
-  async function makePage(btn, id) {
-    const st = STUDIO().ai, h = hero(), char = st.character(), p = h.S.pages.find((q) => q.id === id);
-    if (!p) return;
-    const label = btn.textContent, set = (s) => (btn.textContent = "⏳ " + s);
-    btn.disabled = true;
-    try {
-      set(T("Reading the page…", "نقرأ الصفحة…"));
-      const i = h.S.pages.indexOf(p), prev = i > 0 ? h.S.pages[i - 1].text : "";
-      const plan = await sceneFor(p, prev), scene = plan.scene || stripRef(p.text).slice(0, 400);
-      // reference pictures: 1 = hero (when uploaded), then the other characters on this page (max 3 in all)
-      const others = plan.cast.filter((c) => c.photo).slice(0, char ? 2 : 3);
-      const refs = [...(char ? [char] : []), ...others.map((c) => c.photo)];
-      const who = [];
-      if (char) who.push(`The ${h.kid} in picture 1 is the hero.`);
-      others.forEach((c, k) => who.push(`The person in picture ${k + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"}${c.name ? " (" + shortName(c) + ")" : ""}${ageText(c) ? ", " + ageText(c) + ": draw them at that age and size next to the " + (h.age + h.kid).trim() : ""}.`));
-      const prompt = [
-        `Children's picture book illustration with a ${h.age}${h.kid} as the main character.`,
-        ...who,
-        refs.length ? `Keep exactly the same faces, hair, skin tones and outfits as the pictures, all drawn in the same book style. Each person appears once.` : "",
-        `Scene: ${scene}`,
-        `Style: ${styleOf()}. Full scene with a detailed fitting background, joyful, kid-friendly. No text, no letters, no speech bubbles, no borders, one single picture.`,
-      ].filter(Boolean).join("\n");
-      const blob = await AI().image({ kind: refs.length ? "edit" : "draw", photo: refs[0], photos: refs.slice(1), prompt, fresh: true, w: 1344, h: 960, onStep: set });
-      await st.setPicture(id, asFile(blob, "ai-page.png"));
-    } catch (e) { say("⚠️ " + (e.message || e)); }
-    finally { btn.disabled = false; btn.textContent = label; }
-  }
-
   function drawDialog() {
     const st = STUDIO().ai, S = STUDIO().state;
     const SIZES = { wide: [1344, 1024], square: [1024, 1024], tall: [1024, 1344] };
@@ -404,6 +387,15 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
+
+  /* ---------- shared with ai-book.js (plan, queue, cover, families, whole book) ---------- */
+  w.ToonariAIKit = {
+    T, say, asFile, BRAND, MAX_PAGES, stripRef, norm, hero, styleOf,
+    castLoad, castNamed: () => castNamed(), castDesc, shortName, ageText, onPage, sceneFor,
+    castSnapshot: () => cast.map(({ name, role, age, photo }) => ({ name, role, age, photo })),
+    castReplace: async (list) => { await castLoad(); cast.forEach((c) => c.url && URL.revokeObjectURL(c.url)); cast = list.slice(0, CAST_MAX).map((c, k) => ({ id: "c" + Date.now().toString(36) + k, name: c.name || "", role: c.role || "", age: c.age || "", photo: c.photo || null, url: c.photo ? URL.createObjectURL(c.photo) : "" })); await castSave(); const box = document.getElementById("st-ai-cast"); if (box) await paintCast(box); },
+    writeStory, getIdeas,
+  };
 
   /* ======================= Owner ======================= */
   const REPLY_SYSTEM = `You draft WhatsApp replies for the owner of ${BRAND}
@@ -474,16 +466,15 @@ Separate posts with a line containing only ---. Return ONLY the posts.`;
 
   /* ======================= clicks ======================= */
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("#st-ai-write, #st-ai-ideas, #st-ai-fix, #st-ai-sheet, #st-ai-all, #st-ai-draw, .st-ai-make, .own-ai-reply");
+    const b = e.target.closest("#st-ai-write, #st-ai-ideas, #st-ai-fix, #st-ai-polish, #st-ai-sheet, #st-ai-draw, .own-ai-reply");
     if (!b || !AI()) return;
     e.preventDefault();
     if (b.id === "st-ai-write") storyDialog();
     else if (b.id === "st-ai-ideas") ideasDialog();
     else if (b.id === "st-ai-fix") fixDialog();
+    else if (b.id === "st-ai-polish") polishDialog();
     else if (b.id === "st-ai-sheet") makeSheet(b);
-    else if (b.id === "st-ai-all") makeAll(b);
     else if (b.id === "st-ai-draw") drawDialog();
-    else if (b.classList.contains("st-ai-make")) { const card = b.closest("[data-id]"); if (card) makePage(b, card.dataset.id); }
     else if (b.classList.contains("own-ai-reply")) {
       const card = b.closest("[data-id]"), o = card && typeof ownerOrders !== "undefined" && ownerOrders.find((x) => String(x.id) === card.dataset.id);
       if (o) replyDialog(o);
