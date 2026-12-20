@@ -98,6 +98,19 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     } catch { return pages.map((_, i) => STUDIO().ai.basicPoses[i % 8]); }
   }
 
+  /** the text AI turns one paragraph (any language) into an English picture description of that moment */
+  async function sceneFor(p, prev) {
+    const h = hero();
+    try {
+      const out = await AI().chat({
+        temp: 0.3, json: true,
+        system: "You are an art director for children's picture books. You describe ONE illustration for one page. Reply in JSON only.",
+        prompt: `Hero: a ${h.age}${h.kid}${h.S.name ? " named " + h.S.name : ""}.\nPage text (may be Arabic): ${stripRef(p.text).slice(0, 500)}\n${prev ? "Previous page, for continuity only: " + stripRef(prev).slice(0, 200) + "\n" : ""}Describe the single most important moment of THIS page as one illustration, in English, max 45 words: where it happens, what the hero is doing and feeling, every other character or object the text mentions (animals, people, cake, balloons…) and what they do. No names, say "the ${h.kid}".\nReply exactly: {"scene": "..."}`,
+      });
+      return stripRef(JSON.parse(out).scene || "");
+    } catch { return ""; }
+  }
+
   /** one pose sheet for the next pages without a picture → Studio splits it onto those pages */
   async function makeSheet(btn, quiet) {
     const st = STUDIO().ai, h = hero(), char = st.character();
@@ -125,20 +138,28 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     finally { btn.disabled = false; btn.textContent = label; }
   }
 
-  /** 🖥️ all missing pages: one sheet after another until every page has a picture */
+  /** 🖥️ all missing pages: one full scene per page, in order (about 1.5–2 min each) */
+  let stopAll = false;
   async function makeAll(btn) {
-    const left = () => STUDIO().state.pages.filter((p) => p.style === "text").length;
-    if (!STUDIO().state.pages.length) return say(T("Press 📄 Make pages first", "اضغط 📄 اصنع الصفحات أولًا"));
-    if (!left()) return say(T("Every page has a picture ✅", "كل الصفحات فيها صور ✅"));
+    const S = STUDIO().state;
+    if (!S.pages.length) return say(T("Press 📄 Make pages first", "اضغط 📄 اصنع الصفحات أولًا"));
+    if (btn.dataset.running) { stopAll = true; btn.textContent = T("Stopping after this page…", "نتوقف بعد هذه الصفحة…"); return; }
+    const todo = S.pages.filter((p) => p.style === "text");
+    if (!todo.length) return say(T("Every page has a picture ✅", "كل الصفحات فيها صور ✅"));
     const label = btn.textContent;
-    for (let round = 1; round <= 4 && left(); round++) {
-      const before = left();
-      btn.textContent = T(`Sheet ${round}: ${before} pages left`, `ورقة ${round}: باقي ${before} صفحات`);
-      const ok = await makeSheet(btn, true);
-      btn.textContent = label;
-      if (!ok || left() >= before) break; // nothing was filled: stop, don't loop
+    btn.dataset.running = "1"; stopAll = false;
+    let done = 0;
+    for (const p of todo) {
+      if (stopAll || !S.pages.includes(p) || p.style !== "text") continue;
+      const no = S.pages.indexOf(p) + 1;
+      const card = document.querySelector(`[data-id="${p.id}"] .st-ai-make`) || btn;
+      btn.textContent = T(`⏹ Stop · page ${no} (${done + 1}/${todo.length})`, `⏹ إيقاف · صفحة ${no} (${done + 1}/${todo.length})`);
+      await makePage(card === btn ? document.createElement("button") : card, p.id);
+      if (p.style !== "text") done++;
     }
-    say(left() ? T(`⚠️ ${left()} pages still need a picture: press 🖥️ Make on them`, `⚠️ باقي ${left()} صفحات بلا صور: اضغط 🖥️ اصنع عليها`) : T("✅ Every page has a picture", "✅ كل الصفحات فيها صور"));
+    delete btn.dataset.running; btn.textContent = label;
+    const left = S.pages.filter((p) => p.style === "text").length;
+    say(left ? T(`${done} pages made · ${left} still without a picture`, `صنعنا ${done} صفحات · باقي ${left} بلا صور`) : T(`✅ ${done} pages made: every page has a picture`, `✅ صنعنا ${done} صفحات: كل الصفحات فيها صور`));
   }
 
   /** a picture for one page: a full scene with the hero, the character photo as reference */
@@ -148,13 +169,14 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     const label = btn.textContent, set = (s) => (btn.textContent = "⏳ " + s);
     btn.disabled = true;
     try {
-      const [pose] = await posesFor([p]).catch(() => [""]);
+      set(T("Reading the page…", "نقرأ الصفحة…"));
+      const i = h.S.pages.indexOf(p), prev = i > 0 ? h.S.pages[i - 1].text : "";
+      const scene = (await sceneFor(p, prev)) || stripRef(p.text).slice(0, 400);
       const prompt = [
-        `Children's picture book illustration${char ? ` of the ${h.kid} in the reference photo` : ` of a ${h.age}${h.kid}`}.`,
-        char ? `Keep exactly the same face, hair, skin tone and outfit as the photo.` : "",
-        `Scene: ${stripRef(p.text).slice(0, 400)}`,
-        pose ? `The ${h.kid}: ${pose}.` : "",
-        `Style: ${styleOf()}. Full scene with a fitting background, joyful, kid-friendly. No text, no letters, no speech bubbles, no borders.`,
+        `Children's picture book illustration${char ? `. The main character is the ${h.kid} in the reference photo` : ` with a ${h.age}${h.kid} as the main character`}.`,
+        char ? `Keep exactly the same face, hair, skin tone and outfit as the photo, drawn in the book style.` : "",
+        `Scene: ${scene}`,
+        `Style: ${styleOf()}. Full scene with a detailed fitting background, joyful, kid-friendly. No text, no letters, no speech bubbles, no borders, one single picture.`,
       ].filter(Boolean).join("\n");
       const blob = await AI().image({ kind: char ? "edit" : "draw", photo: char, prompt, fresh: true, w: 1344, h: 960, onStep: set });
       await st.setPicture(id, asFile(blob, "ai-page.png"));
