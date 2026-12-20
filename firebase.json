@@ -12,7 +12,9 @@
       ".mcp.json",
       "**/.*",
       "CLAUDE.md",
-      "README.md"
+      "README.md",
+      "SETUP-AI.md",
+      "start-ai.bat"
     ]
   },
   "auth": {

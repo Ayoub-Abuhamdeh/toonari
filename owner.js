@@ -113,6 +113,7 @@ async function ownerCheck() {
   document.getElementById("nav-owner").classList.toggle("hidden", !ownerIsAdmin);
   if (ownerIsAdmin) {
     ownerStartWatch();
+    if (window.ToonariAI) ToonariAI.ready(); // 🖥️ local AI on this PC (local-ai.js)
     // right after signing in, an owner lands on the orders page
     if (sessionStorage.getItem("toonari-just-signed-in") && ["", "#login", "#mybooks", "#home"].includes(location.hash)) location.hash = "#owner";
     if (ownerViewOpen()) renderOwner();
@@ -250,10 +251,11 @@ function paintOwner() {
     { id: "stats", label: `📊 ${ownerT("Stats")}` },
     { id: "coupons", label: `🏷️ ${ownerT("Coupons")}` },
     { id: "settings", label: `⚙️ ${ownerT("Shop settings")}` },
+    ...(window.ToonariAITab ? [{ id: "posts", label: `📣 ${ownerT("Posts")}` }] : []),
     { id: "errors", label: `🐞 ${ownerT("Errors")}${ownerErrors && ownerErrors.length ? ` <span class="own-n">${ownerErrors.length}</span>` : ""}` },
     { id: "owners", label: `🔑 ${ownerT("Owners")}` },
   ];
-  const paint = { errors: paintErrors, owners: paintAdmins, stats: paintStats, coupons: paintCoupons, settings: paintShop }[ownerTab] || paintOrders;
+  const paint = { errors: paintErrors, owners: paintAdmins, stats: paintStats, coupons: paintCoupons, settings: paintShop, posts: window.ToonariAITab && ToonariAITab.paint }[ownerTab] || paintOrders;
   const body = paint();
   root.innerHTML = `
     <div class="own-top">
@@ -269,6 +271,7 @@ function paintOwner() {
   if (ownerTab === "owners") wireAdmins(root);
   if (ownerTab === "coupons") wireCoupons(root);
   if (ownerTab === "settings") wireShop(root);
+  if (ownerTab === "posts" && window.ToonariAITab) ToonariAITab.wire(root);
 }
 
 /* ---------------- Orders tab ---------------- */
@@ -402,6 +405,7 @@ function ownerCard(o) {
       ${wa ? `<a class="cbtn cbtn-white" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
       ${c.phone ? `<a class="cbtn cbtn-white" href="tel:${ownerEsc(c.phone)}">📞 ${ownerT("Call")}</a>` : ""}
       ${wa ? `<a class="cbtn cbtn-sun own-update" href="https://wa.me/${wa}?text=${encodeURIComponent(ownerUpdateText(o))}" target="_blank" rel="noopener" title="${ownerT("Message the customer about this status")}">📣 ${ownerT("Send update")}</a>` : ""}
+      <button class="cbtn cbtn-white own-ai-reply ai-t" title="${ownerT("Draft a reply with the AI on this PC")}">✍️ ${ownerT("Draft reply")}</button>
       <button class="cbtn cbtn-white own-copy">📋 ${ownerT("Copy order")}</button>
       <button class="cbtn cbtn-grape own-studio">🎨 ${ownerT("Make in Studio")}</button>
     </footer>

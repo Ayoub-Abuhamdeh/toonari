@@ -1,0 +1,32 @@
+/* 🖥️ Local AI (local-ai.js + ai-tools.js). Theme variables, so dark theme works. */
+
+/* buttons that need the AI stay hidden until local-ai.js finds it on this PC */
+.ai-t, .ai-i { display: none !important; }
+body.ai-text .ai-t, body.ai-image .ai-i { display: revert !important; }
+body.ai-text button.ai-t, body.ai-image button.ai-i { display: inline-flex !important; }
+body.ai-text .own-ai-off { display: none; }
+
+.ai-pill {
+  position: fixed; inset-block-end: 14px; inset-inline-start: 14px; z-index: 60;
+  border: 2px solid var(--sand, #eee); background: var(--panel); color: var(--ink);
+  border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.ai-pill.hidden { display: none; }
+
+.ai-modal {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+.ai-card { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 10px; }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ai-head h3 { margin: 0; }
+.ai-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.ai-fields label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.ai-fields label:has(textarea) { grid-column: 1 / -1; }
+.ai-fields input, .ai-fields select, .ai-fields textarea, .ai-out { width: 100%; font: inherit; }
+.ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ai-out { min-height: 160px; }
+.ai-out.small { font-size: 13px; font-family: ui-monospace, monospace; }
+.ai-img { width: 100%; border-radius: 12px; }
+.ai-img.hidden, .ai-out.hidden, .ai-acts.hidden { display: none; }

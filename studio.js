@@ -46,6 +46,8 @@
     storybook: ["📖 Storybook", "classic children's storybook illustration, soft watercolor and colored pencil textures, gentle warm colors, hand-drawn feel"],
     cartoon: ["🎨 2D cartoon", "bright 2D cartoon illustration, clean bold outlines, flat cheerful colors, simple shapes"],
     pastel: ["🌸 Soft pastel", "dreamy soft pastel picture book art, light airy colors, gentle shading, cozy and calm"],
+    anime: ["🌟 Anime", "anime illustration style, clean line art, big expressive eyes, vibrant cel-shaded colors, soft glow, kid-friendly"],
+    comic: ["💥 Comic", "bright comic book style, bold black ink outlines, halftone shading, dynamic pose, punchy saturated colors"],
     coloring: ["🖍️ Coloring page", "black and white coloring page for kids, clean thick black outlines only, no shading, no gray, white background, big simple shapes to color"],
   };
   // page layouts: where the picture goes and where the words go
@@ -281,6 +283,8 @@
     <label>Paste the story. Each paragraph = one page (every new line = new page).<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-grape" id="st-make-pages">📄 Make pages</button>
+      <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-write">✨ Write story with AI</button>
+      <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-fix">🪄 Fix wording</button>
     </div>
     <p class="muted st-story-count" id="st-story-count"></p>
     <details class="st-more"><summary>📚 Saved stories</summary>
@@ -314,6 +318,8 @@
           <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
           <div class="st-char-side">
             <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Copy pose sheet prompt</button>
+            <button type="button" class="cbtn cbtn-grape st-small ai-i" id="st-ai-sheet">🖥️ Make pose sheet on this PC</button>
+            <button type="button" class="cbtn cbtn-white st-small ai-i" id="st-ai-draw">🎨 Draw from words on this PC</button>
             <p class="muted">Poses for the next pages without a picture, or 8 basic poses if there are no pages yet.</p>
             <p class="muted">or 📋 Prompt on one page for that page only.</p>
             <button type="button" class="cbtn cbtn-white st-small hidden" id="st-char-copy">📋 Copy character picture</button>
@@ -1087,6 +1093,7 @@
           <div class="st-tools">
             <button type="button" class="cbtn cbtn-white st-small st-pic">🖼️ Picture</button>
             <button type="button" class="cbtn cbtn-white st-small st-prompt">📋 Prompt</button>
+            <button type="button" class="cbtn cbtn-grape st-small st-ai-make ai-i" title="Make this page's picture on this PC">🖥️ Make</button>
             <button type="button" class="icon-btn st-cover" title="Use as cover">⭐</button>
             <select class="st-layout" aria-label="Page layout" title="Page layout"></select>
             <span class="st-tools-end">
@@ -2489,6 +2496,17 @@
 
   // for testing in the console
   window.ToonariStudio = { state: S, addFiles, render, checkBook, incoming,
+    // 🖥️ local AI (ai-studio.js): prompts, the character picture and where results go
+    ai: {
+      styles: ART_STYLES,
+      basicPoses: BASIC_POSES,
+      character: () => charPic && charPic.blob,
+      pagePrompt: async (id) => { await englishReady(); const i = S.pages.findIndex((p) => p.id === id); return i < 0 ? "" : promptFor(S.pages[i], i + 1); },
+      sheetPrompt: async () => { await englishReady(); return sheetPrompt(S.pages.length ? sheetPages() : BASIC_POSES.map((text) => ({ text }))); },
+      setPicture: (id, file) => { const p = S.pages.find((q) => q.id === id); return p && setPagePicture(p, file); },
+      addSheet,
+      setStory: (txt) => { const box = $("#st-story"); box.value = txt; box.dispatchEvent(new Event("input")); },
+    },
     // every finished page as a canvas (used to make the home page sample book)
     sheets: async (W, H) => { await fontsReady(); return sheetList(false).map((s) => drawSheet(s, W, H)); } };
   // first render last: everything above (consts too) must exist before build() runs
