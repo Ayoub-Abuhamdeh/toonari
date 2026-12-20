@@ -35,7 +35,8 @@ body.ai-text .own-ai-off { display: none; }
 #st-ai-cast { display: contents !important; }
 .st-cast-item .st-char-info { display: grid; gap: 6px; }
 .st-cast-item input { min-width: 0; inline-size: 100%; font: inherit; font-size: 14px; padding: 7px 10px; }
-.st-cast-del { position: absolute; inset-block-start: -12px; inset-inline-end: -12px; transform: scale(0.8); z-index: 1; }
+.st-cast-del { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; transform: scale(0.75); z-index: 1; }
+.st-cast-item .st-char-info { padding-inline-end: 34px; }
 .st-cast-add { cursor: pointer; border-style: dashed !important; text-align: start; font: inherit; color: inherit; place-content: center; }
 .st-cast-add b { font-size: 16px; }
 
@@ -111,3 +112,5 @@ body.st-mode-local:not(.ai-text) .st-local-off { display: block; }
 /* mode switches last, so they win over the ai-text / ai-image rules */
 body:not(.st-mode-local) .studio .only-local { display: none !important; }
 body:not(.st-mode-tools) .studio .only-tools { display: none !important; }
+.st-cast-item { grid-template-columns: 80px minmax(0, 1fr); }
+.st-cast-item .st-char-pic { inline-size: 80px; }

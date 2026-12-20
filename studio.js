@@ -327,7 +327,7 @@
     <h3><span class="st-n">3</span> <span>Story</span></h3>
     <p class="st-help">One paragraph = one page (up to 10). Short sentences, one clear moment per page.</p>
     <div class="st-ai-bar only-local ai-t">
-      <div class="st-bar-text"><b>Write with the local AI</b><span class="muted">Ideas use the characters from step 2. Final polish uses the bigger model: slower (2–4 min), best for Arabic.</span></div>
+      <div class="st-bar-text"><b>Write with the local AI</b><span class="muted">Write the story plans the book first, then writes every page (about 1 minute). Arabic books use the ALLaM model when it is installed. Final polish uses the bigger model: slower (2–4 min).</span></div>
       <div class="st-bar-btns">
         <button type="button" class="cbtn cbtn-white" id="st-ai-ideas">Suggest 3 ideas</button>
         <button type="button" class="cbtn cbtn-grape" id="st-ai-write">Write the story</button>
