@@ -61,6 +61,7 @@
     document.body.classList.toggle("ai-text", state.text);
     document.body.classList.toggle("ai-image", state.image);
     paintPill();
+    document.dispatchEvent(new CustomEvent("toonari-ai", { detail: { text: state.text, image: state.image } }));
     return { text: state.text, image: state.image };
   }
   function ready() {
@@ -310,6 +311,7 @@
         ${intro ? `<p class="muted">${esc(intro)}</p>` : ""}
         <div class="ai-fields">${fields.map((f) => {
           const v = esc(f.value == null ? "" : f.value);
+          if (f.type === "note") return `<p class="muted small"><b>${esc(f.label)}:</b> ${v}</p>`;
           const input = f.type === "textarea" ? `<textarea id="ai-f-${f.id}" rows="${f.rows || 3}" dir="auto">${v}</textarea>`
             : f.type === "select" ? `<select id="ai-f-${f.id}">${f.options.map(([o, l]) => `<option value="${esc(o)}"${String(o) === String(f.value) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`
             : `<input id="ai-f-${f.id}" type="${f.type || "text"}" value="${v}" dir="auto" />`;
@@ -341,7 +343,7 @@
     };
     box.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => actions[+b.dataset.act].onClick(value(), close)));
     $$(".ai-run").onclick = async () => {
-      const vals = Object.fromEntries(fields.map((f) => [f.id, $$(`#ai-f-${f.id}`).value]));
+      const vals = Object.fromEntries(fields.filter((f) => f.type !== "note").map((f) => [f.id, $$(`#ai-f-${f.id}`).value]));
       const btn = $$(".ai-run");
       btn.disabled = true; status.textContent = T("Thinking… (first run loads the model, ~30s)", "نفكر… (أول مرة تحميل النموذج ~30 ث)");
       const t0 = Date.now();
@@ -385,6 +387,7 @@
         { id: "ollama", label: "Ollama URL", value: c.ollama },
         { id: "comfy", label: "ComfyUI URL", value: c.comfy },
         { id: "textModel", label: T("Text model", "نموذج النص"), type: "select", value: c.textModel, options: [...new Set([c.textModel, ...state.models])].map((m) => [m, m]) },
+        { id: "_arabic", label: T("Arabic writer", "كاتب العربية"), type: "note", value: state.models.some((m) => /allam/i.test(m)) ? T("ALLaM installed: used for Arabic stories", "ALLaM مثبت: يُستخدم للقصص العربية") : T("ALLaM not installed: Arabic uses the text model (weaker). See SETUP-AI.md", "ALLaM غير مثبت: العربية تستخدم نموذج النص (أضعف). راجع SETUP-AI.md") },
         { id: "editUnet", label: T("Picture edit model", "نموذج تعديل الصور"), type: "select", value: c.editUnet, options: opt(unets, c.editUnet) },
         { id: "drawUnet", label: T("Picture from words model", "نموذج الرسم من الكلمات"), type: "select", value: c.drawUnet, options: opt(unets, c.drawUnet) },
         { id: "clip", label: "Text encoder", type: "select", value: c.clip, options: opt(f.clip, c.clip) },

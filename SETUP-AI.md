@@ -12,6 +12,8 @@ AI buttons show only when the programs are running and you are signed in as owne
    ollama pull qwen3:8b
    ```
    Optional, smarter but slower: `ollama pull qwen3:14b` (pick it later in 🖥️ AI settings).
+   **Arabic stories (recommended):** `ollama pull hf.co/bartowski/ALLaM-AI_ALLaM-7B-Instruct-preview-GGUF:Q4_K_M` (~4.5 GB, Apache-2.0).
+   Toonari uses it by itself for Arabic books (it writes much better Arabic than Qwen); English stays on Qwen.
 
 ## 2. Pictures (ComfyUI) — 1 hour + downloads (~25 GB)
 

@@ -19,10 +19,20 @@
   const langName = (l) => (l === "ar" ? "Arabic (simple Modern Standard Arabic a child understands)" : "English");
 
   /* ======================= Studio ======================= */
-  const STORY_SYSTEM = `You write short picture-book stories for young children for ${BRAND}
-Rules: warm, simple, positive and safe. No violence, nothing scary, no romance, no brands, no real people.
-Each paragraph is one book page: 1 to 3 short sentences that show one moment that is easy to draw.
-Return ONLY the story paragraphs, separated by one blank line. No title, no numbers, no notes, no markdown.`;
+  // what a good picture book does (shared by the local writer and the ChatGPT prompt)
+  const STORY_RULES = `How to write it:
+- Shape: page 1 shows the hero and a wish or a small problem. The middle pages are 2 or 3 tries or adventure steps that build up. One page is the turning point. The last page is a warm, happy ending that echoes the first page.
+- Every page is a different moment with something to see: change the place, the action or who is there, so each page makes a different picture.
+- The hero solves the problem (friends and family can help); not magic alone, not an adult doing it.
+- Every named character does something that matters to the story.
+- Short sentences, simple everyday words, actions and feelings. A small repeated phrase or sound that kids can say along is welcome.
+- Kind and safe: no violence, nothing scary, no romance, no brands, no real people.
+- Arabic: simple Modern Standard Arabic, correct gender and number agreement, no rare words, no tashkeel.`;
+  const STORY_SYSTEM = `You are an award-winning children's picture-book author writing for ${BRAND}
+${STORY_RULES}
+Return ONLY the story paragraphs, one paragraph per page, separated by one blank line. No title, no numbers, no notes, no markdown.`;
+  /** sentence length by age: little kids get less text per page */
+  const perPage = (age) => { const a = parseInt(age, 10); return !a ? "1 to 3 short sentences" : a <= 4 ? "1 or 2 very short sentences (max 15 words)" : a <= 7 ? "2 or 3 short sentences (max 30 words)" : "3 or 4 sentences (max 45 words)"; };
 
   const MAX_PAGES = 10;
   async function storyDialog(preIdea) {
@@ -76,20 +86,82 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   }
 
   /** ✨ the story text (no dialog): {name, age, hero, lang, pages, idea, model} */
+  /** the model that writes Arabic best on this PC: ALLaM if installed (tested: far better Arabic than Qwen), else the normal one */
+  const arabicModel = () => (AI().state.models || []).find((m) => /allam/i.test(m)) || "";
+  const SAFE = "Kind and safe: no violence, nothing scary, no romance, no brands, no real people. Small children never use knives, scissors, the stove or fire, and are never alone outside.";
+  let lastOutline = null; // the page plan of the last story written (ai-book uses it for scenes)
+
+  /**
+   * ✨ the story (no dialog), in two steps like a real author:
+   * 1. plan the book in English: title, refrain, and one beat per page (where, what happens, feeling)
+   * 2. write the pages from that plan, in the book's language (Arabic: the Arabic model when installed)
+   * v: {name, age, hero, lang, pages, idea, model}
+   */
   async function writeStory(v) {
     const S = STUDIO().state;
     await castLoad();
-    return AI().chat({
-      system: STORY_SYSTEM, model: v.model,
+    const n = Math.max(3, Math.min(MAX_PAGES, +v.pages || 8)), lang = v.lang || S.lang, age = v.age || S.age;
+    const kid = v.hero || (S.girl ? "girl" : "boy");
+    const plan = JSON.parse(await AI().chat({
+      temp: 0.8, json: true, model: v.model,
+      system: `You are an award-winning children's picture-book author and editor. You plan picture books page by page. Reply in JSON only.`,
       prompt: [
-        `Write the story in ${langName(v.lang || S.lang)}.`,
-        `Hero: ${v.name || "the child"}, a ${v.age ? v.age + "-year-old" : "young"} ${v.hero || (S.girl ? "girl" : "boy")}. Use the name often.`,
+        `Plan a picture book of exactly ${n} pages.`,
+        `Hero: ${(lang === "ar" && S.name) || v.name || "the child"}, a ${age ? age + "-year-old" : "young"} ${kid}.`,
+        castNamed().length ? `Other characters who must all play a part: ${castNamed().map((c) => `${nameIn(c, "en")}${castDesc(c) ? " (" + castDesc(c) + ")" : ""}`).join(", ")}.` : "",
         S.theme && S.theme !== "own" ? `Theme: ${S.theme}.` : "",
-        castLine() ? `Other characters who must all appear by name: ${castLine()}.` : "",
-        v.idea ? `Idea: ${v.idea}` : "Idea: a happy everyday adventure.",
-        `Exactly ${Math.max(3, Math.min(MAX_PAGES, +v.pages || 8))} paragraphs. The last one is a happy ending.`,
+        `Idea: ${v.idea || "a happy everyday adventure"}`,
+        `Picture-book shape: page 1 = the hero and a wish or small problem; the middle pages = tries that build up, with small funny setbacks; page ${n - 1} = the turning point where the hero has the idea that works (others can help); page ${n} = a warm happy ending that echoes page 1.`,
+        "Every page must be a different picture: a different place, action or moment, with something clear to see.",
+        SAFE,
+        "Give a short catchy title, a refrain (a short phrase kids can repeat, used on 3 or more pages), and for each page: where, what happens (one visible action), and the feeling.",
+        `Reply exactly: {"title": "...", "refrain": "...", "pages": [{"where": "...", "happens": "...", "feeling": "..."}]} with ${n} items.`,
       ].filter(Boolean).join("\n"),
-    }).then(tidyStory);
+    }));
+    lastOutline = { project: S.projectId, title: plan.title || "", pages: plan.pages || [] };
+    const planText = JSON.stringify(plan);
+    const names = [v.name, ...castNamed().map((c) => nameIn(c, lang))].filter(Boolean).join(lang === "ar" ? "، " : ", ");
+    let out;
+    if (lang === "ar") {
+      out = await AI().chat({
+        temp: 0.6, json: true, model: v.model || arabicModel(),
+        system: "أنت كاتبة قصص أطفال مصورة حائزة على جوائز. تكتبين بالعربية الفصحى البسيطة للأطفال. أجيبي بصيغة JSON فقط.",
+        prompt: [
+          `اكتبي نص هذا الكتاب المصور بالعربية الفصحى البسيطة لطفل عمره ${age || 5} سنوات، صفحة لكل عنصر، باتباع الخطة بالترتيب نفسه.`,
+          `كل صفحة: ${perPageAr(age)}.`,
+          "اكتبي بأسلوب حيّ: أفعال نابضة، كلمة صوت أو لمسة طريفة أحيانًا، وحوار قصير عند الحاجة. أظهري المشاعر بالأفعال والوجوه، ولا تكتبي \"شعرت بـ\".",
+          `استخدمي الفعل الماضي، وراعي التذكير والتأنيث، واكتبي الأسماء كما هي بالعربية تمامًا (${names}). لا كلمات أجنبية ولا تشكيل.`,
+          "كرري اللازمة (جملة قصيرة يرددها الأطفال) في 3 صفحات على الأقل.",
+          "الخطة (بالإنجليزية):", planText,
+          `أجيبي هكذا تمامًا: {"title": "...", "pages": ["...", "..."]} مع ${n} عناصر.`,
+        ].join("\n"),
+      });
+    } else {
+      out = await AI().chat({
+        temp: 0.75, json: true, model: v.model,
+        system: "You are an award-winning children's picture-book author. Reply in JSON only.",
+        prompt: [
+          `Write the text of this picture book in ${langName(lang)}, one entry per page, following the plan exactly (same events, same order).`,
+          `Each page: ${perPage(age)}.`,
+          "Write like a real picture book: lively verbs, a sound word or a little joke now and then, short dialogue where it helps, sentences that flow (not choppy). SHOW feelings through actions and faces (she stomps, he giggles, her eyes shine); never write \"she feels ...\".",
+          `Use the names often (${names}). Use the refrain on 3 or more pages.`,
+          "Plan:", planText,
+          `Reply exactly: {"title": "...", "pages": ["...", "..."]} with ${n} items.`,
+        ].join("\n"),
+      });
+    }
+    const book = JSON.parse(out);
+    const pages = (book.pages || []).map((x) => stripRef(typeof x === "string" ? x : x.text || "")).filter(Boolean);
+    if (book.title) { lastOutline.title = stripRef(book.title); setTitle(lastOutline.title); }
+    return pages.join("\n\n");
+  }
+  const perPageAr = (age) => { const a = parseInt(age, 10); return !a ? "من جملة إلى ثلاث جمل قصيرة" : a <= 4 ? "جملة أو جملتان قصيرتان جدًا (15 كلمة على الأكثر)" : a <= 7 ? "جملتان أو ثلاث جمل قصيرة (30 كلمة على الأكثر)" : "ثلاث أو أربع جمل (45 كلمة على الأكثر)"; };
+  /** put the story's title on the cover, unless the owner typed their own */
+  function setTitle(title) {
+    const el = document.getElementById("st-title"), S = STUDIO().state;
+    if (!title || S.titleCustom) return;
+    S.title = title; if (el) el.value = title;
+    STUDIO().ai.save();
   }
   /** 💡 3 ideas (no dialog): {about, lang} → [{title, idea}] */
   async function getIdeas(v) {
@@ -104,6 +176,27 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     const ideas = (JSON.parse(out).ideas || []).slice(0, 3).map((x) => ({ title: stripRef(x.title), idea: stripRef(x.idea) })).filter((x) => x.idea);
     if (!ideas.length) throw new Error(T("No ideas came back, press again", "لم تصل أفكار، اضغط مرة أخرى"));
     return ideas;
+  }
+
+  /** story prompt for ChatGPT / Gemini (Other tools mode): same rules as the local writer */
+  async function copyStoryPrompt() {
+    const S = STUDIO().state;
+    await castLoad();
+    const name = (S.lang === "ar" && String(S.nameAr || "").trim()) || String(S.name || "").trim() || "the child";
+    const idea = String(S.charNotes || "").trim() || (String(S.story || "").trim().length < 300 ? String(S.story || "").trim() : "");
+    const txt = [
+      `Write a children's picture-book story in ${langName(S.lang)}.`,
+      `Hero: ${name}, a ${S.age ? S.age + "-year-old" : "young"} ${S.girl ? "girl" : "boy"}. Use the name often.`,
+      castLine() ? `Other characters who must all appear by name: ${castLine()}.` : "",
+      S.theme && S.theme !== "own" ? `Theme: ${S.theme}.` : "",
+      idea ? `Idea: ${idea}` : "",
+      "",
+      STORY_RULES,
+      `Exactly 8 paragraphs (pages). Each page: ${perPage(S.age)}.`,
+      "Return ONLY the paragraphs, separated by one empty line. No title, no numbers.",
+    ].filter(Boolean).join("\n").replace("\nHow to write it:", "\n\nHow to write it:").replace(S.lang === "ar" ? "@@" : /\n- Arabic:[^\n]*/, "");
+    try { await navigator.clipboard.writeText(txt); say(T("Story prompt copied: paste it in ChatGPT or Gemini", "نسخنا أمر القصة: الصقه في ChatGPT أو Gemini")); }
+    catch { AI() ? AI().dialog({ title: T("Story prompt", "أمر القصة"), run: async () => txt, runLabel: T("Show", "اعرض") }) : alert(txt); }
   }
 
   /** 💎 final polish with the bigger model (qwen3:14b): slower, better Arabic */
@@ -128,7 +221,12 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   }
 
   /** one blank line between paragraphs, no numbering */
-  const tidyStory = (t) => t.split(/\n\s*\n|\n(?=\s*\d+[.)-]\s)/).map((p) => p.replace(/^\s*(\d+[.)-]|[-*•])\s*/, "").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n\n");
+  const tidyStory = (t) => {
+    const s = String(t || "").trim();
+    // no blank lines at all → every line is a page
+    const parts = /\n\s*\n/.test(s) ? s.split(/\n\s*\n|\n(?=\s*\d+[.)-]\s)/) : s.split(/\n+/);
+    return parts.map((p) => p.replace(/^\s*(\d+[.)-]|[-*•])\s*/, "").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n\n");
+  };
 
   function fixDialog() {
     const txt = document.getElementById("st-story").value.trim();
@@ -196,7 +294,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   async function castSave() {
     try {
       const db = await castDb();
-      db.transaction("cast", "readwrite").objectStore("cast").put({ id: castKey, list: cast.map(({ id, name, role, age, photo }) => ({ id, name, role, age, photo })) });
+      db.transaction("cast", "readwrite").objectStore("cast").put({ id: castKey, list: cast.map(({ id, name, role, age, looks, photo }) => ({ id, name, role, age, looks, photo })) });
     } catch { /* ignore */ }
   }
   const esc = (t) => String(t || "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -210,12 +308,13 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
           <div class="st-char-info">
             <input type="text" class="st-cast-name" maxlength="30" dir="auto" placeholder="${T("Name, e.g. Omar / عمر", "الاسم، مثلًا: عمر / Omar")}" value="${esc(c.name)}" />
             <input type="text" class="st-cast-role" maxlength="40" dir="auto" placeholder="${T("Who? e.g. little brother, mom", "من؟ مثلًا: الأخ الصغير، الأم")}" value="${esc(c.role)}" />
+            ${c.photo ? "" : `<input type="text" class="st-cast-looks" maxlength="140" dir="auto" placeholder="${T("Looks (no photo): e.g. short curly black hair, blue striped T-shirt", "الشكل (بلا صورة): مثلًا شعر أسود مجعد قصير، قميص أزرق مخطط")}" value="${esc(c.looks)}" />`}
             <label class="st-cast-agebox"><span class="muted">${T("Age", "العمر")}</span><input type="number" class="st-cast-age" min="0" max="99" inputmode="numeric" placeholder="${T("e.g. 3", "مثلًا 3")}" value="${esc(c.age)}" /></label>
           </div>
           <button type="button" class="icon-btn st-cast-del" title="${T("Remove", "احذف")}">🗑️</button>
           ${c.url ? `<button type="button" class="icon-btn st-cast-copy" title="${T("Copy picture (to paste in ChatGPT / Gemini)", "انسخ الصورة (للصق في ChatGPT / Gemini)")}">📋</button>` : ""}
         </div>`).join("")}
-      ${cast.length < CAST_MAX ? `<button type="button" class="st-char-card st-cast-add"><span class="st-char-no">${cast.length + 2}</span><b>➕ ${T("Add a character", "أضف شخصية")}</b><span class="muted">${T("Brother, mom, a friend… with a photo. Write their name in the story and they appear in its pictures.", "أخ، أم، صديق… مع صورة. اكتب اسمه في القصة فيظهر في صورها.")}</span></button>` : ""}
+      ${cast.length < CAST_MAX ? `<button type="button" class="st-char-card st-cast-add"><span class="st-char-no">${cast.length + 2}</span><b>➕ ${T("Add a character", "أضف شخصية")}</b><span class="muted">${T("Brother, mom, a friend… A photo is best; without one, describe their looks. Write their name in the story and they appear in its pictures.", "أخ، أم، صديق… الصورة أفضل؛ وبدونها اكتب شكله. اكتب اسمه في القصة فيظهر في صورها.")}</span></button>` : ""}
       <input type="file" class="st-cast-file" accept="image/*" hidden />`;
     paintHeroName();
   }
@@ -233,7 +332,10 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   document.addEventListener("click", (e) => {
     const box = e.target.closest("#st-ai-cast");
     if (!box) return;
-    if (e.target.closest(".st-cast-add")) { castPickFor = "new"; box.querySelector(".st-cast-file").click(); }
+    if (e.target.closest(".st-cast-add")) { // photo is optional: add the card now, the photo box is on it
+      cast.push({ id: "c" + Date.now().toString(36), name: "", role: "", age: "", looks: "", photo: null, url: "" });
+      castSave(); paintCast(box).then(() => { const n = box.querySelectorAll(".st-cast-item .st-cast-name"); if (n.length) n[n.length - 1].focus(); });
+    }
     const item = e.target.closest(".st-cast-item");
     if (item && e.target.closest(".st-cast-pic")) { castPickFor = item.dataset.cid; box.querySelector(".st-cast-file").click(); }
     if (item && e.target.closest(".st-cast-copy")) {
@@ -263,6 +365,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     if (e.target.classList.contains("st-cast-name")) c.name = e.target.value.trim();
     if (e.target.classList.contains("st-cast-role")) c.role = e.target.value.trim();
     if (e.target.classList.contains("st-cast-age")) c.age = e.target.value.trim();
+    if (e.target.classList.contains("st-cast-looks")) c.looks = e.target.value.trim();
     clearTimeout(c._t); c._t = setTimeout(castSave, 400);
   });
   // paint the box whenever Studio (re)draws it, or another book is opened
@@ -280,6 +383,8 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   document.addEventListener("click", (e) => { if (e.target.closest("#st-girl, #st-lang")) setTimeout(paintHeroName, 0); });
   const castNamed = () => cast.filter((c) => c.name);
   const shortName = (c) => String(c.name || "").split(/[\/,،|]/)[0].trim();
+  /** the spelling of a name for one language: "Omar / عمر" → "عمر" in Arabic, "Omar" otherwise */
+  const nameIn = (c, lang) => { const parts = String(c.name || "").split(/[\/,،|]/).map((x) => x.trim()).filter(Boolean), ar = parts.find((x) => /[\u0600-\u06FF]/.test(x)), lat = parts.find((x) => !/[\u0600-\u06FF]/.test(x)); return (lang === "ar" ? ar : lat) || parts[0] || ""; };
   const ageText = (c) => { const a = parseInt(c.age, 10); return a >= 0 && a < 100 ? (a === 0 ? "a baby" : `${a} years old`) : ""; };
   /** "little brother, 3 years old" */
   const castDesc = (c) => [c.role, ageText(c)].filter(Boolean).join(", ");
@@ -392,8 +497,10 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   w.ToonariAIKit = {
     T, say, asFile, BRAND, MAX_PAGES, stripRef, norm, hero, styleOf,
     castLoad, castNamed: () => castNamed(), castDesc, shortName, ageText, onPage, sceneFor,
-    castSnapshot: () => cast.map(({ name, role, age, photo }) => ({ name, role, age, photo })),
-    castReplace: async (list) => { await castLoad(); cast.forEach((c) => c.url && URL.revokeObjectURL(c.url)); cast = list.slice(0, CAST_MAX).map((c, k) => ({ id: "c" + Date.now().toString(36) + k, name: c.name || "", role: c.role || "", age: c.age || "", photo: c.photo || null, url: c.photo ? URL.createObjectURL(c.photo) : "" })); await castSave(); const box = document.getElementById("st-ai-cast"); if (box) await paintCast(box); },
+    castSnapshot: () => cast.map(({ name, role, age, looks, photo }) => ({ name, role, age, looks, photo })),
+    castSetLooks: async (c, looks) => { c.looks = looks; await castSave(); },
+    lastOutline: () => lastOutline,
+    castReplace: async (list) => { await castLoad(); cast.forEach((c) => c.url && URL.revokeObjectURL(c.url)); cast = list.slice(0, CAST_MAX).map((c, k) => ({ id: "c" + Date.now().toString(36) + k, name: c.name || "", role: c.role || "", age: c.age || "", looks: c.looks || "", photo: c.photo || null, url: c.photo ? URL.createObjectURL(c.photo) : "" })); await castSave(); const box = document.getElementById("st-ai-cast"); if (box) await paintCast(box); },
     writeStory, getIdeas,
   };
 
@@ -466,7 +573,8 @@ Separate posts with a line containing only ---. Return ONLY the posts.`;
 
   /* ======================= clicks ======================= */
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("#st-ai-write, #st-ai-ideas, #st-ai-fix, #st-ai-polish, #st-ai-sheet, #st-ai-draw, .own-ai-reply");
+    const b = e.target.closest("#st-copy-story-prompt, #st-ai-write, #st-ai-ideas, #st-ai-fix, #st-ai-polish, #st-ai-sheet, #st-ai-draw, .own-ai-reply");
+    if (b && b.id === "st-copy-story-prompt") { e.preventDefault(); copyStoryPrompt(); return; }
     if (!b || !AI()) return;
     e.preventDefault();
     if (b.id === "st-ai-write") storyDialog();

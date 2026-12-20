@@ -110,8 +110,67 @@
   function lockedPage(except) {
     return S().pages.find((q) => q !== except && q.ai && q.ai.lock && q.file);
   }
-  async function drawPage(p, { draft = opts().drafts, onStep = () => {} } = {}) {
+  /* ---------------- 🎬 the picture prompt ----------------
+   * Tested on the RTX 4060 with Qwen-Image-Edit (Dec 2026): a short "art director" brief
+   * (camera, who is who, size, style) gives cleaner full-scene pages than a long list of rules.
+   * Characters with no photo get fixed looks (written once, saved), so they stay the same on every page.
+   */
+  const heroKey = () => `toonari-ai-hero-looks-${S().projectId || "book"}`;
+  async function looksFor(list) {
+    const k = K(), need = list.filter((c) => !c.looks);
+    if (!need.length) return;
+    const ask = need.map((c, i) => `${i + 1}. ${c.kid ? c.kid : (c.role || "a character")}${c.age ? ", " + c.age : ""}`).join("\n");
+    try {
+      const r = JSON.parse(await AI().chat({ json: true, temp: 0.7, prompt: `Give each children's book character a simple, memorable look an illustrator can repeat on every page: hair (color, length, style), skin tone, and one outfit with one clear color each. Max 20 words each, English, no names.\n${ask}\nReply exactly: {"looks": ["...", "..."]}` }));
+      need.forEach((c, i) => { const l = String((r.looks || [])[i] || "").trim(); if (l) c.looks = l; });
+      for (const c of need) if (c.save) await c.save(c.looks);
+    } catch { /* a look is nice to have, never block the picture */ }
+  }
+  const sizeLine = (heroAge, c) => {
+    const a = parseInt(c.age, 10), h = parseInt(heroAge, 10);
+    if (!(a >= 0)) return "";
+    if (a >= 16) return "an adult, much taller than the children";
+    if (h > 0 && a < h) return a <= 1 ? "a baby" : `smaller than the hero, about ${Math.round(Math.min(0.95, Math.max(0.5, (a + 3) / (h + 3))) * 100 / 5) * 5}% of the hero's height`;
+    if (h > 0 && a > h) return "a little taller than the hero";
+    return "";
+  };
+  /** who is in the picture: refs (photos in order) + text lines for the prompt */
+  async function castBrief(onlyNames, { cover = false } = {}) {
     const k = K(), st = ST().ai, h = k.hero(), char = st.character();
+    await k.castLoad();
+    const all = k.castNamed(), others = onlyNames ? all.filter((c) => onlyNames.includes(k.shortName(c))) : all;
+    const withPhoto = others.filter((c) => c.photo).slice(0, char ? 2 : 3);
+    const noPhoto = others.filter((c) => !withPhoto.includes(c));
+    const heroAge = S().age;
+    // fixed looks: hero with no photo + characters with no photo
+    let heroLooks = "";
+    try { heroLooks = localStorage.getItem(heroKey()) || ""; } catch { /* ignore */ }
+    const todo = noPhoto.map((c) => ({ role: c.role, age: k.ageText(c), looks: c.looks, save: (l) => k.castSetLooks(c, l) }));
+    if (!char) todo.unshift({ kid: `${h.age}${h.kid}`, looks: heroLooks, save: (l) => { try { localStorage.setItem(heroKey(), l); } catch { /* ignore */ } } });
+    await looksFor(todo);
+    if (!char) heroLooks = todo.shift().looks || "";
+    const refs = [...(char ? [char] : []), ...withPhoto.map((c) => c.photo)];
+    const lines = [];
+    const heroWho = `the ${h.kid}`;
+    if (char) lines.push(`The hero is the ${h.kid} from picture 1: keep ${h.her} face, hairstyle, hair color, skin tone and clothes exactly${heroAge ? `, as a ${heroAge}-year-old` : ""}${cover ? ", in the front and center" : ""}.`);
+    else lines.push(`The hero is a ${h.age}${h.kid}${heroLooks ? ": " + heroLooks : ""}${cover ? ", in the front and center" : ""}.`);
+    withPhoto.forEach((c, j) => {
+      const size = sizeLine(heroAge, c);
+      lines.push(`${c.role ? `The hero's ${c.role}` : "Another main character"} is the person from picture ${j + (char ? 2 : 1)}: keep their face, hair, skin tone and clothes exactly${k.ageText(c) ? `, drawn as ${k.ageText(c)}` : ""}${size ? ", " + size : ""}.`);
+    });
+    noPhoto.forEach((c) => {
+      const size = sizeLine(heroAge, c);
+      lines.push(`${c.role ? `The hero's ${c.role}` : "Another main character"}${k.ageText(c) ? `, ${k.ageText(c)}` : ""}${size ? `, ${size}` : ""}${c.looks ? ": " + c.looks : ""}.`);
+    });
+    return { refs, lines, count: 1 + others.length, heroWho };
+  }
+  const camera = (n) => n > 1
+    ? `Camera: wide shot at the children's eye level, all ${n} characters fully visible head to toe, placed slightly off-center, clear simple background with a few details from the scene.`
+    : "Camera: medium-wide shot at the child's eye level, the hero fully visible head to toe, placed slightly off-center, clear simple background with a few details from the scene.";
+  const LOOK = (k) => `Art style: ${k.styleOf()}. Soft warm light, clean shapes, expressive happy faces, appealing proportions for a kids' book.`;
+
+  async function drawPage(p, { draft = opts().drafts, onStep = () => {} } = {}) {
+    const k = K(), st = ST().ai;
     const a = ai(p);
     if (!a.scene) {
       onStep(T("Reading the page…", "نقرأ الصفحة…"));
@@ -119,26 +178,21 @@
       a.scene = one.scene || k.stripRef(p.text).slice(0, 300);
       a.cast = one.cast.map((c) => k.shortName(c));
     }
-    await k.castLoad();
-    const others = k.castNamed().filter((c) => (a.cast || []).includes(k.shortName(c)));
-    const withPhoto = others.filter((c) => c.photo).slice(0, char ? 2 : 3);
-    const refs = [...(char ? [char] : []), ...withPhoto.map((c) => c.photo)];
+    const b = await castBrief(a.cast || []);
+    const refs = b.refs.slice();
     const lock = lockedPage(p);
     let lockNo = 0;
     if (lock && refs.length < 3) { refs.push(lock.file); lockNo = refs.length; }
-    const who = [];
-    if (char) who.push(`The ${h.kid} in picture 1 is the hero.`);
-    withPhoto.forEach((c, j) => who.push(`The person in picture ${j + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"} (${k.shortName(c)})${k.ageText(c) ? ", " + k.ageText(c) + ": draw them at that age and size" : ""}.`));
-    others.filter((c) => !c.photo).forEach((c) => who.push(`Also in the picture: ${c.role ? "the hero's " + c.role : k.shortName(c)}${k.ageText(c) ? ", " + k.ageText(c) : ""}.`));
-    if (lockNo) who.push(`Picture ${lockNo} is an earlier page of this book: match its drawing style, colors, faces and outfits exactly, but draw a new scene.`);
     const prompt = [
-      `Children's picture book illustration with a ${h.age}${h.kid} as the main character.`,
-      ...who,
-      refs.length ? "Keep exactly the same faces, hair, skin tones and outfits as the pictures, all drawn in the same book style. Each person appears once." : "",
-      `Scene: ${a.scene}`,
+      `A page from a children's picture book. ${a.scene}`,
+      camera(b.count),
+      ...b.lines,
+      lockNo ? `Picture ${lockNo} is an earlier page of this same book: match its drawing style, colors and outfits exactly, but draw this new moment.` : "",
       a.note ? `Change requested: ${a.note}` : "",
-      `Style: ${k.styleOf()}. Full scene with a detailed fitting background, joyful, kid-friendly. No text, no letters, no speech bubbles, no borders, one single picture.`,
+      LOOK(k),
+      "One single illustration. No text, no letters, no speech bubbles, no frame.",
     ].filter(Boolean).join("\n");
+    a.prompt = prompt;
     const [pw, ph] = draft ? SIZE.draft : SIZE.final;
     const seed = pageSeed(p);
     const make = (sd, tag) => AI().image({ kind: refs.length ? "edit" : "draw", photo: refs[0], photos: refs.slice(1), prompt, fresh: true, w: pw, h: ph, seed: sd, onStep: (m) => onStep(tag + m) });
@@ -151,24 +205,18 @@
   }
 
   async function drawCover(onStep = () => {}) {
-    const k = K(), st = ST().ai, h = k.hero(), char = st.character();
-    await k.castLoad();
-    const others = k.castNamed();
-    const withPhoto = others.filter((c) => c.photo).slice(0, char ? 2 : 3);
-    const refs = [...(char ? [char] : []), ...withPhoto.map((c) => c.photo)];
-    const who = [];
-    if (char) who.push(`The ${h.kid} in picture 1 is the hero, in the front and center.`);
-    withPhoto.forEach((c, j) => who.push(`The person in picture ${j + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"}${k.ageText(c) ? ", " + k.ageText(c) + ": draw them at that age and size" : ""}.`));
-    const story = String(S().story || "").slice(0, 600);
+    const k = K(), st = ST().ai;
+    const b = await castBrief(null, { cover: true });
+    const story = k.stripRef(String(S().story || "")).slice(0, 500);
     const prompt = [
-      `Front cover illustration for a children's picture book${S().title ? ` called "${S().title}"` : ""}.`,
-      ...who,
-      refs.length ? "Keep exactly the same faces, hair, skin tones and outfits as the pictures." : `The hero is a ${h.age}${h.kid}.`,
-      `All the main characters together, happy, looking at the reader, in a magical setting that fits this story: ${k.stripRef(story)}`,
-      `Style: ${k.styleOf()}. Bright, inviting, lots of empty sky or plain space in the top third for the title. No text, no letters, no title, no borders.`,
+      `The front cover of a children's picture book${S().title ? ` called "${S().title}"` : ""}: all the main characters together, happy, looking at the reader, in a magical setting that fits this story: ${story}`,
+      `Camera: wide shot, ${b.count > 1 ? "all characters" : "the hero"} fully visible, grouped in the lower two thirds; plain sky or soft empty space in the top third for the title.`,
+      ...b.lines,
+      LOOK(k) + " Bright and inviting.",
+      "One single illustration. No text, no letters, no title, no frame.",
     ].join("\n");
     const [cw, chh] = SIZE.cover;
-    const blob = await AI().image({ kind: refs.length ? "edit" : "draw", photo: refs[0], photos: refs.slice(1), prompt, fresh: true, w: cw, h: chh, seed: bookSeed() + 1, onStep });
+    const blob = await AI().image({ kind: b.refs.length ? "edit" : "draw", photo: b.refs[0], photos: b.refs.slice(1), prompt, fresh: true, w: cw, h: chh, seed: bookSeed() + 1, onStep });
     await st.setCover(k.asFile(blob, "ai-cover.png"));
   }
 
@@ -358,6 +406,31 @@
     setTimeout(paintFamilies, 200);
   }
 
+  /* ---------------- how this book is made: local AI or other tools (this PC remembers) ---------------- */
+  const MODE_KEY = "toonari-studio-mode";
+  let aiOn = { text: false, image: false };
+  const getMode = () => { try { return localStorage.getItem(MODE_KEY) || ""; } catch { return ""; } };
+  function applyMode(m) {
+    const mode = m || getMode() || (aiOn.image ? "local" : "tools");
+    document.body.classList.toggle("st-mode-local", mode === "local");
+    document.body.classList.toggle("st-mode-tools", mode === "tools");
+    document.querySelectorAll(".st-mode-card").forEach((c) => { const on = c.dataset.mode === mode; c.classList.toggle("active", on); c.setAttribute("aria-checked", on); });
+    const st = $("#st-mode-status");
+    if (st) {
+      st.textContent = aiOn.text && aiOn.image ? T("Ready: text and pictures", "جاهز: النص والصور")
+        : aiOn.text ? T("Text ready, pictures not running", "النص جاهز، الصور لا تعمل")
+        : T("Not running on this PC", "لا يعمل على هذا الجهاز");
+      st.classList.toggle("ok", aiOn.text && aiOn.image);
+    }
+  }
+  document.addEventListener("toonari-ai", (e) => { aiOn = e.detail || aiOn; applyMode(); });
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest(".st-mode-card");
+    if (!c) return;
+    try { localStorage.setItem(MODE_KEY, c.dataset.mode); } catch { /* ignore */ }
+    applyMode(c.dataset.mode);
+  });
+
   /* ---------------- clicks + painting on Studio redraws ---------------- */
   document.addEventListener("click", (e) => {
     if (!AI() || !K() || !ST()) return;
@@ -370,7 +443,6 @@
     else if (t.closest("#st-ai-whole")) wholeBook(t.closest("button"));
     else if (t.closest("#st-ai-family-save")) famSave();
     else if (t.closest("#st-ai-family-del")) famDel($("#st-ai-family").value);
-    else if (t.closest(".st-ai-otherways")) t.closest("section").classList.toggle("st-show-ways");
     else if (t.closest(".st-q-stop")) { Q.stop = true; Q.jobs = []; qSave(); say(T("⏹ Stopping after this picture", "⏹ نتوقف بعد هذه الصورة")); }
     else if (t.closest(".st-q-resume")) { let saved = []; try { saved = JSON.parse(localStorage.getItem(qKey()) || "[]"); } catch { /* ignore */ } saved.forEach((j) => enqueue(j.id, j.mode)); }
     else if (t.closest(".st-q-clear")) { Q.jobs = []; qSave(); paintQueue(); }
@@ -386,6 +458,8 @@
   // Studio redraws its steps: fill our parts again (plan, queue, options, families, card marks)
   new MutationObserver(() => {
     if (!ST()) return;
+    const mc = $("#st-mode");
+    if (mc && !mc.dataset.p) { mc.dataset.p = "1"; applyMode(); }
     const plan = $("#st-ai-plan");
     if (plan && !plan.dataset.p) { plan.dataset.p = "1"; paintPlan(); }
     const q = $("#st-ai-queue");

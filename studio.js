@@ -262,16 +262,28 @@
       <button type="button" class="cbtn cbtn-white st-small" id="st-restore">📂 Load backup file</button>
       <input type="file" id="st-restore-file" accept=".toonari,application/json" hidden /></div>
   </div>
+  <div class="panel st-mode" id="st-mode" role="radiogroup" aria-label="How will you make this book?">
+    <span class="st-top-label">How will you make this book?</span>
+    <div class="st-mode-cards">
+      <button type="button" class="st-mode-card" data-mode="local" role="radio">
+        <b>Local AI on this computer</b>
+        <span>Writes the story and draws every page here, free and private. Needs Toonari AI running on this PC.</span>
+        <em class="st-mode-status" id="st-mode-status">Checking…</em>
+      </button>
+      <button type="button" class="st-mode-card" data-mode="tools" role="radio">
+        <b>Other tools</b>
+        <span>ChatGPT, Gemini or your own pictures. Copy the ready prompts, then paste the results here.</span>
+        <em class="st-mode-status">Always available</em>
+      </button>
+    </div>
+    <p class="st-local-off">The local AI is not running. Double-click <b>Start Toonari AI</b> on the Desktop, wait about 30 seconds, then reload this page. Until then, use <b>Other tools</b>.</p>
+  </div>
   <nav class="st-nav" id="st-nav" aria-label="Steps">
     <a href="#st-s1"><b>1</b> Customer</a><a href="#st-s2"><b>2</b> Characters</a><a href="#st-s3"><b>3</b> Story</a><a href="#st-s4"><b>4</b> Pictures</a><a href="#st-s5"><b>5</b> Pages</a><a href="#st-s6"><b>6</b> Cover</a><a href="#st-s7"><b>7</b> Send</a>
   </nav>
   <section class="panel st-step">
     <h3><span class="st-n">1</span> <span>Customer</span></h3>
-    <div class="st-ai-bar st-ai-whole ai-i">
-      <span class="st-ai-tag">🚀 AI on this PC</span>
-      <button type="button" class="cbtn cbtn-grape" id="st-ai-whole">🚀 Make the whole book</button>
-      <p class="muted">Fill the kid's details (or open an order), add characters in step 2, then press: story → pages → pictures → cover. You check and fix after.</p>
-    </div>
+    <p class="st-help">Who the book is for. Opening an order from Orders fills this in.</p>
     <div class="st-grid">
       <label>Kid's name<input type="text" id="st-kid" maxlength="30" autocomplete="off" data-no-i18n /></label>
       <label class="st-name-ar hidden">Name in Arabic<input type="text" id="st-kid-ar" maxlength="30" autocomplete="off" dir="rtl" placeholder="ياسمين" data-no-i18n /></label>
@@ -281,26 +293,31 @@
     </div>
     <div class="st-row"><span class="field-label">Hero</span><div class="chip-row" id="st-girl"></div></div>
     <div class="st-row"><span class="field-label">Book language</span><div class="chip-row" id="st-lang"></div></div>
+    <div class="st-ai-bar st-ai-whole only-local ai-i">
+      <div class="st-bar-text"><b>Make the whole book in one go</b><span class="muted">After the characters (step 2): writes the story, makes the pages, plans and draws every picture and the cover. You review and fix at the end. About 20–25 minutes for 8 pages.</span></div>
+      <button type="button" class="cbtn cbtn-grape" id="st-ai-whole">Make the whole book</button>
+    </div>
   </section>
 
   <section class="panel st-step">
     <h3><span class="st-n">2</span> <span>Characters</span></h3>
+    <p class="st-help">Everyone who appears in the story. A clear front photo of each person keeps the same face on every page. Write names the way they appear in the story (both spellings, e.g. Omar / عمر).</p>
     <div class="st-chars">
       <div class="st-char-card st-char-hero">
         <span class="st-char-no">1</span>
 <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
         <div class="st-char-info"><b class="st-char-name" id="st-hero-name">Hero</b><span class="muted">The kid. Their face is kept on every page.</span></div>
       </div>
-      <div class="st-cast ai-i" id="st-ai-cast"></div>
+      <div class="st-cast" id="st-ai-cast"></div>
     </div>
-    <div class="st-ai-bar st-families ai-i">
-      <span class="st-ai-tag">👪 Saved families</span>
-      <select id="st-ai-family" aria-label="Saved families"><option value="">Pick a family…</option></select>
-      <button type="button" class="cbtn cbtn-white st-small" id="st-ai-family-save">💾 Save these characters</button>
-      <button type="button" class="icon-btn" id="st-ai-family-del" title="Delete this saved family">🗑️</button>
+    <div class="st-families">
+      <span class="field-label">Saved families</span>
+      <select id="st-ai-family" aria-label="Saved families"><option value="">Load a saved family…</option></select>
+      <button type="button" class="cbtn cbtn-white st-small" id="st-ai-family-save">Save these characters</button>
+      <button type="button" class="cbtn cbtn-white st-small" id="st-ai-family-del">Delete</button>
     </div>
     <input type="file" id="st-char-file" accept="image/*" hidden />
-        <details class="st-more"><summary>🎨 Style and look</summary>
+        <details class="st-more" open><summary>Drawing style</summary>
           <div class="chip-row" id="st-art"></div>
           <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="${T("e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights", "مثلًا: شعر بني طويل مموّج، فيونكة سوداء كبيرة، فستان أحمر مطرّز بتنورة بيضاء، جوارب سوداء")}"></textarea></label>
         </details>
@@ -308,12 +325,19 @@
 
   <section class="panel st-step">
     <h3><span class="st-n">3</span> <span>Story</span></h3>
-    <div class="st-ai-bar ai-t">
-      <span class="st-ai-tag">🖥️ AI on this PC</span>
-      <button type="button" class="cbtn cbtn-sun" id="st-ai-ideas">💡 Story ideas</button>
-      <button type="button" class="cbtn cbtn-grape" id="st-ai-write">✨ Write story with AI</button>
-      <button type="button" class="cbtn cbtn-white" id="st-ai-fix">🪄 Fix wording</button>
-      <button type="button" class="cbtn cbtn-white" id="st-ai-polish" title="Slower, better Arabic (qwen3:14b)">💎 Final polish</button>
+    <p class="st-help">One paragraph = one page (up to 10). Short sentences, one clear moment per page.</p>
+    <div class="st-ai-bar only-local ai-t">
+      <div class="st-bar-text"><b>Write with the local AI</b><span class="muted">Ideas use the characters from step 2. Final polish uses the bigger model: slower (2–4 min), best for Arabic.</span></div>
+      <div class="st-bar-btns">
+        <button type="button" class="cbtn cbtn-white" id="st-ai-ideas">Suggest 3 ideas</button>
+        <button type="button" class="cbtn cbtn-grape" id="st-ai-write">Write the story</button>
+        <button type="button" class="cbtn cbtn-white" id="st-ai-fix">Fix wording</button>
+        <button type="button" class="cbtn cbtn-white" id="st-ai-polish">Final polish</button>
+      </div>
+    </div>
+    <div class="st-ai-bar only-tools">
+      <div class="st-bar-text"><b>Write with ChatGPT or Gemini</b><span class="muted">Copies a ready prompt with the kid, the characters, their ages and the page count. Paste the answer in the box below.</span></div>
+      <div class="st-bar-btns"><button type="button" class="cbtn cbtn-grape" id="st-copy-story-prompt">Copy story prompt</button></div>
     </div>
     <label>Paste the story. Each paragraph = one page (every new line = new page).<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
     <div class="st-actions">
@@ -331,23 +355,28 @@
 
   <section class="panel st-step">
     <h3><span class="st-n">4</span> <span>Pictures</span></h3>
-    <div class="st-ai-bar st-ai-pics ai-i">
-      <span class="st-ai-tag">🖥️ AI on this PC</span>
-      <button type="button" class="cbtn cbtn-sun" id="st-ai-plan-btn">📝 Plan scenes</button>
-      <button type="button" class="cbtn cbtn-grape" id="st-ai-all">🖥️ Make all missing pages</button>
-      <button type="button" class="cbtn cbtn-white" id="st-ai-sheet">🧍 Make one pose sheet</button>
-      <button type="button" class="cbtn cbtn-white" id="st-ai-draw">🎨 Draw from words</button>
-      <span class="st-ai-opts">
-        <label><input type="checkbox" id="st-ai-drafts" /> ⚡ Quick drafts</label>
-        <label><input type="checkbox" id="st-ai-two" /> 🎲 2 options a page</label>
-      </span>
-      <p class="muted">📝 Plan first: the AI writes what each page shows, you fix it, then pictures are drawn one after another. About 2 minutes a page (drafts: about 40 s).</p>
+    <div class="st-ai-bar st-ai-pics only-local ai-i">
+      <ol class="st-flow">
+        <li><b>Plan the scenes</b><span class="muted">The AI decides what each page shows and who is in it. Read and fix the list.</span>
+          <button type="button" class="cbtn cbtn-white" id="st-ai-plan-btn">Plan scenes</button></li>
+        <li><b>Draw the pages</b><span class="muted">Pages without a picture are drawn one after another while you keep working. About 2 minutes a page.</span>
+          <button type="button" class="cbtn cbtn-grape" id="st-ai-all">Draw missing pages</button></li>
+      </ol>
+      <div class="st-ai-opts">
+        <label><input type="checkbox" id="st-ai-drafts" /> Quick drafts (small, about 40 s a page, make final size later)</label>
+        <label><input type="checkbox" id="st-ai-two" /> Two versions of each page (twice as long)</label>
+      </div>
       <div class="st-ai-queue hidden" id="st-ai-queue" aria-live="polite"></div>
+      <details class="st-more st-ai-extra"><summary>More picture tools</summary>
+        <div class="st-bar-btns">
+          <button type="button" class="cbtn cbtn-white st-small" id="st-ai-sheet">Make one pose sheet</button>
+          <button type="button" class="cbtn cbtn-white st-small" id="st-ai-draw">Draw from a description</button>
+        </div>
+      </details>
     </div>
-    <details class="st-more st-ai-planbox ai-i" id="st-ai-planbox"><summary>📝 Scene plan (what each page shows)</summary><div id="st-ai-plan"></div></details>
-    <button type="button" class="cbtn cbtn-white st-small st-ai-otherways ai-i">▾ Other ways (ChatGPT, upload, paste)</button>
-    <div class="st-other-ways">
-    <p class="muted">Or pick one way:</p>
+    <details class="st-more st-ai-planbox only-local ai-i" id="st-ai-planbox"><summary>Scene plan (what each page shows)</summary><div id="st-ai-plan"></div></details>
+    <div class="st-other-ways only-tools">
+    <p class="st-help">Pick one way. Pictures go on the pages in order.</p>
     <div class="st-ways">
       <div class="st-way">
         <b>🖼️ One by one</b>
@@ -386,6 +415,7 @@
 
   <section class="panel st-step">
     <h3><span class="st-n">5</span> <span>Pages</span> <span class="st-count muted" id="st-count"></span></h3>
+    <p class="st-help">Check each page: words, picture, and where the picture sits.</p>
     <div class="st-row hidden st-layout-top" id="st-layout-row"><span class="field-label">Picture place on ALL pages</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
     <p class="muted st-empty" id="st-pages-empty">No pages yet. Paste the story above and press 📄 Make pages.</p>
     <ol class="st-pages" id="st-pages"></ol>
@@ -399,7 +429,7 @@
         <label>Cover title<input type="text" id="st-title" maxlength="60" dir="auto" data-no-i18n /></label>
         <label>Small line under the title (optional)<input type="text" id="st-sub" maxlength="60" dir="auto" data-no-i18n /></label>
         <div class="st-field"><span class="field-label">Cover picture</span><div class="st-cover-pick" id="st-cover-pick"></div>
-          <button type="button" class="cbtn cbtn-grape st-small ai-i" id="st-ai-cover">🖥️ Make an AI cover (all characters)</button></div>
+          <button type="button" class="cbtn cbtn-grape st-small only-local ai-i" id="st-ai-cover">Draw a cover with all the characters</button></div>
         <div class="st-field"><span class="field-label">Paper size</span><div class="st-tiles st-size-tiles" id="st-size"></div></div>
         <div class="st-field"><span class="field-label">Book font</span><div class="st-tiles st-font-tiles" id="st-font"></div></div>
         <div class="st-field"><span class="field-label">Colors</span><div class="st-tiles st-pal-tiles" id="st-palettes"></div>
@@ -1187,8 +1217,8 @@
           <textarea rows="3" dir="auto" class="st-text" aria-label="Page words"></textarea>
           <div class="st-tools">
             <button type="button" class="cbtn cbtn-white st-small st-pic">🖼️ Picture</button>
-            <button type="button" class="cbtn cbtn-white st-small st-prompt">📋 Prompt</button>
-            <span class="st-ai-pagebar ai-i">
+            <button type="button" class="cbtn cbtn-white st-small st-prompt only-tools" title="Copy this page's prompt for ChatGPT or Gemini">📋 Prompt</button>
+            <span class="st-ai-pagebar only-local ai-i">
               <button type="button" class="cbtn cbtn-grape st-small st-ai-make" title="Make this page's picture on this PC">🖥️ Make</button>
               <details class="st-ai-more"><summary class="cbtn cbtn-white st-small" title="More AI">▾</summary>
                 <div class="st-ai-menu">

@@ -32,7 +32,7 @@ body.ai-text .own-ai-off { display: none; }
 .ai-img.hidden, .ai-out.hidden, .ai-acts.hidden { display: none; }
 
 /* 👥 more characters: their cards flow in the Characters grid (css/studio.css .st-chars) */
-body.ai-image #st-ai-cast { display: contents !important; }
+#st-ai-cast { display: contents !important; }
 .st-cast-item .st-char-info { display: grid; gap: 6px; }
 .st-cast-item input { min-width: 0; inline-size: 100%; font: inherit; font-size: 14px; padding: 7px 10px; }
 .st-cast-del { position: absolute; inset-block-start: -12px; inset-inline-end: -12px; transform: scale(0.8); z-index: 1; }
@@ -77,8 +77,37 @@ body.ai-image .st-ai-pagebar.ai-i { display: inline-flex !important; }
 .st-card.st-ai-draft .st-thumb::after { content: "⚡ draft"; position: absolute; inset-block-start: 6px; inset-inline-start: 6px; background: #ffd23f; color: #333; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 2px 6px; }
 .st-card.st-ai-locked .st-thumb::before { content: "🔒"; position: absolute; inset-block-end: 6px; inset-inline-start: 6px; background: #fff; border-radius: 50%; padding: 2px 5px; font-size: 13px; z-index: 1; }
 .st-thumb { position: relative; }
-/* local AI on: ChatGPT / upload ways folded behind one button */
-body.ai-image .st-other-ways { display: none; }
-body.ai-image section.st-show-ways .st-other-ways { display: block; }
 .st-families select { font: inherit; padding: 6px 10px; border-radius: 10px; min-inline-size: 180px; }
 .st-ai-whole p { flex-basis: 100%; }
+
+/* ---------- Studio: how this book is made (local AI / other tools) ---------- */
+.st-mode { display: grid; gap: 10px; }
+.st-mode-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.st-mode-card { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; padding: 14px 16px; border-radius: 18px;
+  border: 2px solid color-mix(in srgb, var(--grape) 25%, transparent); background: var(--panel); color: var(--ink); }
+.st-mode-card b { font-size: 17px; }
+.st-mode-card span { font-size: 14px; opacity: .8; }
+.st-mode-card em { font-style: normal; font-size: 13px; font-weight: 700; opacity: .7; }
+.st-mode-card em.ok { color: #1c9b5a; opacity: 1; }
+.st-mode-card.active { border-color: var(--grape); box-shadow: 0 0 0 3px color-mix(in srgb, var(--grape) 25%, transparent); background: color-mix(in srgb, var(--grape) 8%, var(--panel)); }
+.st-mode-card:focus-visible { outline: 3px solid var(--grape); outline-offset: 2px; }
+.st-local-off { display: none; margin: 0; padding: 10px 14px; border-radius: 12px; background: #fff4d6; color: #5a4300; font-size: 14px; }
+body.st-mode-local:not(.ai-text) .st-local-off { display: block; }
+.st-help { margin: -4px 0 12px; font-size: 14px; opacity: .75; }
+.st-bar-text { display: grid; gap: 2px; flex: 1 1 260px; }
+.st-bar-text b { font-size: 15px; }
+.st-bar-text .muted { font-size: 13px; }
+.st-bar-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-flow { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: flow; flex-basis: 100%; }
+.st-flow li { counter-increment: flow; display: grid; grid-template-columns: 34px 1fr auto; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; }
+.st-flow li::before { content: counter(flow); grid-row: 1 / 3; inline-size: 30px; block-size: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--grape); color: #fff; font-weight: 800; }
+.st-flow li b { grid-column: 2; }
+.st-flow li .muted { grid-column: 2; font-size: 13px; }
+.st-flow li button { grid-column: 3; grid-row: 1 / 3; }
+@media (max-width: 600px) { .st-flow li { grid-template-columns: 34px 1fr; } .st-flow li button { grid-column: 2; grid-row: auto; justify-self: start; } }
+.st-ai-opts { flex-basis: 100%; display: grid !important; gap: 6px; }
+.st-ai-extra { flex-basis: 100%; margin: 0; }
+.st-families { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 10px; }
+/* mode switches last, so they win over the ai-text / ai-image rules */
+body:not(.st-mode-local) .studio .only-local { display: none !important; }
+body:not(.st-mode-tools) .studio .only-tools { display: none !important; }
