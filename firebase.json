@@ -14,7 +14,8 @@
       "CLAUDE.md",
       "README.md",
       "SETUP-AI.md",
-      "start-ai.bat"
+      "start-ai.bat",
+      "stop-ai.bat"
     ]
   },
   "auth": {

@@ -41,6 +41,8 @@ Double-click **`start-ai.bat`** (in the Toonari folder). It:
 - starts ComfyUI with `--enable-cors-header http://localhost:5173 --lowvram`;
 - serves Toonari at http://localhost:5173 and opens the Studio.
 
+All three run hidden in the background (no console windows: a click inside a console window pauses it). Logs go to `ai-logs\` next to the Toonari folder. Stop everything with **`stop-ai.bat`**.
+
 Use the owner tools from **http://localhost:5173** (not the live site): browsers block the live HTTPS site from calling programs on your PC.
 
 Sign in as owner. A pill at the bottom shows `🖥️ AI 🟢 text 🟢 pictures`. Click it to:
