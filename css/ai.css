@@ -47,3 +47,4 @@ body.ai-text .st-ai-bar.ai-t, body.ai-image .st-ai-bar.ai-i { display: flex !imp
 .st-ai-bar p { flex-basis: 100%; margin: 0; font-size: 13px; }
 .st-ai-tag { font-weight: 800; font-size: 13px; color: var(--grape); margin-inline-end: 4px; }
 .st-cast-add { grid-template-columns: 1fr !important; }
+.st-cast-copy { position: absolute; inset-block-end: -12px; inset-inline-end: -12px; transform: scale(0.8); z-index: 1; }

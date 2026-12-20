@@ -176,10 +176,21 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
             <input type="text" class="st-cast-role" maxlength="40" dir="auto" placeholder="${T("Who? e.g. little brother, mom", "من؟ مثلًا: الأخ الصغير، الأم")}" value="${esc(c.role)}" />
           </div>
           <button type="button" class="icon-btn st-cast-del" title="${T("Remove", "احذف")}">🗑️</button>
+          ${c.url ? `<button type="button" class="icon-btn st-cast-copy" title="${T("Copy picture (to paste in ChatGPT / Gemini)", "انسخ الصورة (للصق في ChatGPT / Gemini)")}">📋</button>` : ""}
         </div>`).join("")}
       ${cast.length < CAST_MAX ? `<button type="button" class="st-char-card st-cast-add"><span class="st-char-no">${cast.length + 2}</span><b>➕ ${T("Add a character", "أضف شخصية")}</b><span class="muted">${T("Brother, mom, a friend… with a photo. Write their name in the story and they appear in its pictures.", "أخ، أم، صديق… مع صورة. اكتب اسمه في القصة فيظهر في صورها.")}</span></button>` : ""}
       <input type="file" class="st-cast-file" accept="image/*" hidden />`;
     paintHeroName();
+  }
+  /** put a character picture on the clipboard as PNG (what ChatGPT/Gemini paste accepts) */
+  async function copyPicture(blob, no) {
+    try {
+      const bmp = await createImageBitmap(blob), c = document.createElement("canvas");
+      c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
+      const png = await new Promise((res) => c.toBlob(res, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      say(T(`📋 Character ${no} picture copied: paste it in the chat as picture ${no}`, `📋 نسخنا صورة الشخصية ${no}: الصقها في المحادثة كصورة رقم ${no}`));
+    } catch { say(T("Could not copy the picture", "لم نستطع نسخ الصورة")); }
   }
   let castPickFor = null; // character id waiting for a picture, or "new"
   document.addEventListener("click", (e) => {
@@ -188,6 +199,10 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     if (e.target.closest(".st-cast-add")) { castPickFor = "new"; box.querySelector(".st-cast-file").click(); }
     const item = e.target.closest(".st-cast-item");
     if (item && e.target.closest(".st-cast-pic")) { castPickFor = item.dataset.cid; box.querySelector(".st-cast-file").click(); }
+    if (item && e.target.closest(".st-cast-copy")) {
+      const c = cast.find((x) => x.id === item.dataset.cid);
+      if (c && c.photo) copyPicture(c.photo, `${cast.indexOf(c) + 2}`);
+    }
     if (item && e.target.closest(".st-cast-del")) {
       const c = cast.find((x) => x.id === item.dataset.cid);
       if (c && c.url) URL.revokeObjectURL(c.url);

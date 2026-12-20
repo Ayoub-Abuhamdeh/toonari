@@ -899,7 +899,15 @@
     const rows = N <= 4 ? 1 : 2, cols = Math.ceil(N / rows);
     const short = (t) => (t.length > 220 ? t.slice(0, 217).replace(/\s+\S*$/, "") + "…" : t);
     const texts = pages.map((p) => short(enText(p)));
-    const list = texts.map((t, i) => `${N === 1 ? "The moment" : `Pose ${i + 1}`}: ${t || `${n} smiling happily.`}`);
+    // 👥 other characters (step 2): who is in each moment, and which attached picture is theirs
+    const castAll = window.ToonariCast ? window.ToonariCast.list() : [];
+    let picNo = charPic ? 1 : 0;
+    const castPic = new Map(castAll.map((c) => [c.name, c.hasPhoto ? ++picNo : 0]));
+    const onPose = pages.map((p, i) => (window.ToonariCast ? window.ToonariCast.forText(`${p.text || ""} ${texts[i] || ""}`) : []));
+    const list = texts.map((t, i) => {
+      const with_ = onPose[i].length ? ` (with ${onPose[i].map((c) => c.name).join(" and ")})` : "";
+      return `${N === 1 ? "The moment" : `Pose ${i + 1}`}${with_}: ${t || `${n} smiling happily.`}`;
+    });
     const shape = N === 1 ? "tall, aspect ratio 2:3 (portrait)" : N === 2 ? "aspect ratio 4:3" : `wide, aspect ratio ${cols >= rows * 2 ? "16:9" : "3:2"}`;
     return [
       `Create ONE character sheet picture of ${n}, ${who}, the hero of a children's picture book${title ? ` called "${title}"` : ""}.`,
@@ -907,6 +915,9 @@
       `STYLE: ${st[1]}. Kid-friendly, joyful, high quality, sharp details, print quality.`,
       "",
       `CHARACTER: ${charPic ? `use the attached reference picture of ${n}. Keep` : `if a reference picture of ${n} is attached, copy it. Keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories in every pose.${enNotes() ? ` Look: ${enNotes()}.` : ""}`,
+      ...(castAll.length ? ["", "OTHER CHARACTERS (draw them only in the poses that name them, standing right next to and touching " + n + ", so each pose is one group):",
+        ...castAll.map((c) => `- ${c.name}${c.role ? `, ${girl ? "her" : "his"} ${c.role}` : ""}.${castPic.get(c.name) ? ` Use attached reference picture ${castPic.get(c.name)}: same face, hair, skin tone and outfit in every pose.` : ""}`),
+        ...(charPic ? [`(Attached picture 1 is ${n}.)`] : [])] : []),
       "",
       N === 1 ? `Draw 1 pose of ${n}, in the middle of the picture, for this moment of the story:`
         : `Draw ${N} poses of ${n}, one for each moment of the story below, in this exact order: ${rows > 1 ? `${rows} rows of ${cols} poses, ` : `one row of ${N} poses, `}read left to right, top row first.`,
