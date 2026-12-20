@@ -7,8 +7,9 @@ rem  3. Toonari site         http://localhost:5173
 rem  Keep this file in the Toonari folder. See SETUP-AI.md.
 rem =========================================================
 
-rem --- change this if ComfyUI is somewhere else ---
-set "COMFY=%USERPROFILE%\ComfyUI_windows_portable"
+rem --- where ComfyUI is: next to this folder (setup-ai), or in the user folder ---
+set "COMFY=%~dp0..\ComfyUI_windows_portable"
+if not exist "%COMFY%\python_embeded\python.exe" set "COMFY=%USERPROFILE%\ComfyUI_windows_portable"
 set "SITE=http://localhost:5173"
 
 rem --- 1. Ollama: allow the Toonari page to call it, then (re)start it ---
