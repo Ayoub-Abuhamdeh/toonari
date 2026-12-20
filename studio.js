@@ -852,7 +852,7 @@
     let pic = charPic ? 1 : 0;
     return ["", "OTHER CHARACTERS ON THIS PAGE (draw every one of them):", ...list.map((c) => {
       const ref = c.hasPhoto ? ` Use attached reference picture ${++pic} for ${c.name}: same face, hair, skin tone and outfit.` : "";
-      return `- ${c.name}${c.role ? `, ${S.girl ? "her" : "his"} ${c.role}` : ""}.${ref}`;
+      return `- ${c.name}${c.role ? `, ${S.girl ? "her" : "his"} ${c.role}` : ""}${c.age ? `, ${c.age} (draw ${c.name} at that age and size)` : ""}.${ref}`;
     })];
   }
   function promptFor(p, no) {
@@ -916,7 +916,7 @@
       "",
       `CHARACTER: ${charPic ? `use the attached reference picture of ${n}. Keep` : `if a reference picture of ${n} is attached, copy it. Keep`} exactly the same face, hairstyle, hair color, skin tone, eye color, outfit and accessories in every pose.${enNotes() ? ` Look: ${enNotes()}.` : ""}`,
       ...(castAll.length ? ["", "OTHER CHARACTERS (draw them only in the poses that name them, standing right next to and touching " + n + ", so each pose is one group):",
-        ...castAll.map((c) => `- ${c.name}${c.role ? `, ${girl ? "her" : "his"} ${c.role}` : ""}.${castPic.get(c.name) ? ` Use attached reference picture ${castPic.get(c.name)}: same face, hair, skin tone and outfit in every pose.` : ""}`),
+        ...castAll.map((c) => `- ${c.name}${c.role ? `, ${girl ? "her" : "his"} ${c.role}` : ""}${c.age ? `, ${c.age} (draw ${c.name} at that age and size)` : ""}.${castPic.get(c.name) ? ` Use attached reference picture ${castPic.get(c.name)}: same face, hair, skin tone and outfit in every pose.` : ""}`),
         ...(charPic ? [`(Attached picture 1 is ${n}.)`] : [])] : []),
       "",
       N === 1 ? `Draw 1 pose of ${n}, in the middle of the picture, for this moment of the story:`

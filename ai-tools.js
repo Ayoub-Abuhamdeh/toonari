@@ -160,7 +160,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   async function castSave() {
     try {
       const db = await castDb();
-      db.transaction("cast", "readwrite").objectStore("cast").put({ id: castKey, list: cast.map(({ id, name, role, photo }) => ({ id, name, role, photo })) });
+      db.transaction("cast", "readwrite").objectStore("cast").put({ id: castKey, list: cast.map(({ id, name, role, age, photo }) => ({ id, name, role, age, photo })) });
     } catch { /* ignore */ }
   }
   const esc = (t) => String(t || "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -174,6 +174,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
           <div class="st-char-info">
             <input type="text" class="st-cast-name" maxlength="30" dir="auto" placeholder="${T("Name, e.g. Omar / عمر", "الاسم، مثلًا: عمر / Omar")}" value="${esc(c.name)}" />
             <input type="text" class="st-cast-role" maxlength="40" dir="auto" placeholder="${T("Who? e.g. little brother, mom", "من؟ مثلًا: الأخ الصغير، الأم")}" value="${esc(c.role)}" />
+            <label class="st-cast-agebox"><span class="muted">${T("Age", "العمر")}</span><input type="number" class="st-cast-age" min="0" max="99" inputmode="numeric" placeholder="${T("e.g. 3", "مثلًا 3")}" value="${esc(c.age)}" /></label>
           </div>
           <button type="button" class="icon-btn st-cast-del" title="${T("Remove", "احذف")}">🗑️</button>
           ${c.url ? `<button type="button" class="icon-btn st-cast-copy" title="${T("Copy picture (to paste in ChatGPT / Gemini)", "انسخ الصورة (للصق في ChatGPT / Gemini)")}">📋</button>` : ""}
@@ -225,6 +226,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     if (!c) return;
     if (e.target.classList.contains("st-cast-name")) c.name = e.target.value.trim();
     if (e.target.classList.contains("st-cast-role")) c.role = e.target.value.trim();
+    if (e.target.classList.contains("st-cast-age")) c.age = e.target.value.trim();
     clearTimeout(c._t); c._t = setTimeout(castSave, 400);
   });
   // paint the box whenever Studio (re)draws it, or another book is opened
@@ -242,12 +244,15 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   document.addEventListener("click", (e) => { if (e.target.closest("#st-girl, #st-lang")) setTimeout(paintHeroName, 0); });
   const castNamed = () => cast.filter((c) => c.name);
   const shortName = (c) => String(c.name || "").split(/[\/,،|]/)[0].trim();
+  const ageText = (c) => { const a = parseInt(c.age, 10); return a >= 0 && a < 100 ? (a === 0 ? "a baby" : `${a} years old`) : ""; };
+  /** "little brother, 3 years old" */
+  const castDesc = (c) => [c.role, ageText(c)].filter(Boolean).join(", ");
   // Studio's 📋 prompts (ChatGPT/Gemini) ask this for the other characters of a page
   w.ToonariCast = {
-    list: () => castNamed().map((c) => ({ name: shortName(c), role: c.role, hasPhoto: !!c.photo })),
-    forText: (text) => castNamed().filter((c) => onPage(c, text, false)).map((c) => ({ name: shortName(c), role: c.role, hasPhoto: !!c.photo })),
+    list: () => castNamed().map((c) => ({ name: shortName(c), role: c.role, age: ageText(c), hasPhoto: !!c.photo })),
+    forText: (text) => castNamed().filter((c) => onPage(c, text, false)).map((c) => ({ name: shortName(c), role: c.role, age: ageText(c), hasPhoto: !!c.photo })),
   };
-  const castLine = () => castNamed().map((c) => `${c.name}${c.role ? " (" + c.role + ")" : ""}`).join(", ");
+  const castLine = () => castNamed().map((c) => `${c.name}${castDesc(c) ? " (" + castDesc(c) + ")" : ""}`).join(", ");
 
   /** the text AI turns one paragraph (any language) into an English picture description of that moment */
   /** loose text match: lower case, no Arabic marks, one alef/ya/ta-marbuta form */
@@ -267,7 +272,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   async function sceneFor(p, prev) {
     const h = hero(); await castLoad();
     const others = castNamed();
-    const list = others.map((c, k) => `C${k + 1} = ${c.name}${c.role ? " (" + c.role + ")" : ""}`).join("; ");
+    const list = others.map((c, k) => `C${k + 1} = ${c.name}${castDesc(c) ? " (" + castDesc(c) + ")" : ""}`).join("; ");
     let j = {};
     try {
       const out = await AI().chat({
@@ -352,7 +357,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
       const refs = [...(char ? [char] : []), ...others.map((c) => c.photo)];
       const who = [];
       if (char) who.push(`The ${h.kid} in picture 1 is the hero.`);
-      others.forEach((c, k) => who.push(`The person in picture ${k + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"}${c.name ? " (" + shortName(c) + ")" : ""}.`));
+      others.forEach((c, k) => who.push(`The person in picture ${k + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"}${c.name ? " (" + shortName(c) + ")" : ""}${ageText(c) ? ", " + ageText(c) + ": draw them at that age and size next to the " + (h.age + h.kid).trim() : ""}.`));
       const prompt = [
         `Children's picture book illustration with a ${h.age}${h.kid} as the main character.`,
         ...who,
