@@ -27,12 +27,12 @@ call "%~dp0stop-ai.bat" quiet
 rem --- 1. Ollama: allow the Toonari page to call it ---
 setx OLLAMA_ORIGINS "%SITE%,http://127.0.0.1:5173" >nul
 set "OLLAMA_ORIGINS=%SITE%,http://127.0.0.1:5173"
-echo Starting Ollama (text)...
+echo Starting Ollama - text...
 powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath '%OLLAMA%' -ArgumentList 'serve' -RedirectStandardOutput '%LOGS%\ollama.log' -RedirectStandardError '%LOGS%\ollama-err.log'"
 
 rem --- 2. ComfyUI ---
 if exist "%COMFY%\python_embeded\python.exe" (
-  echo Starting ComfyUI (pictures)...
+  echo Starting ComfyUI - pictures...
   powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -WorkingDirectory '%COMFY%' -FilePath '%PY%' -ArgumentList '-s','ComfyUI\main.py','--windows-standalone-build','--enable-cors-header','%SITE%','--lowvram' -RedirectStandardOutput '%LOGS%\comfyui.log' -RedirectStandardError '%LOGS%\comfyui-err.log'"
 ) else (
   echo ComfyUI not found at %COMFY% - pictures stay off. Text still works.
