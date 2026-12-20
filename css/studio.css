@@ -260,3 +260,15 @@ html[dir="rtl"] .cbtn.st-progress { background: linear-gradient(270deg, color-mi
   .st-font-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .st-backup-row { margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+
+/* step 2 Characters: numbered cards (1 = the hero, 2-3 = more characters from the local AI) */
+.st-chars { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin-block: 6px 12px; }
+.st-char-card { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center;
+  padding: 14px; border-radius: 18px; border: 2px solid color-mix(in srgb, var(--grape) 30%, transparent); background: var(--panel); }
+.st-char-card .st-char-pic { inline-size: 96px; }
+.st-char-info { display: grid; gap: 4px; min-width: 0; }
+.st-char-info .muted { font-size: 13px; }
+.st-char-name { font-size: 17px; }
+.st-char-no { position: absolute; inset-block-start: -10px; inset-inline-start: -10px; inline-size: 30px; block-size: 30px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--grape); color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 3px 0 var(--grape-dark); z-index: 1; }
+.st-char-hero { border-color: var(--grape); }

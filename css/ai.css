@@ -31,13 +31,19 @@ body.ai-text .own-ai-off { display: none; }
 .ai-img { width: 100%; border-radius: 12px; }
 .ai-img.hidden, .ai-out.hidden, .ai-acts.hidden { display: none; }
 
-/* 👥 more characters (Studio → Pictures → Make them with AI) */
-.st-cast { margin-top: 12px; display: grid; gap: 8px; }
-.st-cast-list { display: grid; gap: 8px; }
-.st-cast-item { display: grid; grid-template-columns: 56px 1fr auto; grid-template-rows: auto auto; gap: 4px 8px; align-items: center; }
-.st-cast-pic { grid-row: 1 / 3; width: 56px; height: 56px; border-radius: 12px; border: 2px dashed var(--grape); display: grid; place-items: center; overflow: hidden; cursor: pointer; font-size: 22px; }
-.st-cast-pic img { width: 100%; height: 100%; object-fit: cover; }
-.st-cast-name { grid-column: 2; grid-row: 1; }
-.st-cast-role { grid-column: 2; grid-row: 2; }
-.st-cast-del { grid-column: 3; grid-row: 1 / 3; }
-.st-cast-item input { min-width: 0; width: 100%; font: inherit; font-size: 14px; padding: 6px 10px; }
+/* 👥 more characters: their cards flow in the Characters grid (css/studio.css .st-chars) */
+body.ai-image #st-ai-cast { display: contents !important; }
+.st-cast-item .st-char-info { display: grid; gap: 6px; }
+.st-cast-item input { min-width: 0; inline-size: 100%; font: inherit; font-size: 14px; padding: 7px 10px; }
+.st-cast-del { position: absolute; inset-block-start: -12px; inset-inline-end: -12px; transform: scale(0.8); z-index: 1; }
+.st-cast-add { cursor: pointer; border-style: dashed !important; text-align: start; font: inherit; color: inherit; place-content: center; }
+.st-cast-add b { font-size: 16px; }
+
+/* 🖥️ AI bars on top of Story and Pictures */
+.st-ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; margin-block: 4px 14px;
+  border-radius: 16px; border: 2px solid color-mix(in srgb, var(--grape) 45%, transparent);
+  background: color-mix(in srgb, var(--grape) 10%, transparent); }
+body.ai-text .st-ai-bar.ai-t, body.ai-image .st-ai-bar.ai-i { display: flex !important; }
+.st-ai-bar p { flex-basis: 100%; margin: 0; font-size: 13px; }
+.st-ai-tag { font-weight: 800; font-size: 13px; color: var(--grape); margin-inline-end: 4px; }
+.st-cast-add { grid-template-columns: 1fr !important; }

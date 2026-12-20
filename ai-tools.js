@@ -167,18 +167,19 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
   async function paintCast(box) {
     await castLoad();
     box.dataset.painted = castKey;
-    box.innerHTML = `
-      <b>👥 ${T("More characters", "شخصيات أخرى")}</b>
-      <p class="muted">${T("Brother, mom, a friend… up to 2. Their name in the story puts them in the picture.", "أخ، أم، صديق… حتى 2. ذكر اسمهم في القصة يضعهم في الصورة.")}</p>
-      <div class="st-cast-list">${cast.map((c) => `
-        <div class="st-cast-item" data-cid="${c.id}">
-          <div class="st-cast-pic" role="button" tabindex="0" title="${T("Change picture", "غيّر الصورة")}">${c.url ? `<img alt="" src="${c.url}" />` : "📷"}</div>
-          <input type="text" class="st-cast-name" maxlength="30" dir="auto" placeholder="${T("Name (as in the story)", "الاسم (كما في القصة)")}" value="${esc(c.name)}" />
-          <input type="text" class="st-cast-role" maxlength="40" dir="auto" placeholder="${T("Who? e.g. little brother, mom", "من؟ مثلًا: الأخ الصغير، الأم")}" value="${esc(c.role)}" />
+    box.innerHTML = `${cast.map((c, k) => `
+        <div class="st-char-card st-cast-item" data-cid="${c.id}">
+          <span class="st-char-no">${k + 2}</span>
+          <div class="st-char-pic st-cast-pic${c.url ? " has-pic" : ""}" role="button" tabindex="0" title="${T("Change picture", "غيّر الصورة")}">${c.url ? `<img alt="" src="${c.url}" />` : "<span>📷</span>"}</div>
+          <div class="st-char-info">
+            <input type="text" class="st-cast-name" maxlength="30" dir="auto" placeholder="${T("Name (as in the story)", "الاسم (كما في القصة)")}" value="${esc(c.name)}" />
+            <input type="text" class="st-cast-role" maxlength="40" dir="auto" placeholder="${T("Who? e.g. little brother, mom", "من؟ مثلًا: الأخ الصغير، الأم")}" value="${esc(c.role)}" />
+          </div>
           <button type="button" class="icon-btn st-cast-del" title="${T("Remove", "احذف")}">🗑️</button>
-        </div>`).join("")}</div>
-      ${cast.length < CAST_MAX ? `<button type="button" class="cbtn cbtn-white st-small st-cast-add">➕ ${T("Add a character (photo)", "أضف شخصية (صورة)")}</button>` : ""}
+        </div>`).join("")}
+      ${cast.length < CAST_MAX ? `<button type="button" class="st-char-card st-cast-add"><span class="st-char-no">${cast.length + 2}</span><b>➕ ${T("Add a character", "أضف شخصية")}</b><span class="muted">${T("Brother, mom, a friend… with a photo. Write their name in the story and they appear in its pictures.", "أخ، أم، صديق… مع صورة. اكتب اسمه في القصة فيظهر في صورها.")}</span></button>` : ""}
       <input type="file" class="st-cast-file" accept="image/*" hidden />`;
+    paintHeroName();
   }
   let castPickFor = null; // character id waiting for a picture, or "new"
   document.addEventListener("click", (e) => {
@@ -200,7 +201,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     if (!f || !f.type.startsWith("image/")) return;
     if (castPickFor === "new") cast.push({ id: "c" + Date.now().toString(36), name: "", role: "", photo: f, url: URL.createObjectURL(f) });
     else { const c = cast.find((x) => x.id === castPickFor); if (c) { if (c.url) URL.revokeObjectURL(c.url); Object.assign(c, { photo: f, url: URL.createObjectURL(f) }); } }
-    castSave(); paintCast(box).then(() => { const last = box.querySelector(".st-cast-item:last-child .st-cast-name"); if (castPickFor === "new" && last) last.focus(); });
+    castSave(); paintCast(box).then(() => { const items = box.querySelectorAll(".st-cast-item .st-cast-name"), last = items[items.length - 1]; if (castPickFor === "new" && last) last.focus(); });
   });
   document.addEventListener("input", (e) => {
     const item = e.target.closest("#st-ai-cast .st-cast-item");
@@ -216,6 +217,14 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     const box = document.getElementById("st-ai-cast");
     if (box && STUDIO() && box.dataset.painted !== String(STUDIO().state.projectId || "default")) paintCast(box);
   }).observe(document.documentElement, { childList: true, subtree: true });
+  function paintHeroName() {
+    const el = document.getElementById("st-hero-name"), S = STUDIO() && STUDIO().state;
+    if (!el || !S) return;
+    const n = (S.lang === "ar" && String(S.nameAr || "").trim()) || String(S.name || "").trim();
+    el.textContent = (n || T("Hero", "البطل")) + " · " + (S.girl ? T("girl", "بنت") : T("boy", "ولد"));
+  }
+  document.addEventListener("input", (e) => { if (e.target.id === "st-kid" || e.target.id === "st-kid-ar") setTimeout(paintHeroName, 0); });
+  document.addEventListener("click", (e) => { if (e.target.closest("#st-girl, #st-lang")) setTimeout(paintHeroName, 0); });
   const castNamed = () => cast.filter((c) => c.name);
   const castLine = () => castNamed().map((c) => `${c.name}${c.role ? " (" + c.role + ")" : ""}`).join(", ");
 

@@ -263,7 +263,7 @@
       <input type="file" id="st-restore-file" accept=".toonari,application/json" hidden /></div>
   </div>
   <nav class="st-nav" id="st-nav" aria-label="Steps">
-    <a href="#st-s1"><b>1</b> Customer</a><a href="#st-s2"><b>2</b> Story</a><a href="#st-s3"><b>3</b> Pictures</a><a href="#st-s4"><b>4</b> Pages</a><a href="#st-s5"><b>5</b> Cover</a><a href="#st-s6"><b>6</b> Send</a>
+    <a href="#st-s1"><b>1</b> Customer</a><a href="#st-s2"><b>2</b> Characters</a><a href="#st-s3"><b>3</b> Story</a><a href="#st-s4"><b>4</b> Pictures</a><a href="#st-s5"><b>5</b> Pages</a><a href="#st-s6"><b>6</b> Cover</a><a href="#st-s7"><b>7</b> Send</a>
   </nav>
   <section class="panel st-step">
     <h3><span class="st-n">1</span> <span>Customer</span></h3>
@@ -279,13 +279,33 @@
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">2</span> <span>Story</span></h3>
+    <h3><span class="st-n">2</span> <span>Characters</span></h3>
+    <div class="st-chars">
+      <div class="st-char-card st-char-hero">
+        <span class="st-char-no">1</span>
+<div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
+        <div class="st-char-info"><b class="st-char-name" id="st-hero-name">Hero</b><span class="muted">The kid. Their face is kept on every page.</span></div>
+      </div>
+      <div class="st-cast ai-i" id="st-ai-cast"></div>
+    </div>
+    <input type="file" id="st-char-file" accept="image/*" hidden />
+        <details class="st-more"><summary>🎨 Style and look</summary>
+          <div class="chip-row" id="st-art"></div>
+          <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="${T("e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights", "مثلًا: شعر بني طويل مموّج، فيونكة سوداء كبيرة، فستان أحمر مطرّز بتنورة بيضاء، جوارب سوداء")}"></textarea></label>
+        </details>
+  </section>
+
+  <section class="panel st-step">
+    <h3><span class="st-n">3</span> <span>Story</span></h3>
+    <div class="st-ai-bar ai-t">
+      <span class="st-ai-tag">🖥️ AI on this PC</span>
+      <button type="button" class="cbtn cbtn-sun" id="st-ai-ideas">💡 Story ideas</button>
+      <button type="button" class="cbtn cbtn-grape" id="st-ai-write">✨ Write story with AI</button>
+      <button type="button" class="cbtn cbtn-white" id="st-ai-fix">🪄 Fix wording</button>
+    </div>
     <label>Paste the story. Each paragraph = one page (every new line = new page).<textarea id="st-story" rows="9" dir="auto" placeholder="${T("Once upon a time, Yasmeen found a magic book…&#10;&#10;She opened it, and a little star jumped out!&#10;&#10;…", "كان يا ما كان، وجدت ياسمين كتابًا سحريًا…&#10;&#10;فتحته، فقفزت منه نجمة صغيرة!&#10;&#10;…")}"></textarea></label>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-grape" id="st-make-pages">📄 Make pages</button>
-      <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-ideas">💡 Story ideas</button>
-      <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-write">✨ Write story with AI</button>
-      <button type="button" class="cbtn cbtn-white ai-t" id="st-ai-fix">🪄 Fix wording</button>
     </div>
     <p class="muted st-story-count" id="st-story-count"></p>
     <details class="st-more"><summary>📚 Saved stories</summary>
@@ -298,8 +318,15 @@
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">3</span> <span>Pictures</span></h3>
-    <p class="muted">Pick one way:</p>
+    <h3><span class="st-n">4</span> <span>Pictures</span></h3>
+    <div class="st-ai-bar st-ai-pics ai-i">
+      <span class="st-ai-tag">🖥️ AI on this PC</span>
+      <button type="button" class="cbtn cbtn-grape" id="st-ai-all">🖥️ Make all missing pages</button>
+      <button type="button" class="cbtn cbtn-white" id="st-ai-sheet">🧍 Make one pose sheet</button>
+      <button type="button" class="cbtn cbtn-white" id="st-ai-draw">🎨 Draw from words</button>
+      <p class="muted">Each page shows its own paragraph, with the characters from step 2. About 2 minutes a page.</p>
+    </div>
+    <p class="muted">Or pick one way:</p>
     <div class="st-ways">
       <div class="st-way">
         <b>🖼️ One by one</b>
@@ -313,26 +340,17 @@
         <div class="st-drop st-drop-sheet" id="st-sheet-drop" role="button" tabindex="0"><b>⬆️ Upload sheet</b></div>
       </div>
       <div class="st-way">
-        <b>🤖 Make them with AI</b>
-        <p class="muted">Upload the kid's character, then copy a prompt and paste it in ChatGPT or Gemini with the character picture.</p>
+        <b>🤖 ChatGPT / Gemini</b>
+        <p class="muted">Copy a prompt and paste it in ChatGPT or Gemini with the character picture (step 2).</p>
         <div class="st-char">
-          <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
+
           <div class="st-char-side">
             <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Copy pose sheet prompt</button>
-            <button type="button" class="cbtn cbtn-grape st-small ai-i" id="st-ai-all">🖥️ Make all missing pages on this PC</button>
-            <button type="button" class="cbtn cbtn-white st-small ai-i" id="st-ai-sheet">🖥️ Make one pose sheet</button>
-            <button type="button" class="cbtn cbtn-white st-small ai-i" id="st-ai-draw">🎨 Draw from words on this PC</button>
             <p class="muted">Poses for the next pages without a picture, or 8 basic poses if there are no pages yet.</p>
             <p class="muted">or 📋 Prompt on one page for that page only.</p>
             <button type="button" class="cbtn cbtn-white st-small hidden" id="st-char-copy">📋 Copy character picture</button>
           </div>
         </div>
-        <div class="st-cast ai-i" id="st-ai-cast"></div>
-        <details class="st-more"><summary>Style and look</summary>
-          <div class="chip-row" id="st-art"></div>
-          <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="${T("e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights", "مثلًا: شعر بني طويل مموّج، فيونكة سوداء كبيرة، فستان أحمر مطرّز بتنورة بيضاء، جوارب سوداء")}"></textarea></label>
-        </details>
-        <input type="file" id="st-char-file" accept="image/*" hidden />
       </div>
     </div>
     <details class="st-more st-photos-box"><summary>📷 Customer photos → cartoon pages</summary>
@@ -345,14 +363,14 @@
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">4</span> <span>Pages</span> <span class="st-count muted" id="st-count"></span></h3>
+    <h3><span class="st-n">5</span> <span>Pages</span> <span class="st-count muted" id="st-count"></span></h3>
     <div class="st-row hidden st-layout-top" id="st-layout-row"><span class="field-label">Picture place on ALL pages</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
     <p class="muted st-empty" id="st-pages-empty">No pages yet. Paste the story above and press 📄 Make pages.</p>
     <ol class="st-pages" id="st-pages"></ol>
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">5</span> <span>Cover and preview</span></h3>
+    <h3><span class="st-n">6</span> <span>Cover and preview</span></h3>
     <div class="st-cover-wrap">
       <figure class="st-cover-live"><canvas id="st-cover-canvas" width="260" height="368" title="Open the flip-book"></canvas><figcaption class="muted">Live cover</figcaption></figure>
       <div class="st-cover-set">
@@ -381,7 +399,7 @@
   </section>
 
   <section class="panel st-step">
-    <h3><span class="st-n">6</span> <span>Send</span></h3>
+    <h3><span class="st-n">7</span> <span>Send</span></h3>
     <div class="st-actions">
       <button type="button" class="cbtn cbtn-sun" id="st-pdf-preview">🔒 Make preview (2 pages, watermarked)</button>
       <button type="button" class="cbtn cbtn-grape" id="st-pdf">📕 Make book PDF</button>
