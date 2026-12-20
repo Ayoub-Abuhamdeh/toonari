@@ -226,6 +226,7 @@
       const run = hist[prompt_id];
       if (!run) { if (Date.now() - t0 > 15 * 60000) throw new Error("ComfyUI timeout (15 min)"); continue; }
       if (run.status && run.status.status_str === "error") {
+        if ((run.status.messages || []).some((x) => x[0] === "execution_interrupted")) throw new Error(T("Stopped: the picture was cancelled in ComfyUI. Close the ComfyUI tab and press again.", "توقف: تم إلغاء الصورة في ComfyUI. أغلق تبويب ComfyUI واضغط مرة أخرى."));
         const msg = (run.status.messages || []).find((x) => x[0] === "execution_error");
         throw new Error("ComfyUI: " + ((msg && msg[1] && msg[1].exception_message) || "error").slice(0, 300));
       }
