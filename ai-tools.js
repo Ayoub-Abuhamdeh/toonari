@@ -51,7 +51,7 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
         { id: "pages", label: T(`Pages (max ${MAX_PAGES})`, `عدد الصفحات (حتى ${MAX_PAGES})`), type: "number", value: 8 },
         { id: "idea", label: T("Idea (from the parent, or yours)", "الفكرة (من الأهل أو منك)"), type: "textarea", value: preIdea || idea || S.charNotes || "", rows: 3 },
       ],
-      run: (v) => writeStory(v),
+      run: (v, step) => writeStory(v, step),
       actions: [{ label: T("📥 Use this story", "📥 استخدم هذه القصة"), onClick: (txt, close) => {
         STUDIO().ai.setStory(txt); close();
         say(T("📝 Story added. Press 📄 Make pages", "📝 أضفنا القصة. اضغط 📄 اصنع الصفحات"));
@@ -87,6 +87,8 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
 
   /** ✨ the story text (no dialog): {name, age, hero, lang, pages, idea, model} */
   /** the model that writes Arabic best on this PC: ALLaM if installed (tested: far better Arabic than Qwen), else the normal one */
+  /** planner + English writer: the bigger Qwen when installed (tested Dec 2026: clearly better shape and prose, ~4 min vs 25 s), else the normal text model */
+  const planModel = () => (AI().state.models || []).find((m) => /^qwen3:14b/.test(m)) || "";
   const arabicModel = () => (AI().state.models || []).find((m) => /allam/i.test(m)) || "";
   const SAFE = "Kind and safe: no violence, nothing scary, no romance, no brands, no real people. Small children never use knives, scissors, the stove or fire, and are never alone outside.";
   let lastOutline = null; // the page plan of the last story written (ai-book uses it for scenes)
@@ -97,13 +99,15 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
    * 2. write the pages from that plan, in the book's language (Arabic: the Arabic model when installed)
    * v: {name, age, hero, lang, pages, idea, model}
    */
-  async function writeStory(v) {
+  async function writeStory(v, step = () => {}) {
     const S = STUDIO().state;
     await castLoad();
     const n = Math.max(3, Math.min(MAX_PAGES, +v.pages || 8)), lang = v.lang || S.lang, age = v.age || S.age;
     const kid = v.hero || (S.girl ? "girl" : "boy");
+    const big = !!planModel() && !v.model;
+    step(T(`1/2 Planning the book…${big ? " (bigger model, about 2 min)" : ""}`, `1/2 نخطط الكتاب…${big ? " (النموذج الأكبر، حوالي دقيقتين)" : ""}`));
     const plan = JSON.parse(await AI().chat({
-      temp: 0.8, json: true, model: v.model,
+      temp: 0.8, json: true, model: v.model || planModel(),
       system: `You are an award-winning children's picture-book author and editor. You plan picture books page by page. Reply in JSON only.`,
       prompt: [
         `Plan a picture book of exactly ${n} pages.`,
@@ -111,10 +115,11 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
         castNamed().length ? `Other characters who must all play a part: ${castNamed().map((c) => `${nameIn(c, "en")}${castDesc(c) ? " (" + castDesc(c) + ")" : ""}`).join(", ")}.` : "",
         S.theme && S.theme !== "own" ? `Theme: ${S.theme}.` : "",
         `Idea: ${v.idea || "a happy everyday adventure"}`,
-        `Picture-book shape: page 1 = the hero and a wish or small problem; the middle pages = tries that build up, with small funny setbacks; page ${n - 1} = the turning point where the hero has the idea that works (others can help); page ${n} = a warm happy ending that echoes page 1.`,
+        `Picture-book shape: page 1 = the hero and a clear wish or small problem; the middle pages = tries that build up, each with a small funny setback; page ${n - 1} = the turning point where the hero has the idea that works (others can help); page ${n} = the payoff: the wish comes true and we SEE it (who it was for reacts), echoing page 1.`,
         "Every page must be a different picture: a different place, action or moment, with something clear to see.",
         SAFE,
-        "Give a short catchy title, a refrain (a short phrase kids can repeat, used on 3 or more pages), and for each page: where, what happens (one visible action), and the feeling.",
+        "Every character in the idea must appear on at least one page, and anyone the surprise or wish is for must be in the ending.",
+        "Give a short catchy title, a refrain (2 to 5 words kids can shout, used on 3 or 4 pages only: page 1, one or two middle pages, and the last page), and for each page: where, what happens (who does one visible action), and the feeling. Fill every field.",
         `Reply exactly: {"title": "...", "refrain": "...", "pages": [{"where": "...", "happens": "...", "feeling": "..."}]} with ${n} items.`,
       ].filter(Boolean).join("\n"),
     }));
@@ -122,6 +127,7 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
     const planText = JSON.stringify(plan);
     const names = [v.name, ...castNamed().map((c) => nameIn(c, lang))].filter(Boolean).join(lang === "ar" ? "، " : ", ");
     let out;
+    step(T(`2/2 Writing the pages…${lang === "ar" && arabicModel() ? " (ALLaM)" : big ? " (about 2 min)" : ""}`, `2/2 نكتب الصفحات…${lang === "ar" && arabicModel() ? " (ALLaM)" : big ? " (حوالي دقيقتين)" : ""}`));
     if (lang === "ar") {
       out = await AI().chat({
         temp: 0.6, json: true, model: v.model || arabicModel(),
@@ -131,20 +137,23 @@ Return ONLY the story paragraphs, one paragraph per page, separated by one blank
           `كل صفحة: ${perPageAr(age)}.`,
           "اكتبي بأسلوب حيّ: أفعال نابضة، كلمة صوت أو لمسة طريفة أحيانًا، وحوار قصير عند الحاجة. أظهري المشاعر بالأفعال والوجوه، ولا تكتبي \"شعرت بـ\".",
           `استخدمي الفعل الماضي، وراعي التذكير والتأنيث، واكتبي الأسماء كما هي بالعربية تمامًا (${names}). لا كلمات أجنبية ولا تشكيل.`,
-          "كرري اللازمة (جملة قصيرة يرددها الأطفال) في 3 صفحات على الأقل.",
+          "ضعي اللازمة (كلمات قليلة يرددها الأطفال) في 3 أو 4 صفحات فقط: الأولى وصفحة أو اثنتين في الوسط والأخيرة، لا في كل صفحة.",
+          "قصة آمنة ولطيفة: الأطفال الصغار لا يستخدمون المقص أو السكين أو الموقد أو النار، ولا يخرجون وحدهم.",
+          "نوّعي طول الجمل واربطيها بالواو والفاء وحتى ولكن، حتى تُقرأ بسلاسة.",
           "الخطة (بالإنجليزية):", planText,
           `أجيبي هكذا تمامًا: {"title": "...", "pages": ["...", "..."]} مع ${n} عناصر.`,
         ].join("\n"),
       });
     } else {
       out = await AI().chat({
-        temp: 0.75, json: true, model: v.model,
+        temp: 0.75, json: true, model: v.model || planModel(),
         system: "You are an award-winning children's picture-book author. Reply in JSON only.",
         prompt: [
           `Write the text of this picture book in ${langName(lang)}, one entry per page, following the plan exactly (same events, same order).`,
           `Each page: ${perPage(age)}.`,
-          "Write like a real picture book: lively verbs, a sound word or a little joke now and then, short dialogue where it helps, sentences that flow (not choppy). SHOW feelings through actions and faces (she stomps, he giggles, her eyes shine); never write \"she feels ...\".",
-          `Use the names often (${names}). Use the refrain on 3 or more pages.`,
+          "Write like a classic picture book read aloud: past tense, lively verbs, a sound word (Splash! Oops!) or a little joke now and then, one short line of dialogue on some pages. Vary sentence length and join ideas with and, but, so, until, so it reads smoothly, not choppy. SHOW feelings through actions and faces (she stomped, he giggled, her eyes shone); never write \"she felt ...\".",
+          SAFE + " Do not add any of these, even as a detail (no scissors in hand, no cooking at the stove).",
+          `Use the names often (${names}). Put the refrain only on the pages the plan meant for it (3 or 4 pages, always the last one), never on every page.`,
           "Plan:", planText,
           `Reply exactly: {"title": "...", "pages": ["...", "..."]} with ${n} items.`,
         ].join("\n"),

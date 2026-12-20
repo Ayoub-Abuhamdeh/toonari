@@ -55,7 +55,7 @@
   "Drawing style": "أسلوب الرسم",
   "Everyone who appears in the story. A clear front photo of each person keeps the same face on every page. Write names the way they appear in the story (both spellings, e.g. Omar / عمر": "كل من يظهر في القصة. صورة أمامية واضحة لكل شخص تحفظ الوجه نفسه في كل صفحة. اكتب الأسماء كما تظهر في القصة (بالتهجئتين، مثلًا عمر / Omar",
   "How will you make this book": "كيف ستصنع هذا الكتاب",
-  "Write the story plans the book first, then writes every page (about 1 minute). Arabic books use the ALLaM model when it is installed. Final polish uses the bigger model: slower (2–4 min": "«اكتب القصة» يخطط الكتاب أولًا ثم يكتب كل صفحة (حوالي دقيقة). الكتب العربية تستخدم نموذج ALLaM إذا كان مثبتًا. اللمسة الأخيرة تستخدم النموذج الأكبر: أبطأ (2–4 دقائق",
+  "Write the story plans the book first, then writes every page: about 4 minutes with the bigger model (qwen3:14b), 30 seconds without it. Arabic books use the ALLaM model when it is installed": "«اكتب القصة» يخطط الكتاب أولًا ثم يكتب كل صفحة: حوالي 4 دقائق بالنموذج الأكبر (qwen3:14b)، و30 ثانية بدونه. الكتب العربية تستخدم نموذج ALLaM إذا كان مثبتًا",
   "Load a saved family": "حمّل عائلة محفوظة",
   "Local AI on this computer": "الذكاء الاصطناعي على هذا الجهاز",
   "Make the whole book in one go": "اصنع الكتاب كله دفعة واحدة",

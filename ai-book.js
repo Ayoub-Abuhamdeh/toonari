@@ -167,7 +167,7 @@
   const camera = (n) => n > 1
     ? `Camera: wide shot at the children's eye level, all ${n} characters fully visible head to toe, placed slightly off-center, clear simple background with a few details from the scene.`
     : "Camera: medium-wide shot at the child's eye level, the hero fully visible head to toe, placed slightly off-center, clear simple background with a few details from the scene.";
-  const LOOK = (k) => `Art style: ${k.styleOf()}. Soft warm light, clean shapes, expressive happy faces, appealing proportions for a kids' book.`;
+  const LOOK = (k) => `Art style: ${k.styleOf()}. Soft warm light, clean shapes, expressive happy faces, natural grounded poses, appealing proportions for a kids' book.`;
 
   async function drawPage(p, { draft = opts().drafts, onStep = () => {} } = {}) {
     const k = K(), st = ST().ai;
