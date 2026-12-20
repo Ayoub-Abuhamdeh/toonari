@@ -131,14 +131,14 @@
 
   async function upload(blob) {
     const fd = new FormData();
-    fd.append("image", blob, `toonari-${Date.now()}.png`);
+    fd.append("image", blob, `toonari-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.png`);
     fd.append("overwrite", "true");
     const r = await getJSON(`${cfg().comfy}/upload/image`, { method: "POST", body: fd }, 60000);
     return r.subfolder ? `${r.subfolder}/${r.name}` : r.name;
   }
 
   /** the two ComfyUI workflows, in API format */
-  function workflow(kind, m, { prompt, image, w = 1024, h = 1024, seed, plus, fresh }) {
+  function workflow(kind, m, { prompt, image, extra = [], w = 1024, h = 1024, seed, plus, fresh }) {
     const r16 = (v) => Math.max(256, Math.round(v / 16) * 16);
     const loader = m.unet.gguf ? { class_type: "UnetLoaderGGUF", inputs: { unet_name: m.unet.n } }
       : { class_type: "UNETLoader", inputs: { unet_name: m.unet.n, weight_dtype: "default" } };
@@ -152,8 +152,12 @@
       13: { class_type: "VAEDecode", inputs: { samples: ["12", 0], vae: ["3", 0] } },
       14: { class_type: "SaveImage", inputs: { images: ["13", 0], filename_prefix: "toonari" } },
     };
+    // more characters: picture 2 and 3 (Plus encoder only), nodes 15/16 and 17/18
+    const more = plus ? extra.slice(0, 2) : [];
+    const refs = { image1: ["8", 0] };
+    more.forEach((_, i) => { refs["image" + (i + 2)] = [String(16 + i * 2), 0]; });
     const enc = (text) => (plus
-      ? { class_type: "TextEncodeQwenImageEditPlus", inputs: { clip: ["2", 0], prompt: text, vae: ["3", 0], image1: ["8", 0] } }
+      ? { class_type: "TextEncodeQwenImageEditPlus", inputs: { clip: ["2", 0], prompt: text, vae: ["3", 0], ...refs } }
       : { class_type: "TextEncodeQwenImageEdit", inputs: { clip: ["2", 0], prompt: text, vae: ["3", 0], image: ["8", 0] } });
     const sampler = (latent) => ({ class_type: "KSampler", inputs: { model: ["5", 0], seed, steps, cfg: cfgv, sampler_name: "euler", scheduler: "simple", positive: ["9", 0], negative: ["10", 0], latent_image: latent, denoise: 1 } });
     if (kind === "edit") {
@@ -168,6 +172,10 @@
         11: fresh ? { class_type: "EmptySD3LatentImage", inputs: { width: r16(w), height: r16(h), batch_size: 1 } }
           : { class_type: "VAEEncode", inputs: { pixels: ["8", 0], vae: ["3", 0] } },
         12: sampler(["11", 0]),
+      });
+      more.forEach((name, i) => {
+        wf[15 + i * 2] = { class_type: "LoadImage", inputs: { image: name } };
+        wf[16 + i * 2] = { class_type: "ImageScaleToTotalPixels", inputs: { image: [String(15 + i * 2), 0], upscale_method: "lanczos", megapixels: 1 } };
       });
     } else {
       Object.assign(wf, {
@@ -202,7 +210,8 @@
    * kind "draw": make a picture from words only
    * onStep(text) gets progress messages
    */
-  async function image({ kind = "edit", prompt, photo, w, h, seed, fresh = false, onStep = () => {} }) {
+  async function image({ kind = "edit", prompt, photo, photos = [], w, h, seed, fresh = false, onStep = () => {} }) {
+    // photos: up to 2 more character pictures (picture 2 and 3 in the prompt); needs Qwen-Image-Edit 2509/2511
     if (!state.image && !(await ready()).image) throw new Error(T("ComfyUI is not running on this PC", "ComfyUI لا يعمل على هذا الجهاز"));
     state.files = await comfyFiles();
     // no picture-from-words model installed: the edit model draws on a blank white canvas instead
@@ -219,8 +228,10 @@
     await ollamaFree(); // free the GPU for the picture
     onStep(T("Sending picture…", "نرسل الصورة…"));
     const imgName = kind === "edit" ? await upload(await trimMargins(photo)) : "";
+    const extra = [];
+    if (kind === "edit") for (const ph of photos.filter(Boolean).slice(0, 2)) extra.push(await upload(await trimMargins(ph)));
     const plus = kind === "edit" && await getJSON(`${cfg().comfy}/object_info/TextEncodeQwenImageEditPlus`, {}, 8000).then((i) => !!i.TextEncodeQwenImageEditPlus).catch(() => false);
-    const wf = await fillDefaults(workflow(kind, m, { prompt, image: imgName, w, h, plus, fresh, seed: seed == null ? Math.floor(Math.random() * 1e12) : seed }));
+    const wf = await fillDefaults(workflow(kind, m, { prompt, image: imgName, extra, w, h, plus, fresh, seed: seed == null ? Math.floor(Math.random() * 1e12) : seed }));
     const client_id = "toonari-" + Math.random().toString(36).slice(2);
     const { prompt_id } = await getJSON(`${cfg().comfy}/prompt`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: wf, client_id }) }, 30000);
     const t0 = Date.now();

@@ -24,8 +24,9 @@ Rules: warm, simple, positive and safe. No violence, nothing scary, no romance, 
 Each paragraph is one book page: 1 to 3 short sentences that show one moment that is easy to draw.
 Return ONLY the story paragraphs, separated by one blank line. No title, no numbers, no notes, no markdown.`;
 
-  function storyDialog() {
+  async function storyDialog() {
     const S = STUDIO().state;
+    await castLoad();
     const name = (S.lang === "ar" && String(S.nameAr || "").trim()) || String(S.name || "").trim();
     const idea = String(S.story || "").trim().length < 400 ? String(S.story || "").trim() : "";
     AI().dialog({
@@ -45,6 +46,7 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
           `Write the story in ${langName(v.lang)}.`,
           `Hero: ${v.name || "the child"}, a ${v.age ? v.age + "-year-old" : "young"} ${v.hero}. Use the name often.`,
           S.theme && S.theme !== "own" ? `Theme: ${S.theme}.` : "",
+          castLine() ? `Other characters to include by name: ${castLine()}.` : "",
           v.idea ? `Idea: ${v.idea}` : "Idea: a happy everyday adventure.",
           `Exactly ${Math.max(3, Math.min(20, +v.pages || 8))} paragraphs. The last one is a happy ending.`,
         ].filter(Boolean).join("\n"),
@@ -98,17 +100,107 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     } catch { return pages.map((_, i) => STUDIO().ai.basicPoses[i % 8]); }
   }
 
+  /* ---------- 👥 more characters (sibling, parent, friend): up to 2 besides the hero ----------
+     Saved on this device only (IndexedDB "toonari-ai", per Studio book). */
+  const CAST_MAX = 2;
+  let cast = [], castKey = null; // [{id, name, role, photo: Blob, url}]
+  function castDb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("toonari-ai", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("cast", { keyPath: "id" });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function castLoad() {
+    const key = STUDIO().state.projectId || "default";
+    if (key === castKey) return cast;
+    cast.forEach((c) => c.url && URL.revokeObjectURL(c.url));
+    cast = []; castKey = key;
+    try {
+      const db = await castDb();
+      const rec = await new Promise((res) => { const q = db.transaction("cast").objectStore("cast").get(key); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
+      cast = ((rec && rec.list) || []).map((c) => ({ ...c, url: c.photo ? URL.createObjectURL(c.photo) : "" }));
+    } catch { /* private mode: keep in memory */ }
+    return cast;
+  }
+  async function castSave() {
+    try {
+      const db = await castDb();
+      db.transaction("cast", "readwrite").objectStore("cast").put({ id: castKey, list: cast.map(({ id, name, role, photo }) => ({ id, name, role, photo })) });
+    } catch { /* ignore */ }
+  }
+  const esc = (t) => String(t || "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  async function paintCast(box) {
+    await castLoad();
+    box.dataset.painted = castKey;
+    box.innerHTML = `
+      <b>👥 ${T("More characters", "شخصيات أخرى")}</b>
+      <p class="muted">${T("Brother, mom, a friend… up to 2. Their name in the story puts them in the picture.", "أخ، أم، صديق… حتى 2. ذكر اسمهم في القصة يضعهم في الصورة.")}</p>
+      <div class="st-cast-list">${cast.map((c) => `
+        <div class="st-cast-item" data-cid="${c.id}">
+          <div class="st-cast-pic" role="button" tabindex="0" title="${T("Change picture", "غيّر الصورة")}">${c.url ? `<img alt="" src="${c.url}" />` : "📷"}</div>
+          <input type="text" class="st-cast-name" maxlength="30" dir="auto" placeholder="${T("Name (as in the story)", "الاسم (كما في القصة)")}" value="${esc(c.name)}" />
+          <input type="text" class="st-cast-role" maxlength="40" dir="auto" placeholder="${T("Who? e.g. little brother, mom", "من؟ مثلًا: الأخ الصغير، الأم")}" value="${esc(c.role)}" />
+          <button type="button" class="icon-btn st-cast-del" title="${T("Remove", "احذف")}">🗑️</button>
+        </div>`).join("")}</div>
+      ${cast.length < CAST_MAX ? `<button type="button" class="cbtn cbtn-white st-small st-cast-add">➕ ${T("Add a character (photo)", "أضف شخصية (صورة)")}</button>` : ""}
+      <input type="file" class="st-cast-file" accept="image/*" hidden />`;
+  }
+  let castPickFor = null; // character id waiting for a picture, or "new"
+  document.addEventListener("click", (e) => {
+    const box = e.target.closest("#st-ai-cast");
+    if (!box) return;
+    if (e.target.closest(".st-cast-add")) { castPickFor = "new"; box.querySelector(".st-cast-file").click(); }
+    const item = e.target.closest(".st-cast-item");
+    if (item && e.target.closest(".st-cast-pic")) { castPickFor = item.dataset.cid; box.querySelector(".st-cast-file").click(); }
+    if (item && e.target.closest(".st-cast-del")) {
+      const c = cast.find((x) => x.id === item.dataset.cid);
+      if (c && c.url) URL.revokeObjectURL(c.url);
+      cast = cast.filter((x) => x.id !== item.dataset.cid); castSave(); paintCast(box);
+    }
+  });
+  document.addEventListener("change", (e) => {
+    const box = e.target.closest("#st-ai-cast");
+    if (!box || !e.target.classList.contains("st-cast-file")) return;
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f || !f.type.startsWith("image/")) return;
+    if (castPickFor === "new") cast.push({ id: "c" + Date.now().toString(36), name: "", role: "", photo: f, url: URL.createObjectURL(f) });
+    else { const c = cast.find((x) => x.id === castPickFor); if (c) { if (c.url) URL.revokeObjectURL(c.url); Object.assign(c, { photo: f, url: URL.createObjectURL(f) }); } }
+    castSave(); paintCast(box).then(() => { const last = box.querySelector(".st-cast-item:last-child .st-cast-name"); if (castPickFor === "new" && last) last.focus(); });
+  });
+  document.addEventListener("input", (e) => {
+    const item = e.target.closest("#st-ai-cast .st-cast-item");
+    if (!item) return;
+    const c = cast.find((x) => x.id === item.dataset.cid);
+    if (!c) return;
+    if (e.target.classList.contains("st-cast-name")) c.name = e.target.value.trim();
+    if (e.target.classList.contains("st-cast-role")) c.role = e.target.value.trim();
+    clearTimeout(c._t); c._t = setTimeout(castSave, 400);
+  });
+  // paint the box whenever Studio (re)draws it, or another book is opened
+  new MutationObserver(() => {
+    const box = document.getElementById("st-ai-cast");
+    if (box && STUDIO() && box.dataset.painted !== String(STUDIO().state.projectId || "default")) paintCast(box);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  const castNamed = () => cast.filter((c) => c.name);
+  const castLine = () => castNamed().map((c) => `${c.name}${c.role ? " (" + c.role + ")" : ""}`).join(", ");
+
   /** the text AI turns one paragraph (any language) into an English picture description of that moment */
   async function sceneFor(p, prev) {
-    const h = hero();
+    const h = hero(); await castLoad();
+    const others = castNamed();
     try {
       const out = await AI().chat({
         temp: 0.3, json: true,
         system: "You are an art director for children's picture books. You describe ONE illustration for one page. Reply in JSON only.",
-        prompt: `Hero: a ${h.age}${h.kid}${h.S.name ? " named " + h.S.name : ""}.\nPage text (may be Arabic): ${stripRef(p.text).slice(0, 500)}\n${prev ? "Previous page, for continuity only: " + stripRef(prev).slice(0, 200) + "\n" : ""}Describe the single most important moment of THIS page as one illustration, in English, max 45 words: where it happens, what the hero is doing and feeling, every other character or object the text mentions (animals, people, cake, balloons…) and what they do. No names, say "the ${h.kid}".\nReply exactly: {"scene": "..."}`,
+        prompt: `Hero: a ${h.age}${h.kid}${h.S.name ? " named " + h.S.name : ""}${h.S.nameAr ? " (" + h.S.nameAr + ")" : ""}.\n${others.length ? `Other main characters: ${castLine()}.\n` : ""}Page text (may be Arabic): ${stripRef(p.text).slice(0, 500)}\n${prev ? "Previous page, for continuity only: " + stripRef(prev).slice(0, 200) + "\n" : ""}Describe the single most important moment of THIS page as one illustration, in English, max 45 words: where it happens, what the hero is doing and feeling, every other character or object the text mentions (animals, people, cake, balloons…) and what they do. No names: say "the ${h.kid}"${others.length ? " and, for the other main characters, their role (e.g. her little brother)" : ""}.${others.length ? `\nAlso list which of these other main characters appear on this page: ${others.map((c) => c.name).join(", ")} (Arabic spellings count too).` : ""}\nReply exactly: {"scene": "...", "cast": [${others.length ? '"names that appear"' : ""}]}`,
       });
-      return stripRef(JSON.parse(out).scene || "");
-    } catch { return ""; }
+      const j = JSON.parse(out), names = (j.cast || []).map((n) => String(n).trim().toLowerCase());
+      const txt = String(p.text || "").toLowerCase();
+      // a character is on the page when the AI says so, or the name is in the paragraph
+      const on = others.filter((c) => names.includes(c.name.toLowerCase()) || txt.includes(c.name.toLowerCase()));
+      return { scene: stripRef(j.scene || ""), cast: on };
+    } catch { return { scene: "", cast: [] }; }
   }
 
   /** one pose sheet for the next pages without a picture → Studio splits it onto those pages */
@@ -171,14 +263,21 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     try {
       set(T("Reading the page…", "نقرأ الصفحة…"));
       const i = h.S.pages.indexOf(p), prev = i > 0 ? h.S.pages[i - 1].text : "";
-      const scene = (await sceneFor(p, prev)) || stripRef(p.text).slice(0, 400);
+      const plan = await sceneFor(p, prev), scene = plan.scene || stripRef(p.text).slice(0, 400);
+      // reference pictures: 1 = hero (when uploaded), then the other characters on this page (max 3 in all)
+      const others = plan.cast.filter((c) => c.photo).slice(0, char ? 2 : 3);
+      const refs = [...(char ? [char] : []), ...others.map((c) => c.photo)];
+      const who = [];
+      if (char) who.push(`The ${h.kid} in picture 1 is the hero.`);
+      others.forEach((c, k) => who.push(`The person in picture ${k + (char ? 2 : 1)} is ${c.role ? "the hero's " + c.role : "another main character"}${c.name ? " (" + c.name + ")" : ""}.`));
       const prompt = [
-        `Children's picture book illustration${char ? `. The main character is the ${h.kid} in the reference photo` : ` with a ${h.age}${h.kid} as the main character`}.`,
-        char ? `Keep exactly the same face, hair, skin tone and outfit as the photo, drawn in the book style.` : "",
+        `Children's picture book illustration with a ${h.age}${h.kid} as the main character.`,
+        ...who,
+        refs.length ? `Keep exactly the same faces, hair, skin tones and outfits as the pictures, all drawn in the same book style. Each person appears once.` : "",
         `Scene: ${scene}`,
         `Style: ${styleOf()}. Full scene with a detailed fitting background, joyful, kid-friendly. No text, no letters, no speech bubbles, no borders, one single picture.`,
       ].filter(Boolean).join("\n");
-      const blob = await AI().image({ kind: char ? "edit" : "draw", photo: char, prompt, fresh: true, w: 1344, h: 960, onStep: set });
+      const blob = await AI().image({ kind: refs.length ? "edit" : "draw", photo: refs[0], photos: refs.slice(1), prompt, fresh: true, w: 1344, h: 960, onStep: set });
       await st.setPicture(id, asFile(blob, "ai-page.png"));
     } catch (e) { say("⚠️ " + (e.message || e)); }
     finally { btn.disabled = false; btn.textContent = label; }

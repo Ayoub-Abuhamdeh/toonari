@@ -326,6 +326,7 @@
             <button type="button" class="cbtn cbtn-white st-small hidden" id="st-char-copy">📋 Copy character picture</button>
           </div>
         </div>
+        <div class="st-cast ai-i" id="st-ai-cast"></div>
         <details class="st-more"><summary>Style and look</summary>
           <div class="chip-row" id="st-art"></div>
           <label>What the character looks like (optional)<textarea id="st-char-notes" rows="2" dir="auto" placeholder="${T("e.g. long wavy brown hair, big black bow, red embroidered dress with white skirt, black tights", "مثلًا: شعر بني طويل مموّج، فيونكة سوداء كبيرة، فستان أحمر مطرّز بتنورة بيضاء، جوارب سوداء")}"></textarea></label>
