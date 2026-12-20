@@ -318,7 +318,8 @@
           <div class="st-char-pic" id="st-char-pic" role="button" tabindex="0"><span>🧒 Upload character</span></div>
           <div class="st-char-side">
             <button type="button" class="cbtn cbtn-sun st-small" id="st-copy-sheet">🧍 Copy pose sheet prompt</button>
-            <button type="button" class="cbtn cbtn-grape st-small ai-i" id="st-ai-sheet">🖥️ Make pose sheet on this PC</button>
+            <button type="button" class="cbtn cbtn-grape st-small ai-i" id="st-ai-all">🖥️ Make all missing pages on this PC</button>
+            <button type="button" class="cbtn cbtn-white st-small ai-i" id="st-ai-sheet">🖥️ Make one pose sheet</button>
             <button type="button" class="cbtn cbtn-white st-small ai-i" id="st-ai-draw">🎨 Draw from words on this PC</button>
             <p class="muted">Poses for the next pages without a picture, or 8 basic poses if there are no pages yet.</p>
             <p class="muted">or 📋 Prompt on one page for that page only.</p>

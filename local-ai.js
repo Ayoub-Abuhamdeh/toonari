@@ -138,7 +138,8 @@
   }
 
   /** the two ComfyUI workflows, in API format */
-  function workflow(kind, m, { prompt, image, w = 1024, h = 1024, seed, plus }) {
+  function workflow(kind, m, { prompt, image, w = 1024, h = 1024, seed, plus, fresh }) {
+    const r16 = (v) => Math.max(256, Math.round(v / 16) * 16);
     const loader = m.unet.gguf ? { class_type: "UnetLoaderGGUF", inputs: { unet_name: m.unet.n } }
       : { class_type: "UNETLoader", inputs: { unet_name: m.unet.n, weight_dtype: "default" } };
     const steps = m.lora ? 4 : 20, cfgv = m.lora ? 1 : 2.5;
@@ -162,14 +163,17 @@
         // Edit 2509/2511 use the "Plus" encoder (image1…3); the first Qwen-Image-Edit uses the plain one
         9: enc(prompt),
         10: enc(""),
-        11: { class_type: "VAEEncode", inputs: { pixels: ["8", 0], vae: ["3", 0] } },
+        // fresh: a new picture at w×h that only REFERS to the photo (pages, pose sheets);
+        // otherwise the photo itself is redrawn (style change, same layout)
+        11: fresh ? { class_type: "EmptySD3LatentImage", inputs: { width: r16(w), height: r16(h), batch_size: 1 } }
+          : { class_type: "VAEEncode", inputs: { pixels: ["8", 0], vae: ["3", 0] } },
         12: sampler(["11", 0]),
       });
     } else {
       Object.assign(wf, {
         9: { class_type: "CLIPTextEncode", inputs: { clip: ["2", 0], text: prompt } },
         10: { class_type: "CLIPTextEncode", inputs: { clip: ["2", 0], text: "text, letters, watermark, blurry, scary" } },
-        11: { class_type: "EmptySD3LatentImage", inputs: { width: w, height: h, batch_size: 1 } },
+        11: { class_type: "EmptySD3LatentImage", inputs: { width: r16(w), height: r16(h), batch_size: 1 } },
         12: sampler(["11", 0]),
       });
     }
@@ -198,13 +202,14 @@
    * kind "draw": make a picture from words only
    * onStep(text) gets progress messages
    */
-  async function image({ kind = "edit", prompt, photo, w, h, seed, onStep = () => {} }) {
+  async function image({ kind = "edit", prompt, photo, w, h, seed, fresh = false, onStep = () => {} }) {
     if (!state.image && !(await ready()).image) throw new Error(T("ComfyUI is not running on this PC", "ComfyUI لا يعمل على هذا الجهاز"));
     state.files = await comfyFiles();
     // no picture-from-words model installed: the edit model draws on a blank white canvas instead
     if (kind === "draw" && !models("draw").unet && models("edit").unet) {
       kind = "edit";
       photo = await blankCanvas(w || 1024, h || 1024);
+      fresh = true;
       prompt = `Draw a brand-new picture on this blank white canvas, filling the whole canvas.\n${prompt}`;
     }
     const m = models(kind);
@@ -213,9 +218,9 @@
     if (kind === "edit" && !photo) throw new Error(T("Add the character picture first", "أضف صورة الشخصية أولًا"));
     await ollamaFree(); // free the GPU for the picture
     onStep(T("Sending picture…", "نرسل الصورة…"));
-    const imgName = kind === "edit" ? await upload(photo) : "";
+    const imgName = kind === "edit" ? await upload(await trimMargins(photo)) : "";
     const plus = kind === "edit" && await getJSON(`${cfg().comfy}/object_info/TextEncodeQwenImageEditPlus`, {}, 8000).then((i) => !!i.TextEncodeQwenImageEditPlus).catch(() => false);
-    const wf = await fillDefaults(workflow(kind, m, { prompt, image: imgName, w, h, plus, seed: seed == null ? Math.floor(Math.random() * 1e12) : seed }));
+    const wf = await fillDefaults(workflow(kind, m, { prompt, image: imgName, w, h, plus, fresh, seed: seed == null ? Math.floor(Math.random() * 1e12) : seed }));
     const client_id = "toonari-" + Math.random().toString(36).slice(2);
     const { prompt_id } = await getJSON(`${cfg().comfy}/prompt`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: wf, client_id }) }, 30000);
     const t0 = Date.now();
@@ -237,6 +242,29 @@
       if (!r.ok) throw new Error("ComfyUI /view " + r.status);
       return await r.blob();
     }
+  }
+  /** cut away plain white/flat margins around a photo (they confuse the model) */
+  async function trimMargins(blob) {
+    try {
+      const bmp = await createImageBitmap(blob), c = document.createElement("canvas");
+      c.width = bmp.width; c.height = bmp.height;
+      const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
+      const { data, width: W, height: H } = g.getImageData(0, 0, c.width, c.height);
+      const flat = (x, y) => { const i = (y * W + x) * 4; return data[i] > 238 && data[i + 1] > 238 && data[i + 2] > 238 || data[i + 3] < 10; };
+      const colFlat = (x) => { let n = 0; for (let y = 0; y < H; y += 2) n += flat(x, y); return n > H / 2 * 0.97; };
+      const rowFlat = (y) => { let n = 0; for (let x = 0; x < W; x += 2) n += flat(x, y); return n > W / 2 * 0.97; };
+      let x0 = 0, x1 = W - 1, y0 = 0, y1 = H - 1;
+      while (x0 < x1 && colFlat(x0)) x0++;
+      while (x1 > x0 && colFlat(x1)) x1--;
+      while (y0 < y1 && rowFlat(y0)) y0++;
+      while (y1 > y0 && rowFlat(y1)) y1--;
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+      if (cw > W * 0.97 && ch > H * 0.97) return blob; // nothing to cut
+      if (cw < 32 || ch < 32) return blob;
+      const o = document.createElement("canvas"); o.width = cw; o.height = ch;
+      o.getContext("2d").drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+      return await new Promise((res) => o.toBlob((b) => res(b || blob), "image/png"));
+    } catch { return blob; }
   }
   function blankCanvas(cw, ch) {
     const c = document.createElement("canvas");

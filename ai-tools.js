@@ -74,33 +74,90 @@ Return ONLY the story paragraphs, separated by one blank line. No title, no numb
     });
   }
 
-  /** a picture for one page: the character photo is the reference when there is one */
-  async function makePage(btn, id) {
-    const st = STUDIO().ai, char = st.character(), base = await st.pagePrompt(id);
-    if (!base) return;
-    const label = btn.textContent;
+  /* ---------- pictures: short prompts made for the local model ---------- */
+  const SHEET_MAX = 8; // poses per sheet (2 rows of 4)
+  function hero() {
+    const S = STUDIO().state, age = String(S.age || "").trim();
+    return { S, kid: S.girl ? "girl" : "boy", she: S.girl ? "she" : "he", her: S.girl ? "her" : "his", age: age ? `${age}-year-old ` : "" };
+  }
+  const styleOf = () => { const S = STUDIO().state, st = STUDIO().ai.styles; return (st[S.artStyle] || st["3d"])[1]; };
+  const stripRef = (t) => String(t || "").replace(/\s+/g, " ").trim();
+
+  /** the text AI turns each page into one short pose of the hero alone (any language in, English out) */
+  async function posesFor(pages) {
+    const h = hero(), texts = pages.map((p, i) => `${i + 1}. ${stripRef(p.text).slice(0, 300)}`).join("\n");
+    try {
+      const out = await AI().chat({
+        temp: 0.2, json: true,
+        system: "You turn picture-book pages into poses for ONE child character drawn alone on a character sheet. Reply in JSON only.",
+        prompt: `The hero is a ${h.age}${h.kid}. For each page below, write ONE short English pose of the hero only (max 10 words): body position, action and feeling, holding an object if useful. Never draw other characters, animals or people: if the page is about an animal or someone else, show the hero reacting to it (waving, hugging the air, laughing). Page text may be Arabic.\n${texts}\n\nReply exactly: {"poses": ["...", "..."]} with ${pages.length} items in page order.`,
+      });
+      const list = (JSON.parse(out).poses || []).map(stripRef).filter(Boolean);
+      if (list.length >= pages.length) return list.slice(0, pages.length);
+      return pages.map((_, i) => list[i] || STUDIO().ai.basicPoses[i % 8]);
+    } catch { return pages.map((_, i) => STUDIO().ai.basicPoses[i % 8]); }
+  }
+
+  /** one pose sheet for the next pages without a picture → Studio splits it onto those pages */
+  async function makeSheet(btn, quiet) {
+    const st = STUDIO().ai, h = hero(), char = st.character();
+    let pages = h.S.pages.filter((p) => p.style === "text").slice(0, SHEET_MAX);
+    if (!pages.length && !h.S.pages.length) pages = st.basicPoses.map((text) => ({ text }));
+    if (!pages.length) { if (!quiet) say(T("Every page has a picture ✅", "كل الصفحات فيها صور ✅")); return false; }
+    if (!char) say(T("Tip: upload the kid's character first for the same face on every pose", "نصيحة: ارفع صورة الشخصية أولًا ليبقى الوجه نفسه"));
+    const label = btn.textContent, set = (s) => (btn.textContent = "⏳ " + s);
     btn.disabled = true;
     try {
-      const blob = await AI().image({
-        kind: char ? "edit" : "draw",
-        photo: char,
-        prompt: char ? `Redraw the child from this picture as the main character of a new illustration.\n${base}` : base,
-        w: 1344, h: 1024,
-        onStep: (s) => (btn.textContent = "⏳ " + s),
-      });
-      await st.setPicture(id, asFile(blob, "ai-page.png"));
-    } catch (e) { say("⚠️ " + (e.message || e)); }
+      set(T("Planning poses…", "نخطط الوضعيات…"));
+      const poses = await posesFor(pages), n = poses.length, cols = Math.min(4, n), rows = Math.ceil(n / cols);
+      const who = char ? `the ${h.kid} in the reference photo` : `a ${h.age}${h.kid}`;
+      const prompt = [
+        `Character sheet of ${who}: exactly ${n} separate full-body poses of the SAME ${h.kid}, arranged in a neat grid of ${rows} row${rows > 1 ? "s" : ""} and ${cols} columns, plain pure white background, generous white space between poses, nothing touching.`,
+        char ? `Keep exactly the same face, hair, skin tone, eye color and outfit as the reference photo in every pose.` : "",
+        `Poses, left to right, top to bottom:`,
+        ...poses.map((p, i) => `${i + 1}. ${p}`),
+        `Style: ${styleOf()}. Only the ${h.kid}, no other characters, no animals, no background scenery, no text, no numbers, no borders.`,
+      ].filter(Boolean).join("\n");
+      const blob = await AI().image({ kind: char ? "edit" : "draw", photo: char, prompt, fresh: true, w: cols * 384, h: rows * 512, onStep: set });
+      await st.addSheet(asFile(blob, "ai-sheet.png"));
+      return true;
+    } catch (e) { say("⚠️ " + (e.message || e)); return false; }
     finally { btn.disabled = false; btn.textContent = label; }
   }
 
-  async function makeSheet(btn) {
-    const st = STUDIO().ai, char = st.character(), base = await st.sheetPrompt();
-    if (!char) say(T("Tip: upload the kid's character first for the same face on every pose", "نصيحة: ارفع صورة الشخصية أولًا ليبقى الوجه نفسه"));
+  /** 🖥️ all missing pages: one sheet after another until every page has a picture */
+  async function makeAll(btn) {
+    const left = () => STUDIO().state.pages.filter((p) => p.style === "text").length;
+    if (!STUDIO().state.pages.length) return say(T("Press 📄 Make pages first", "اضغط 📄 اصنع الصفحات أولًا"));
+    if (!left()) return say(T("Every page has a picture ✅", "كل الصفحات فيها صور ✅"));
     const label = btn.textContent;
+    for (let round = 1; round <= 4 && left(); round++) {
+      const before = left();
+      btn.textContent = T(`Sheet ${round}: ${before} pages left`, `ورقة ${round}: باقي ${before} صفحات`);
+      const ok = await makeSheet(btn, true);
+      btn.textContent = label;
+      if (!ok || left() >= before) break; // nothing was filled: stop, don't loop
+    }
+    say(left() ? T(`⚠️ ${left()} pages still need a picture: press 🖥️ Make on them`, `⚠️ باقي ${left()} صفحات بلا صور: اضغط 🖥️ اصنع عليها`) : T("✅ Every page has a picture", "✅ كل الصفحات فيها صور"));
+  }
+
+  /** a picture for one page: a full scene with the hero, the character photo as reference */
+  async function makePage(btn, id) {
+    const st = STUDIO().ai, h = hero(), char = st.character(), p = h.S.pages.find((q) => q.id === id);
+    if (!p) return;
+    const label = btn.textContent, set = (s) => (btn.textContent = "⏳ " + s);
     btn.disabled = true;
     try {
-      const blob = await AI().image({ kind: char ? "edit" : "draw", photo: char, prompt: base, w: 1536, h: 1024, onStep: (s) => (btn.textContent = "⏳ " + s) });
-      await st.addSheet(asFile(blob, "ai-sheet.png"));
+      const [pose] = await posesFor([p]).catch(() => [""]);
+      const prompt = [
+        `Children's picture book illustration${char ? ` of the ${h.kid} in the reference photo` : ` of a ${h.age}${h.kid}`}.`,
+        char ? `Keep exactly the same face, hair, skin tone and outfit as the photo.` : "",
+        `Scene: ${stripRef(p.text).slice(0, 400)}`,
+        pose ? `The ${h.kid}: ${pose}.` : "",
+        `Style: ${styleOf()}. Full scene with a fitting background, joyful, kid-friendly. No text, no letters, no speech bubbles, no borders.`,
+      ].filter(Boolean).join("\n");
+      const blob = await AI().image({ kind: char ? "edit" : "draw", photo: char, prompt, fresh: true, w: 1344, h: 960, onStep: set });
+      await st.setPicture(id, asFile(blob, "ai-page.png"));
     } catch (e) { say("⚠️ " + (e.message || e)); }
     finally { btn.disabled = false; btn.textContent = label; }
   }
@@ -208,12 +265,13 @@ Separate posts with a line containing only ---. Return ONLY the posts.`;
 
   /* ======================= clicks ======================= */
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("#st-ai-write, #st-ai-fix, #st-ai-sheet, #st-ai-draw, .st-ai-make, .own-ai-reply");
+    const b = e.target.closest("#st-ai-write, #st-ai-fix, #st-ai-sheet, #st-ai-all, #st-ai-draw, .st-ai-make, .own-ai-reply");
     if (!b || !AI()) return;
     e.preventDefault();
     if (b.id === "st-ai-write") storyDialog();
     else if (b.id === "st-ai-fix") fixDialog();
     else if (b.id === "st-ai-sheet") makeSheet(b);
+    else if (b.id === "st-ai-all") makeAll(b);
     else if (b.id === "st-ai-draw") drawDialog();
     else if (b.classList.contains("st-ai-make")) { const card = b.closest("[data-id]"); if (card) makePage(b, card.dataset.id); }
     else if (b.classList.contains("own-ai-reply")) {
