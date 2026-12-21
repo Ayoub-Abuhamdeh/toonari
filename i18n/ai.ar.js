@@ -80,5 +80,7 @@
   "Ready: text only": "جاهز: النص فقط",
   "Ready: pictures only": "جاهز: الصور فقط",
   "Not running": "لا يعمل",
-  "The kid. Their face is kept on every page": "الطفل. يبقى وجهه نفسه في كل صفحة"
+  "The kid. Their face is kept on every page": "الطفل. يبقى وجهه نفسه في كل صفحة",
+  "Remove all words": "احذف كل الكلمات",
+  "Remove all pictures": "احذف كل الصور"
 });

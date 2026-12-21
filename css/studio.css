@@ -272,3 +272,5 @@ html[dir="rtl"] .cbtn.st-progress { background: linear-gradient(270deg, color-mi
 .st-char-no { position: absolute; inset-block-start: -10px; inset-inline-start: -10px; inline-size: 30px; block-size: 30px; border-radius: 50%;
   display: grid; place-items: center; background: var(--grape); color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 3px 0 var(--grape-dark); z-index: 1; }
 .st-char-hero { border-color: var(--grape); }
+.st-clear-row { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 10px; }
+.st-clear-row .cbtn:disabled { opacity: .45; cursor: not-allowed; }

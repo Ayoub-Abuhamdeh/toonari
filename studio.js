@@ -416,6 +416,10 @@
   <section class="panel st-step">
     <h3><span class="st-n">5</span> <span>Pages</span> <span class="st-count muted" id="st-count"></span></h3>
     <p class="st-help">Check each page: words, picture, and where the picture sits.</p>
+    <div class="st-clear-row hidden" id="st-clear-row">
+      <button type="button" class="cbtn cbtn-white" id="st-clear-words">Remove all words</button>
+      <button type="button" class="cbtn cbtn-white" id="st-clear-pics">Remove all pictures</button>
+    </div>
     <div class="st-row hidden st-layout-top" id="st-layout-row"><span class="field-label">Picture place on ALL pages</span><div class="chip-row st-layouts" id="st-layout-all"></div></div>
     <p class="muted st-empty" id="st-pages-empty">No pages yet. Paste the story above and press 📄 Make pages.</p>
     <ol class="st-pages" id="st-pages"></ol>
@@ -606,6 +610,8 @@
       }
     };
     $("#st-make-pages").onclick = makePages;
+    $("#st-clear-words").onclick = clearWords;
+    $("#st-clear-pics").onclick = clearPictures;
     // AI prompts
     const cpic = $("#st-char-pic"), cfile = $("#st-char-file");
     cpic.onclick = () => cfile.click();
@@ -812,6 +818,33 @@
       : `📖 ${n} paragraphs = ${n} pages` + (diff ? ` (the book has ${S.pages.length} now: press 📄 Make pages again)` : "");
   }
   /** 📄 one page per paragraph; pictures already on pages stay where they are */
+  /** 🧹 remove the words of every page (and the story box); pages and pictures stay */
+  function clearWords() {
+    const n = S.pages.filter((p) => p.text.trim()).length;
+    if (!n || !confirm(T(`Remove the words from all ${n} pages? The story box is emptied too.`, `حذف الكلمات من كل الصفحات (${n})؟ سيُفرَّغ مربع القصة أيضًا.`))) return;
+    S.story = ""; S.storyMode = "own";
+    const box = $("#st-story"); if (box) box.value = "";
+    S.pages.forEach((p) => { p.text = ""; p.custom = false; });
+    paintStoryCount(); paintPages(); save(); livePreview();
+    toast(T("🧹 All words removed. Pictures are kept.", "🧹 حُذفت كل الكلمات. الصور باقية."));
+  }
+  /** 🧹 remove the picture of every page; the words stay */
+  function clearPictures() {
+    const n = S.pages.filter((p) => p.style !== "text").length;
+    if (!n || !confirm(T(`Remove the pictures from all ${n} pages? The words stay.`, `حذف الصور من كل الصفحات (${n})؟ الكلمات تبقى.`))) return;
+    jobs.length = 0;
+    S.pages.forEach((p) => {
+      if (p.url && p.url.startsWith("blob:")) URL.revokeObjectURL(p.url);
+      Object.assign(p, { file: null, url: "", img: null, style: "text", art: null, artImg: null, sheet: undefined, busy: false });
+      if (p.layout === "text") p.layout = "auto";
+      if (p.ai) { p.ai.draft = false; p.ai.lock = false; }
+      delete p._alt;
+    });
+    S.sel = S.pages[0] ? S.pages[0].id : null;
+    paintPages(); save(); livePreview();
+    toast(T("🧹 All pictures removed. The words are kept.", "🧹 حُذفت كل الصور. الكلمات باقية."));
+  }
+
   function makePages() {
     S.story = $("#st-story").value;
     if (!S.story.trim()) { toast("Paste the story first 📝"); $("#st-story").focus(); return; }
@@ -1300,6 +1333,9 @@
     $("#st-count").textContent = n ? `\u2066(${n})\u2069` : "";
     $("#st-pages-empty").classList.toggle("hidden", n > 0);
     $("#st-layout-row").classList.toggle("hidden", n === 0);
+    $("#st-clear-row").classList.toggle("hidden", n === 0);
+    $("#st-clear-words").disabled = !S.pages.some((p) => p.text.trim());
+    $("#st-clear-pics").disabled = !S.pages.some((p) => p.style !== "text");
     { // the "all pages" chip is lit when every page uses it
       const one = n && S.pages.every((p) => (p.layout || "auto") === (S.pages[0].layout || "auto")) ? S.pages[0].layout || "auto" : null;
       const keys = LAYOUTS.filter(([v]) => v !== "text").map(([v]) => v);
