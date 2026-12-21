@@ -2,3 +2,6 @@
 .claude/handoff.md
 .claude/settings.local.json
 .claude/worktrees/
+
+# local logs
+*.log
