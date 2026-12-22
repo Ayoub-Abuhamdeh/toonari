@@ -31,10 +31,38 @@
     const f = FONT_SETS[S.font] || FONT_SETS.toonari;
     TITLE_FONT = stack(f.title); BODY_FONT = stack(f.body);
   }
+  /** the Toonari logo for the cover and the last page (null when it cannot load: the name alone is drawn) */
+  let logoImg = null;
+  const logoReady = new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { logoImg = im; res(); };
+    im.onerror = () => res();
+    im.src = "brand/toonari-icon-1024.png";
+  });
+  /** white pill with the logo next to the Toonari name; midY = its middle, h = its height */
+  function brandPill(cx, midX, midY, h) {
+    const ar = S.lang === "ar", name = ar ? "تونآري" : "Toonari", purple = "#6C3DDB";
+    cx.save();
+    cx.direction = "ltr"; cx.textAlign = "left"; cx.textBaseline = "alphabetic";
+    cx.font = fz(stack(FONT_SETS.toonari.title), h * 0.56);
+    const tw = cx.measureText(name).width, d = logoImg ? h * 0.86 : 0, gap = logoImg ? h * 0.2 : 0, star = h * 0.2;
+    const pad = h * 0.3, w = (logoImg ? h * 0.07 : pad) + d + gap + tw + star + pad, x = midX - w / 2, y = midY - h / 2;
+    cx.save(); cx.shadowColor = "rgba(0,0,0,.2)"; cx.shadowBlur = h * 0.18; cx.shadowOffsetY = h * 0.05;
+    rr(cx, x, y, w, h, h / 2); cx.fillStyle = "#fff"; cx.fill(); cx.restore();
+    // Arabic reads from the right: logo on the right, star at the left end of the name
+    const lx = ar ? x + w - h * 0.07 - d : x + (logoImg ? h * 0.07 : pad);
+    if (logoImg) cx.drawImage(logoImg, lx, midY - d / 2, d, d);
+    const tx = ar ? x + pad + star : lx + d + gap;
+    cx.fillStyle = purple; cx.fillText(name, tx, midY + h * 0.17);
+    cx.font = `${h * 0.26}px sans-serif`; cx.fillStyle = "#FFC312";
+    cx.fillText("★", ar ? x + pad * 0.72 : tx + tw + h * 0.02, midY - h * 0.08);
+    cx.restore();
+  }
   /** the chosen fonts are downloaded before any page is drawn (Arabic letters too) */
   async function fontsReady() {
     useFont();
     if (!document.fonts || !document.fonts.load) return;
+    await logoReady;
     const load = Promise.all([TITLE_FONT, BODY_FONT].map((f) => document.fonts.load(fz(f, 40), "Aa ابت"))).catch(() => {});
     await Promise.race([load, new Promise((r) => setTimeout(r, 4000))]);
   }
@@ -61,7 +89,7 @@
       forN: "For {n}",
       ded: "This book was made with love, just for {n}.\nNever stop dreaming, laughing and exploring!",
       end: "The End",
-      endSub: "Made with love by Toonari",
+      endSub: "Made with love by",
       band: "Preview – the full book comes after payment",
       age: "a whole year older",
     },
@@ -71,7 +99,7 @@
       forN: "إلى {n}",
       ded: "صُنع هذا الكتاب بكل حب من أجل {n}.\nلا تتوقف{|ي} أبدًا عن الحلم والضحك والاكتشاف!",
       end: "النهاية",
-      endSub: "صُنع بحب في تونآري",
+      endSub: "صُنع بحب في",
       band: "معاينة – الكتاب كاملًا بعد الدفع",
       age: "",
     },
@@ -1645,8 +1673,7 @@
     ellipse(cx, W * 0.5, H * 0.99, W * 0.75, H * 0.1, gr[1]);
     const f = drawPoseFigure(cx, p.artImg, W * 0.08, top, W * 0.84, bot - top, u);
     ellipse(cx, W / 2, bot - 4 * u, f.w * 0.3, 16 * u, "rgba(0,0,0,.14)");
-    cx.font = fz(TITLE_FONT, 30 * u); cx.fillStyle = col; cx.textAlign = "center"; cx.textBaseline = "bottom";
-    cx.fillText("✨ Toonari", W / 2, H - 34 * u);
+    brandPill(cx, W / 2, H - 92 * u, 104 * u);
   }
 
   /** optional small line in a white pill under the cover title (empty = nothing); returns bottom y */
@@ -1718,8 +1745,7 @@
       const y = fitText(cx, S.title || fill(bookTitle()), W / 2, fy + fh + 60 * u, W * 0.86, H * 0.2, TITLE_FONT, 150 * u, "#fff");
       cx.restore();
       subPill(cx, S.sub, W / 2, Math.min(y + 18 * u, H * 0.86), W, u, col);
-      cx.font = fz(TITLE_FONT, 30 * u); cx.fillStyle = "rgba(255,255,255,.85)"; cx.textAlign = "center"; cx.textBaseline = "bottom";
-      cx.fillText("✨ Toonari", W / 2, H - 40 * u);
+      brandPill(cx, W / 2, H - 130 * u, 150 * u);
     } else if (sheet.kind === "ded") {
       cx.fillStyle = tint(col, 0.92); cx.fillRect(0, 0, W, H);
       stars(cx, W, H, tint(col, 0.6), 3);
@@ -1753,7 +1779,8 @@
       const y = ToonariPDF.drawText(cx, B.end, W / 2, ccy + r + 70 * u, W * 0.8, TITLE_FONT, 140 * u, col);
       cx.font = fz(TITLE_FONT, 90 * u); cx.textAlign = "center"; cx.textBaseline = "top"; cx.fillStyle = "#000";
       cx.fillText(endEmoji().join(" "), W / 2, y + 20 * u);
-      ToonariPDF.drawText(cx, B.endSub, W / 2, H - 150 * u, W * 0.8, BODY_FONT, 40 * u, "#4a4a60");
+      ToonariPDF.drawText(cx, B.endSub, W / 2, H - 350 * u, W * 0.8, BODY_FONT, 44 * u, "#4a4a60");
+      brandPill(cx, W / 2, H - 180 * u, 150 * u);
     }
     return c;
   }
